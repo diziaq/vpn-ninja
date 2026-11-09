@@ -1,0 +1,13 @@
+# Private values, archive, raw evidence: never in git (see CLAUDE.md, "Privacy").
+.private/
+# Built packages and binaries
+dist/
+*.zip
+*.exe
+**/runs/
+# Local noise
+.DS_Store
+.claude/settings.local.json
+# The global ignore hides dotfiles; the shared Claude Code settings belong in git (local ones do not).
+!.claude/
+!.claude/settings.json

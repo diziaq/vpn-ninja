@@ -97,8 +97,11 @@ STEPS = [
     dict(id="serverB", n=12, title="Server B", date="next", status="next", stage="Second server",
          result="Second provider for failover; G2 completes when B passes 2b + monitor.",
          goal="A second server at a different provider, so one blocked address does not cut us off.",
-         did=["Buy BuyVM Luxembourg (or Vultr Stockholm); phase 2a for its address; setup-server.sh v1.3; phase 2b + monitor."],
-         evidence=["docs/NEXT-STEPS.md item 1"], lessons=["L13"], better=[]),
+         did=["Market check 2026-11-12: BuyVM dropped (frozen on a home ISP and mobile in community data); "
+              "Webdock Denmark chosen (D-21), HostHatch and Vultr Stockholm as fallbacks.",
+              "Next: buy Webdock (clean Ubuntu 24.04); phase 2a for its address; setup-server.sh v1.4; phase 2b + monitor."],
+         evidence=["docs/NEXT-STEPS.md item 1", "docs/FACTS.md (market check 2026-11-12)", "docs/DECISIONS.md (D-21)"],
+         lessons=["L13", "L26", "L27", "L28", "L29"], better=[]),
     dict(id="monv12", n=13, title="Monitor v1.2", date="next", status="next", stage="Second server",
          result="Large downloads every ~15 min; optional fingerprint rotation.",
          goal="Measure real capacity and catch stalls that only hit big transfers.",

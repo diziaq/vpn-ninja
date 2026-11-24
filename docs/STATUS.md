@@ -1,4 +1,4 @@
-# STATUS (as of 2026-11-09)
+# STATUS (as of 2026-11-24)
 
 Real addresses, hostnames and the camouflage site are placeholders here; real values: `.private/servers.md`.
 
@@ -37,9 +37,10 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 
 ## Server B
 
-Not purchased. Candidates: BuyVM Luxembourg (KVM Slice 1 GB $3.50/mo; refund only within 3 days
-and only for card/PayPal; often out of stock; do not take the Cloudzy alternative) or Vultr
-Stockholm (hourly; IP lottery: test with Phase 2a, destroy and recreate if frozen).
+Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.
+Fallbacks: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and recreate if its address fails
+Phase 2a). BuyVM dropped: community data shows it frozen on a home ISP and Beeline (FACTS, market check 2026-11-12).
+Before `setup-server.sh` runs on B: v1.4 refuses ports 443/8443 held by another process (L27).
 
 ## Router
 

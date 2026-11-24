@@ -65,10 +65,12 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 7. Purchases and dates
 
-- One GL-MT3000 bought in Georgia (pilot, D-20). In Russia 2 more from different sellers (MAIN Global; CN only as
-  SPARE): order **~2026-11-13 to 11-15** from sellers on
-  major Russian marketplaces (listings show ~14-day cross-border delivery); check pickup-point storage days and
-  extension; arrival check per the Router arrival check tab of `docs/index.html`.
+- Routers: **two new CN units ordered 2026-11-24** (D-22), expected in the first week of December at a pickup
+  point. Watch the pickup-point storage period. At pickup: label = GL-MT3000, MAC prefix 94:83:C4, no signs of
+  opening beyond the seller's photo; confirm receipt only after that. Then the Router arrival check tab; MAIN:
+  OpenWrt through recovery mode (step 1b) with our cached image, Wi-Fi checks W1-W3; SPARE: power-on test on stock
+  firmware within its 3-month guarantee. Buy a 5 V / 3 A USB-C charger for MAIN (or use SPARE's adapter).
+  Global orders remain open as a later upgrade.
 - Own domain for self-steal (~$10/yr, Cloudflare Registrar or similar, non-.ru, privacy; DNS-only record):
   after server B; longevity upgrade, not urgent (neighbour camouflage passed from Russia).
   **BUILD** `server/setup-selfsteal.sh` then (Caddy on a local port, Reality dest/serverNames -> own domain,

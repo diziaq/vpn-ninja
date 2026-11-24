@@ -6,9 +6,12 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 1. Server B (unblocked by D-17)
 
-- Buy BuyVM Luxembourg (KVM Slice 1 GB, ~$3.50/mo; refund only within 3 days, card/PayPal; often out of
-  stock; do not take the Cloudzy alternative), else Vultr Stockholm (hourly; destroy and recreate if its
-  address freezes in 2a). Register from normal Georgian internet, no VPN (D-14).
+- Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key `~/.ssh/vpn_servers.pub`
+  (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
+  recreate). Register from normal Georgian internet, no VPN, GlobalProtect disconnected (D-14).
+- On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
+- **BUILD** `setup-server.sh` v1.4 before it runs on B: refuse to start when 443/8443 are held by another process,
+  and check that the final listener is Xray (L27). Test in Docker.
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from
   `phase2a-EXECUTED` with `servers.txt` = `B <ip> <note>` (real IP filled in at build time from
   `.private/servers.md`; never committed).
@@ -62,18 +65,29 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 7. Purchases and dates
 
-- One GL-MT3000 bought in Georgia (pilot, D-20). In Russia 2 more from different sellers (MAIN Global; CN only as
-  SPARE): order **~2026-11-13 to 11-15** from sellers on
-  major Russian marketplaces (listings show ~14-day cross-border delivery); check pickup-point storage days and
-  extension; arrival check per the Router arrival check tab of `docs/index.html`.
+- Routers: **two new CN units ordered 2026-11-24** (D-22), expected in the first week of December at a pickup
+  point. Watch the pickup-point storage period. At pickup: label = GL-MT3000, MAC prefix 94:83:C4, no signs of
+  opening beyond the seller's photo; confirm receipt only after that. Then the Router arrival check tab; MAIN:
+  OpenWrt through recovery mode (step 1b) with our cached image, Wi-Fi checks W1-W3; SPARE: power-on test on stock
+  firmware within its 3-month guarantee. Buy a 5 V / 3 A USB-C charger for MAIN (or use SPARE's adapter).
+  Global orders remain open as a later upgrade.
 - Own domain for self-steal (~$10/yr, Cloudflare Registrar or similar, non-.ru, privacy; DNS-only record):
   after server B; longevity upgrade, not urgent (neighbour camouflage passed from Russia).
   **BUILD** `server/setup-selfsteal.sh` then (Caddy on a local port, Reality dest/serverNames -> own domain,
   same keys, validate, evidence) and re-run 2b.
 - Amnezia Premium: 7-14 days before departure.
-- Server A: decide long-term billing before the 30-day money-back ends (~2026-12-05).
+- Server A: paid monthly; the next period is due **2026-12-04** (late payment: suspended +1 day, terminated +3,
+  deleted +7). Pay it **from Georgia before departure**; renew monthly, not yearly, until about a month of real
+  use from Russia shows the address holds (a block would leave a year prepaid on a dead address). Check that the
+  autopay card works from abroad.
+- Server B (Webdock): buy **before departure**, from Georgian internet without VPN (D-14), not from Russia.
 
 ## 8. Before departure and Day 1
+
+- **Reminder for the user, before departure:** move every hoster login (Time4VPS, Webdock, and any later one) from
+  the browser's saved passwords into the password manager: account email, password, 2FA secret or recovery
+  codes, and the root password for the emergency console. Browser storage alone is lost with the browser profile
+  or the work Mac.
 
 - Final Russian-PC test; monitor left running there; apps on phone and personal laptop with VLESS + AWG +
   Premium; secrets backed up (incl. `~/.ssh/vpn_servers` and its passphrase) in the password manager.

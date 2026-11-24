@@ -14,6 +14,7 @@ The Plan tab of `docs/index.html` shows the same items on the journey map.
 | L5 | Xray refused a temp config named `config.json.new-...`: it picks the format from the extension. | Temp file `config.new-<stamp>.json`. | Keep the real extension on temp files. |
 | L6 | The camouflage auto-pick chose a different neighbour on the second setup run. | Key rotation (`rotate-keys.sh`) keeps the camouflage; never `FORCE=1` setup just to change keys. | Change one variable at a time once something passed. |
 | L7 | Links were placed on a machine we do not control -> treated as leaked. | `rotate-keys.sh` replaced UUID, Reality keys, short ID, XHTTP path; old links refused. | Testers get their own client ID (`manage-clients.sh`, D-19). |
+| L27 | Review before server B (2026-11-12): `setup-server.sh` v1.3 does not refuse when 443/8443 are already taken. Its final check only asks whether *something* listens, so a preinstalled Nginx would pass as Xray. Never hit on server A (nothing on 443). | Planned v1.4: fail before changes if another process holds 443 or 8443, and check that the listener is Xray. Order clean OS images only. | A post-check must identify *what* serves, not only that something does. |
 
 ## Russian PC and test scripts
 
@@ -52,6 +53,11 @@ The Plan tab of `docs/index.html` shows the same items on the journey map.
 | L23 | Router prices on Russian marketplaces ranged 6,400-23,000 RUB for the same card with ~14-day delivery. | Spread = seller margin, card-only prices, bundled variants, bait listings. Buy ~7,500-11,000 RUB from established sellers, 2-3 sellers, order ~16 days before arrival. |
 | L24 | Namecheap blocks automated reading; it also stopped serving Russia-based users in 2022 (not re-checked). | Prefer Cloudflare Registrar for the own domain; check registrar terms for users in Russia. |
 | L25 | Idea: camouflage site on an own EC2 instance. | Does not fix the name/address mismatch (the site must run on the VPN server itself); adds a machine to maintain. |
+| L26 | Phase 1 called HostHatch "inconclusive". The guessed URL `lg.<loc>.hosthatch.com/100MB.test` returns HTTP 206 with a 12 KB HTML page, not the file. For a week this looked like missing data on a provider that community data shows passing everywhere. | Take test endpoints from the provider's official looking glass, or from a dataset whose host resolves to the provider's own ASN; check Content-Type and size, not only the status. |
+| L28 | A provider's site chatbot gave a VPN-policy answer citing a sitemap page, then "sources" including a misspelled domain (`webock.io`). | Open each cited link; trust only pages on the provider's real domain; a chatbot answer is a lead, not a commitment. |
+| L29 | One community dataset (freeze-check) and our Phase 1 disagreed on BuyVM (FROZEN/NONE there, 2 MB OK on the RU-PC). | Results differ by access network (home, mobile, office ISP). Before choosing a hoster, want positive results on a home ISP and on mobile, not one line only. |
+| L30 | No Global GL-MT3000 could be had in Georgia or Russia; orders quoted ~1 month, not guaranteed. The plan assumed a Global MAIN and a Georgian pilot. | Accept CN as MAIN with a Wi-Fi check (D-22); buy two new units from two sellers via protected marketplace delivery. Hardware plans need a fallback for the variant that is actually on sale. |
+| L31 | Marketplace router listings (2026-11-24): "used" condition while the seller says "never unpacked"; sellers advertising the SSH region unlock; Latin letters mixed into Russian text; copied wrong specs (2x 2.5G ports); pickup-only offers. | Ask open questions that photos can check: label photo (model, MAC prefix 94:83:C4 = GL Technologies, default SSID suffix = last 3 hex digits of the MAC), the stock admin menu (an unpatched CN unit has no VPN item), a sealed box next to today's date. Buy only with marketplace delivery, inspection at pickup and, where offered, a guarantee. |
 
 ## If we started fresh: do these from day one
 

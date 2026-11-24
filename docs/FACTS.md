@@ -1,4 +1,4 @@
-# FACTS (researched 2026-11-05 to 2026-11-08; re-check anything that matters, things change weekly)
+# FACTS (researched 2026-11-05 to 2026-11-12; re-check anything that matters, things change weekly)
 
 ## Russian filtering
 
@@ -63,3 +63,59 @@
   Test file: https://speedtest.lu.buyvm.net/100MB.test
 - Vultr: hourly; card link without deposit possible (some cards need $5); Destroy to stop billing.
   Test files: https://<code>-ping.vultr.com/vultr.com.100MB.bin (Frankfurt froze from RU-PC).
+
+## Hosters: market check 2026-11-12
+
+Leads came from an external research brief (summary: `resources/vps-research-brief-2026-11-12.md`; its prices
+are unverified claims). Only what is listed below was checked.
+
+- **freeze-check** community dataset (https://github.com/MarkSinD/freeze-check, `targets.tsv` and `REPORT.md`;
+  article https://habr.com/ru/articles/1104904/). Its method:
+  - Measured 2026-11-05/06 from one person in one city: a wired home ISP (run 2026-11-05 22:04 UTC) and Beeline LTE
+    (2026-11-06 11:17 UTC); MTS checked by hand on 17 points only; a Latvian VPS as the control.
+  - 435 points in 211 networks.
+  - Each probe downloads the first 256 KB with `curl`, certificates not checked. PASS = 256 KB or the whole file
+    arrived; FROZEN = 1 B to 64 KB; NONE = zero bytes. HTTP status is not part of the verdict.
+  - Packet-level finding: the freeze starts after about 4.8 KB of small packets or 33 KB of full-size packets on
+    wired, and after roughly 8 packets on mobile.
+  - It tests provider test hosts, not customer VPS addresses.
+- Its results for our candidates (home ISP / Beeline):
+  - Time4VPS LT (AS212531): PASS / PASS, which agrees with our Phase 1 and the 12 h monitor.
+  - **BuyVM LU** (AS53667): **FROZEN / NONE**. Our Phase 1 on the RU-PC office ISP got 2 MB at 9.3 Mbit/s, so the
+    evidence is mixed.
+  - Vultr Frankfurt and Amsterdam (AS20473): FROZEN / NONE. Stockholm was not in their list; ours passed.
+  - HostHatch (AS63473): PASS / PASS on all six European points (AT, NL, NO, SE, CH, UK).
+  - Webdock DK (AS44803): PASS / PASS.
+  - Also PASS / PASS: Shock Hosting DE/PL/RO/UK (AS395092), Kuroit UK/NL (AS152586, AS203363), HostZealot
+    SE/NL/PL/UK/CY, AltusHost NL/SE/CH/BG (AS51430), LiteServer NL (AS60404), YourServer LV/SE.
+  - FROZEN or NONE: Hetzner, OVH (including resellers on its network), DigitalOcean, Scaleway, RackNerd Amsterdam.
+- Checked by us on 2026-11-12: the freeze-check test hosts for Webdock, HostHatch Sweden and HostHatch Netherlands
+  resolve (1.1.1.1) to addresses whose origin ASN (Team Cymru whois) is the provider's own (AS44803, AS63473). So
+  they are not a CDN or proxy.
+- **Our Phase 1 HostHatch result was a bad URL, not a block:** `http://lg.sto.hosthatch.com/100MB.test` returns
+  HTTP 206 with 12 321 bytes of `text/html` (checked 2026-11-12 from Georgia). HostHatch was never measured by us.
+- **Webdock** (Denmark; datacentre DK-DC1, Nørre Aaby; Danish company, VAT ID DK40630015). Pricing page read on
+  2026-11-12:
+  - VPS Essential: Xeon Gold, 1 vCPU, 2 GB RAM, 15 GB NVMe, dedicated IPv4 + IPv6, 1 Gbit/s port, 1 TB outgoing
+    per month (incoming free, overage EUR 2.50/TB), EUR 2.15/month. Monthly or yearly billing, paid upfront; the
+    yearly term gets no discount.
+  - Webdock now offers only KVM virtual machines; LXD is deprecated
+    (https://webdock.io/docs/webdock-control-panel/recommendations-and-guidelines/kvm-virtual-machines).
+  - Images include a clean Ubuntu (seen by the user at order time); there are also web-server images (Nginx/Apache).
+- Webdock terms (https://docs.webdock.io/terms-and-conditions, updated 2026-09-29):
+  - VPNs and proxies are not mentioned. The service is "intended for legitimate websites, applications and related
+    business workloads"; Tor relays, torrents and crypto workloads are prohibited.
+  - No money-back guarantee or cooling-off period; ID checks possible (section 4); suspension without notice
+    "where delay could increase harm" (section 14); Danish law.
+- Webdock publishes official guides for running your own VPN on its servers:
+  - https://docs.webdock.io/how-guides/app-installation-and-setup/how-to-set-up-wireguard-on-your-webdock-server/
+    (updated 2025-12-23): "having your own personal VPN will ensure your privacy".
+  - https://docs.webdock.io/how-guides/app-installation-and-setup/setting-opensource-vpn-openvpn/ (updated
+    2025-09-30).
+  - Webdock's site chatbot told the user (2026-11-12) that a personal Xray VPN is allowed. This is not a binding
+    statement, and one of its links pointed to a misspelled domain (`webock.io`).
+- **InterServer** (checked 2026-11-24, https://www.interserver.net/vps/): 1 Slice KVM, 1 vCPU / 2 GB / 40 GB SSD,
+  2 TB transfer, USD 3/month, month to month, no money-back; locations New York, Dallas, Los Angeles only. US company,
+  AS19318 (ipinfo.io). No Russian measurement found: not in the freeze-check table, no community report.
+- Time4VPS price page returns HTTP 403 to automated reading (2026-11-24); third-party price listings disagree.
+  Read prices in the client area.

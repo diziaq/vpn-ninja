@@ -1,4 +1,4 @@
-# STATUS (as of 2026-11-09)
+# STATUS (as of 2026-11-24)
 
 Real addresses, hostnames and the camouflage site are placeholders here; real values: `.private/servers.md`.
 
@@ -37,15 +37,19 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 
 ## Server B
 
-Not purchased. Candidates: BuyVM Luxembourg (KVM Slice 1 GB $3.50/mo; refund only within 3 days
-and only for card/PayPal; often out of stock; do not take the Cloudzy alternative) or Vultr
-Stockholm (hourly; IP lottery: test with Phase 2a, destroy and recreate if frozen).
+Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.
+Fallbacks: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and recreate if its address fails
+Phase 2a). BuyVM dropped: community data shows it frozen on a home ISP and Beeline (FACTS, market check 2026-11-12).
+Before `setup-server.sh` runs on B: v1.4 refuses ports 443/8443 held by another process (L27).
 
 ## Router
 
-Decision: GL-MT3000 (Beryl AX) only. One unit bought in Georgia (2026-11-09) as a pilot (D-20); two more
-being ordered in Russia from different sellers for delivery by arrival (MAIN must be Global; a CN unit
-only as SPARE). Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
+Decision: GL-MT3000 (Beryl AX) only. Global units unavailable (Georgian pilot and Russian Global orders: ~1 month,
+not guaranteed), so CN units are accepted as MAIN after Wi-Fi checks W1-W3 (D-22). **2026-11-24: two new CN units
+ordered** from two sellers via Avito Delivery to a pickup point, expected in the first week of December: MAIN
+(cable only: needs a 5 V / 3 A USB-C charger; the seller may preinstall OpenWrt, which we replace through recovery
+mode) and SPARE (adapter included, 3-month Avito Guarantee: test on stock firmware within the guarantee, flash later).
+Both label photos genuine-looking (GL-MT3000, CN, MAC prefix 94:83:C4). No hardware test before departure. Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
 packages cached in `.private/downloads/router-kit/`). Arrival check: Router arrival check tab.
 
 ## Known issues and lessons

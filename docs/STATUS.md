@@ -31,6 +31,10 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 - **Keys rotated 2026-11-09** (`server/rotate-keys.sh` v1.0): old links (client ID `...fe0c`) were on a third-party
   machine and are now dead; new client ID ends `...4831`. Evidence: `evidence/EVIDENCE-rotate-keys-20261109-055215.txt`.
   Links in `/root/vpn-links.txt` and the user's password manager.
+- **Health 2026-12-01** (`health-check.sh` v1.0): no memory or disk leak (Xray 35.7 MB after 22 days; 1.57 GB RAM
+  available; disk 15 %). Open: journal without a size cap, a kernel update waiting for a reboot, Xray 26.10.31 while
+  26.11.9 is released. **Baseline applied 2026-12-01** (`harden-server.sh` v1.0, 0 warnings; 53 updates; rebooted
+  into the new kernel; the check after the reboot at 17:32 UTC: kernel 6.8.0-151, nothing pending, journal under the cap). Open: Xray update.
 - Management from the work Mac: it is employer-managed (MDM) and GlobalProtect must be
   disconnected (menu bar) for direct SSH; do not disable the GP network extension.
   The agent's guard blocks remote shells; the user runs server commands (LESSONS L17).

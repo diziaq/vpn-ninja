@@ -23,3 +23,17 @@ Tip: disconnect GlobalProtect before managing personal servers (otherwise the se
 
 ## Check public DNS of a host (bypasses the corporate VPN resolver)
     dig +short HOSTNAME @1.1.1.1
+
+## Server scripts from the Mac (no IP or host is written into any script)
+Run from the repository root. `<name>` is a short label (A, B) used in log names; `<ip>` is the server's IPv4.
+The key stays in `.private/secrets/vpn_servers` (never copied into HOME); load it once per login session:
+
+    ssh-add --apple-use-keychain .private/secrets/vpn_servers
+
+    bash mac/run-on-server.sh <name> <ip> server/harden-server.sh            # OS baseline; asks before risky steps
+    bash mac/run-on-server.sh <name> <ip> server/harden-server.sh --yes      # same, no questions
+    bash mac/run-on-server.sh <name> <ip> server/setup-server.sh [--fallback-sni <domain>]
+    bash mac/check-server.sh <name> <ip>                                     # route, ports, health report
+
+Every run writes one log to `.private/evidence-raw/` (redact before committing). Scripts are kept on the server
+in `/root/vpn-ninja/`. Links are never printed; read them in an interactive session: `cat /root/vpn-links.txt`.

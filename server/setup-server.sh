@@ -1,23 +1,45 @@
 #!/usr/bin/env bash
-# setup-server.sh v1.3 - Phase 2b of the gated rollout plan.
-# 1) Hardens the server: SSH key-only login, firewall, automatic security updates, BBR.
+# setup-server.sh v1.4 - Phase 2b of the gated rollout plan.
+# 1) Needs the OS baseline first: server/harden-server.sh (SSH key-only, firewall, updates, logs).
 # 2) Installs Xray-core and configures two VPN entry points:
 #      VLESS + Reality + Vision on TCP 443
 #      VLESS + Reality + XHTTP  on TCP 8443
 #    The Reality camouflage site is picked automatically from TLS 1.3 sites in this
-#    server's own /24 network (falls back to the hoster's looking-glass site).
-# 3) Writes the client links to /root/vpn-links.txt (SECRET) and an evidence file
+#    server's own /24 network; if none is found, the site given with --fallback-sni.
+# 3) Writes the client links to /root/vpn-links.txt (SECRET; never printed) and an evidence file
 #    without secrets to /root/EVIDENCE-phase2b-server-<time>.txt
 #
-# Run as root:   bash /root/setup-server.sh
+# Run as root:   bash /root/setup-server.sh [--fallback-sni <domain>]
+#   --camouflage DOMAIN    use this camouflage site and skip the neighbour scan (e.g. an own domain
+#                          for self-steal later; must answer TLS 1.3 + h2)
+#   --fallback-sni DOMAIN  camouflage site when no neighbour qualifies (e.g. the hoster's own
+#                          looking-glass site; must answer TLS 1.3 + h2). No default: none is hard-coded.
+# From the Mac:  bash mac/run-on-server.sh <name> <ip> server/setup-server.sh [--fallback-sni <domain>]
 # v1.2: config group follows the Xray service user (newer installer runs as 'xray',
 #       v1.1 assumed nogroup and Xray failed with 'permission denied').
 # v1.3: version variable renamed; sourcing /etc/os-release overwrote VERSION, so the
 #       evidence header showed the Ubuntu version instead of the script version.
+# v1.4: OS hardening moved to harden-server.sh (required, checked by its marker); refuses to start
+#       when another program holds 443/8443 and checks that the listeners are Xray (LESSONS L27);
+#       fallback camouflage site is an option instead of a hard-coded hoster site; links are no
+#       longer printed (read them on the server: cat /root/vpn-links.txt); --camouflage skips the scan.
 # Re-run safely: shows the existing result. To regenerate keys: FORCE=1 bash /root/setup-server.sh
 
 set -uo pipefail
-SCRIPT_VERSION="1.3"
+SCRIPT_VERSION="1.4"
+FALLBACK_SNI=""
+CAMOUFLAGE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --fallback-sni) FALLBACK_SNI="${2:?--fallback-sni needs a domain}"; shift ;;
+    --camouflage) CAMOUFLAGE="${2:?--camouflage needs a domain}"; shift ;;
+    *) echo "error: unknown option '$1' (accepted: --camouflage --fallback-sni)" >&2; exit 2 ;;
+  esac
+  shift
+done
+for d in "$FALLBACK_SNI" "$CAMOUFLAGE"; do
+  case "$d" in ""|*.*) ;; *) echo "error: '$d' is not a domain" >&2; exit 2 ;; esac
+done
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-phase2b-server-$STAMP.txt"
 LINKS="/root/vpn-links.txt"
@@ -71,70 +93,44 @@ PUBIP=$(curl -4 -s --max-time 10 https://api.ipify.org || true)
 echo "$PUBIP" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || fail "could not detect the public IPv4"
 ev "Public IPv4: $PUBIP"
 
-say "1. Packages"
+say "1. Baseline, ports, packages"
+[ -f /etc/vpn-ninja/baseline ] || fail "OS baseline missing: run server/harden-server.sh first"
+ev "Baseline: $(tr '\n' ';' < /etc/vpn-ninja/baseline)"
+# Ports 443 and 8443 must be free or already Xray's (LESSONS L27: a web server image holds 443).
+for port in 443 8443; do
+  holder=$(ss -Hltnp "sport = :$port" 2>/dev/null | grep -oE 'users:\(\("[^"]+"' | head -n 1 | sed -E 's/^users:\(\("([^"]+)"$/\1/')
+  case "$holder" in ""|xray) ;; *) fail "port $port is held by '$holder': remove it first (a clean OS image has nothing there)";; esac
+done
+ev "Ports 443/8443: free or Xray"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y >/dev/null || fail "apt-get update"
-apt-get install -y curl unzip openssl ufw unattended-upgrades ca-certificates >/dev/null || fail "apt-get install"
+apt-get install -y curl unzip openssl ufw ca-certificates >/dev/null || fail "apt-get install"
 ev "Packages: OK"
 
-say "2. SSH: key-only login"
-[ -s /root/.ssh/authorized_keys ] || fail "no SSH key in /root/.ssh/authorized_keys (run ssh-copy-id from the Mac first)"
-cp /etc/ssh/sshd_config "/etc/ssh/sshd_config.bak-$STAMP"
-# sshd uses the FIRST value it reads, so neutralise conflicting lines elsewhere and make sure our file is read first
-grep -qE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
-for f in /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf; do
-  [ -f "$f" ] || continue
-  [ "$f" = /etc/ssh/sshd_config.d/00-hardening.conf ] && continue
-  sed -i -E 's/^[[:space:]]*(PermitRootLogin|PasswordAuthentication|KbdInteractiveAuthentication|ChallengeResponseAuthentication)[[:space:]]/# hardening-disabled: &/I' "$f"
-done
-cat > /etc/ssh/sshd_config.d/00-hardening.conf <<'EOF'
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin prohibit-password
-EOF
-if ! sshd -t; then cp "/etc/ssh/sshd_config.bak-$STAMP" /etc/ssh/sshd_config; fail "sshd configuration test (original restored)"; fi
-systemctl reload ssh 2>/dev/null || systemctl restart ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
-EFF=$(sshd -T 2>/dev/null | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin) ' | tr '\n' ' ')
-echo "$EFF" | grep -q 'passwordauthentication no' && echo "$EFF" | grep -qE 'permitrootlogin (without-password|prohibit-password)' \
-  || fail "SSH hardening not effective: $EFF"
-ev "SSH: key login only, verified: $EFF"
-apt-get install -y fail2ban >/dev/null 2>&1 && systemctl enable --now fail2ban >/dev/null 2>&1
-ev "fail2ban: $(systemctl is-active fail2ban 2>/dev/null)"
+say "2. Firewall: open the VPN ports"
+ufw status | grep -q '^Status: active' || fail "firewall inactive: run server/harden-server.sh first"
+ufw allow 443/tcp >/dev/null || fail "ufw allow 443/tcp"
+ufw allow 8443/tcp >/dev/null || fail "ufw allow 8443/tcp"
+ev "Firewall: active, open TCP $(ufw status | awk '/ALLOW/ {print $1}' | sort -u | tr '\n' ' ')"
 
-say "3. Firewall"
-ufw default deny incoming >/dev/null
-ufw default allow outgoing >/dev/null
-ufw allow 22/tcp >/dev/null
-ufw allow 443/tcp >/dev/null
-ufw allow 8443/tcp >/dev/null
-ufw --force enable >/dev/null || fail "ufw enable"
-ev "Firewall: active, open TCP 22, 443, 8443"
-
-say "4. Automatic security updates, BBR"
-cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
-EOF
-cat > /etc/sysctl.d/99-bbr.conf <<'EOF'
-net.core.default_qdisc=fq
-net.ipv4.tcp_congestion_control=bbr
-EOF
-sysctl --system >/dev/null 2>&1
-ev "Auto security updates: on; TCP congestion control: $(sysctl -n net.ipv4.tcp_congestion_control)"
-
-say "5. Xray-core (official installer)"
+say "3. Xray-core (official installer)"
 bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install >/dev/null || fail "Xray install"
 [ -x "$XRAY" ] || fail "xray binary missing after install"
 ev "Xray: $($XRAY version | head -1)"
 
-say "6. Reality camouflage site"
+say "4. Reality camouflage site"
 check_target() {   # TLS 1.3 + HTTP/2 with this name as SNI
   local out
   out=$(echo | timeout 8 openssl s_client -connect "$1:443" -servername "$1" -tls1_3 -alpn h2 2>/dev/null) || return 1
   echo "$out" | grep -q "ALPN protocol: h2" || return 1
   echo "$out" | grep -q "TLSv1.3" || return 1
 }
-cat > /tmp/scan1.sh <<'EOF'
+if [ -n "$CAMOUFLAGE" ]; then
+  check_target "$CAMOUFLAGE" || fail "camouflage site $CAMOUFLAGE does not answer TLS 1.3 + h2"
+  TARGET="$CAMOUFLAGE"
+  ev "Camouflage site: $TARGET (given with --camouflage; no scan)"
+else
+  cat > /tmp/scan1.sh <<'EOF'
 #!/bin/bash
 ip=$1
 out=$(echo | timeout 4 openssl s_client -connect "$ip:443" -tls1_3 -alpn h2 2>/dev/null) || exit 0
@@ -145,27 +141,27 @@ echo "$cn" | grep -q '\.' || exit 0
 res=" $(getent ahostsv4 "$cn" | awk '{print $1}' | sort -u | tr '\n' ' ')"
 case "$res" in *" $ip "*) echo "$ip $cn";; esac
 EOF
-chmod +x /tmp/scan1.sh
-NET=${PUBIP%.*}
-echo "Scanning $NET.0/24 for TLS 1.3 sites hosted next to this server (about 1 minute)..."
-CANDS=$(for i in $(seq 1 254); do [ "$NET.$i" != "$PUBIP" ] && echo "$NET.$i"; done | xargs -P 8 -n 1 /tmp/scan1.sh 2>/dev/null)
-TARGET=""
-while read -r ip cn; do
-  [ -n "${cn:-}" ] || continue
-  if check_target "$cn" && curl -s -o /dev/null --max-time 8 -w '%{http_code}' "https://$cn/" | grep -Eq '^[23]'; then TARGET="$cn"; TARGET_IP="$ip"; break; fi
-done <<< "$CANDS"
-if [ -n "$TARGET" ]; then
-  ev "Camouflage site: $TARGET (same /24 network, $TARGET_IP)"
-else
-  for f in lg.time4vps.com; do
-    if check_target "$f"; then TARGET="$f"; break; fi
-  done
-  [ -n "$TARGET" ] || fail "no suitable camouflage site found; send this output to the assistant"
-  ev "Camouflage site: $TARGET (fallback: hoster's own site; no neighbour site found)"
+  chmod +x /tmp/scan1.sh
+  NET=${PUBIP%.*}
+  echo "Scanning $NET.0/24 for TLS 1.3 sites hosted next to this server (about 1 minute)..."
+  CANDS=$(for i in $(seq 1 254); do [ "$NET.$i" != "$PUBIP" ] && echo "$NET.$i"; done | xargs -P 8 -n 1 /tmp/scan1.sh 2>/dev/null)
+  TARGET=""
+  while read -r ip cn; do
+    [ -n "${cn:-}" ] || continue
+    if check_target "$cn" && curl -s -o /dev/null --max-time 8 -w '%{http_code}' "https://$cn/" | grep -Eq '^[23]'; then TARGET="$cn"; TARGET_IP="$ip"; break; fi
+  done <<< "$CANDS"
+  if [ -n "$TARGET" ]; then
+    ev "Camouflage site: $TARGET (same /24 network, $TARGET_IP)"
+  else
+    [ -n "$FALLBACK_SNI" ] || fail "no neighbour camouflage site found: rerun with --fallback-sni <domain> (e.g. the hoster's looking-glass site)"
+    check_target "$FALLBACK_SNI" || fail "fallback site $FALLBACK_SNI does not answer TLS 1.3 + h2"
+    TARGET="$FALLBACK_SNI"
+    ev "Camouflage site: $TARGET (fallback from --fallback-sni; no neighbour site found)"
+  fi
+  ev "Neighbour candidates found: $(echo "$CANDS" | grep -c . || true)"
 fi
-ev "Neighbour candidates found: $(echo "$CANDS" | grep -c . || true)"
 
-say "7. Keys and configuration"
+say "5. Keys and configuration"
 KEYS=$($XRAY x25519)
 PRIV=$(echo "$KEYS" | awk -F': *' 'tolower($1) ~ /private/ {print $2; exit}' | tr -d '[:space:]')
 PUB=$(echo "$KEYS" | awk -F': *' 'tolower($1) ~ /public|password/ {print $2; exit}' | tr -d '[:space:]')
@@ -217,11 +213,12 @@ systemctl enable xray >/dev/null 2>&1
 systemctl restart xray
 sleep 3
 [ "$(systemctl is-active xray)" = "active" ] || { journalctl -u xray -n 20 --no-pager; fail "Xray service did not start"; }
-ss -ltn | grep -q ':443 ' || fail "nothing listens on 443"
-ss -ltn | grep -q ':8443 ' || fail "nothing listens on 8443"
-ev "Xray service: active; listening on 443 (Vision) and 8443 (XHTTP)"
+for port in 443 8443; do
+  ss -Hltnp "sport = :$port" 2>/dev/null | grep -q '"xray"' || fail "port $port is not served by Xray (LESSONS L27)"
+done
+ev "Xray service: active; Xray itself listens on 443 (Vision) and 8443 (XHTTP)"
 
-say "8. Client links"
+say "6. Client links"
 NAME=$(hostname -s)
 L1="vless://$UUID@$PUBIP:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=$TARGET&fp=chrome&pbk=$PUB&sid=$SID&type=tcp#$NAME-vision"
 L2="vless://$UUID@$PUBIP:8443?encryption=none&security=reality&sni=$TARGET&fp=chrome&pbk=$PUB&sid=$SID&type=xhttp&path=%2F${XPATH#/}&mode=auto#$NAME-xhttp"
@@ -233,7 +230,6 @@ ev "Client ID ends with: ...${UUID: -4}"
 
 finish "COMPLETED"
 echo
-echo "================ SECRET: YOUR TWO VPN LINKS ================"
-cat "$LINKS"
-echo "============================================================"
+echo "Your two VPN links are in $LINKS on this server (SECRET, not printed here)."
+echo "Show them in an interactive SSH session with: cat $LINKS"
 echo "Save both lines in your password manager. Do not post them in chats."

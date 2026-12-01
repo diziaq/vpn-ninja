@@ -28,6 +28,28 @@ grep -q 'private value' "$T/scan1.log" || fail "mapped value not reported"
 grep -q 'IPv4 not in' "$T/scan1.log" || fail "unknown IPv4 not reported"
 $P scan "$T/out.txt" > "$T/scan2.log" 2>&1 || fail "scanner blocked a clean file: $(cat "$T/scan2.log")"
 
+# 2b. a network-prefix rule must not leave the rest of the address behind; the scanner blocks such leftovers
+printf '%s\t%s\n' '198\.51\.' '<X_NET>' >> "$VPN_NINJA_PRIVATE/redact-map.tsv"
+printf 'from 198.51.%s.4 port 22\n' "$((50 * 2))" > "$T/net.txt"
+$P redact "$T/net.txt" "$T/net-out.txt"
+[ "$(cat "$T/net-out.txt")" = "from <X_NET> port 22" ] || fail "prefix rule left digits: $(cat "$T/net-out.txt")"
+printf 'from <X_NET>%s.4\n' "$((50 * 2))" > "$T/leftover.txt"
+if $P scan "$T/leftover.txt" > "$T/scan4.log" 2>&1; then fail "scanner passed a placeholder followed by address digits"; fi
+grep -q 'digits after a placeholder' "$T/scan4.log" || fail "leftover digits not reported"
+
+# 2c. systemd machine and boot IDs (32 hex digits) are replaced; 40-hex git commit ids stay
+mid=$(printf 'c5b7%028d' 4)
+sha=$(printf 'ab12%036d' 7)
+printf ' -1 %s Tue\n/var/log/journal/%s/system.journal\ncommit %s\n' "$mid" "$mid" "$sha" > "$T/ids.txt"
+$P redact "$T/ids.txt" "$T/ids-out.txt"
+[ "$(cat "$T/ids-out.txt")" = "$(printf ' -1 <id> Tue\n/var/log/journal/<id>/system.journal\ncommit %s' "$sha")" ] \
+  || fail "IDs not redacted as expected: $(cat "$T/ids-out.txt")"
+
+# 2d. a macOS home path loses the user name
+printf 'Identity file /Users/%s/.ssh/k not found\n' "jdoe" > "$T/home.txt"
+$P redact "$T/home.txt" "$T/home-out.txt"
+[ "$(cat "$T/home-out.txt")" = "Identity file ~/.ssh/k not found" ] || fail "home path kept: $(cat "$T/home-out.txt")"
+
 # 3. generic checks work without any map
 rm "$VPN_NINJA_PRIVATE/redact-map.tsv"
 printf 'id %s\n' "$uuid" > "$T/uuid.txt"

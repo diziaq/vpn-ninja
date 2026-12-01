@@ -1,0 +1,256 @@
+==== EVIDENCE ====
+Script:     mac/check-server.sh v1.2
+Run ID:     20261201-173145
+Machine:    dd2e53042ae6
+Time:       2026-12-01T17:32:01Z UTC
+Status:     OK: ports open 3/3, health snapshot taken, server warnings: 2
+Parameters: name=A ip=<SERVER_A_IP> health options:
+
+---- 1. Route ----
+Interface to <SERVER_A_IP>: en0
+
+---- 2. TCP reachability (5 s timeout, 3 tries per port) ----
+Port 22: 3/3 connected
+Port 443: 3/3 connected
+Port 8443: 3/3 connected
+
+---- 3. Server health (over SSH) ----
+==== EVIDENCE ====
+Script:     health-check.sh v1.1
+Run ID:     20261201-173154
+Machine:    659fd774c81f
+Host:       srvA  (Ubuntu 24.04.5 LTS)
+Time:       2026-12-01T17:32:05Z UTC (server zone: EET)
+Status:     OK (read-only report; 1 warning(s))
+Parameters: expect-ports="22 443 8443" network=1
+
+---- Summary ----
+WARNING: Xray 26.10.31 installed, 26.11.9 released
+
+---- Uptime and boots ----
+ 19:31:54 up  1:22,  1 user,  load average: 0.08, 0.02, 0.01
+ -4 <id> Fri 2026-11-06 10:39:36 EET Sat 2026-11-07 23:41:34 EET
+ -3 <id> Sat 2026-11-07 23:42:38 EET Sat 2026-11-07 23:43:19 EET
+ -2 <id> Sat 2026-11-07 23:43:47 EET Sat 2026-11-07 23:46:06 EET
+ -1 <id> Sat 2026-11-07 23:46:38 EET Tue 2026-12-01 18:09:32 EET
+  0 <id> Tue 2026-12-01 18:09:59 EET Tue 2026-12-01 19:31:52 EET
+6.8.0-151-generic
+Reboot required: no
+Baseline: harden-server.sh v1.0;last run: 20261201-160807 UTC;
+
+---- Memory (MB) ----
+               total        used        free      shared  buff/cache   available
+Mem:            1967         325        1524           0         263        1642
+Swap:           1023           0        1023
+MemTotal:        2015184 kB
+MemAvailable:    1681652 kB
+Cached:           231412 kB
+SwapTotal:       1048572 kB
+SwapFree:        1048572 kB
+Shmem:               964 kB
+Slab:              59908 kB
+SReclaimable:      17108 kB
+SUnreclaim:        42800 kB
+
+---- Top processes by memory (RSS in KB, elapsed seconds) ----
+    PID ELAPSED   RSS COMMAND
+    728    4889 37900 fail2ban-server
+    753    4889 35732 xray
+    330    4914 27332 multipathd
+    802    4888 23300 unattended-upgr
+    748    4889 13688 udisksd
+      1    4920 13556 systemd
+    713    4890 12976 systemd-resolve
+   1271       2 11340 systemd
+   1266       3 10756 sshd
+    278    4915 10652 systemd-journal
+Kernel out-of-memory lines, current boot: 0
+
+---- Xray ----
+Service: active, enabled at boot: enabled
+MainPID=753
+NRestarts=0
+ActiveEnterTimestamp=Tue 2026-12-01 18:10:25 EET
+VmHWM:	   37504 kB
+VmRSS:	   35732 kB
+Threads:	6
+Open files: 9
+Running for: 01:21:29
+Error-like log lines, last 7 days: 0
+Installed version: 26.10.31
+Latest release: 26.11.9
+WARNING: Xray 26.10.31 installed, 26.11.9 released
+Established connections now: 443=0, 8443=0
+
+---- Storage ----
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        25G  4.3G   19G  19% /
+Filesystem      Inodes  IUsed   IFree IUse% Mounted on
+/dev/sda2      1638400 138612 1499788    9% /
+189M	/var/log
+32K	/var/cache/apt
+209M	/var/lib/apt
+4.0K	/var/crash
+88K	/tmp
+128K	/root
+Archived and active journals take up 119.7M in the file system.
+journald limits: SystemMaxUse=200M SystemMaxFileSize=50M MaxRetentionSec=90day 
+Largest files in /var/log:
+    56.0 MB  /var/log/journal/<id>/system@<id>-0000000000002edf-00065fb6a9d3ed21.journal
+    40.0 MB  /var/log/journal/<id>/system@<id>-0000000000017a2e-000660cde5dbaab9.journal
+    22.9 MB  /var/log/dmesg.0
+     8.6 MB  /var/log/syslog.1
+     8.0 MB  /var/log/journal/<id>/system.journal
+
+---- Traffic since boot (interface counters; a reboot resets them) ----
+ens3       received        0.3 MB   sent        0.2 MB
+
+---- Traffic per day and month (vnstat) ----
+
+ ens3  /  daily
+
+          day        rx      |     tx      |    total    |   avg. rate
+     ------------------------+-------------+-------------+---------------
+     2026-12-01   448.81 KiB |  374.06 KiB |  822.87 KiB |    1.30 kbit/s
+     ------------------------+-------------+-------------+---------------
+      estimated     1.79 MiB |    1.51 MiB |    3.30 MiB |
+
+ ens3  /  monthly
+
+        month        rx      |     tx      |    total    |   avg. rate
+     ------------------------+-------------+-------------+---------------
+       2026-12    448.81 KiB |  374.06 KiB |  822.87 KiB |    1.30 kbit/s
+     ------------------------+-------------+-------------+---------------
+     estimated    219.32 MiB |  184.43 MiB |  403.75 MiB |
+
+---- Logins ----
+Interactive sessions (wtmp, newest first, max 30):
+reboot   system boot  0.0.0.0          Tue Dec  1 18:09:56 2026   still running
+root     pts/0        <ip>   Tue Dec  1 18:08:07 2026 - Tue Dec  1 18:08:28 2026  (00:00)
+root     pts/0        <ip>   Tue Dec  1 18:00:25 2026 - Tue Dec  1 18:07:14 2026  (00:06)
+root     pts/0        <EMPLOYER_NET>    Mon Nov  9 07:52:10 2026 - Mon Nov  9 08:09:25 2026  (00:17)
+root     pts/0        <ip>    Sat Nov  7 23:51:41 2026 - Sun Nov  8 00:12:51 2026  (00:21)
+reboot   system boot  0.0.0.0          Sat Nov  7 23:46:35 2026 - Tue Dec  1 18:09:30 2026 (23+18:22)
+reboot   system boot  0.0.0.0          Sat Nov  7 23:43:44 2026 - Sat Nov  7 23:46:05 2026  (00:02)
+reboot   system boot  0.0.0.0          Sat Nov  7 23:42:35 2026 - Sat Nov  7 23:43:18 2026  (00:00)
+root     pts/0        <EMPLOYER_NET>    Sat Nov  7 23:34:16 2026 - down                      (00:07)
+root     pts/0        <EMPLOYER_NET>   Fri Nov  6 10:47:34 2026 - Fri Nov  6 10:48:19 2026  (00:00)
+reboot   system boot  0.0.0.0          Fri Nov  6 10:39:33 2026 - Sat Nov  7 23:41:32 2026 (1+13:01)
+root     pts/1        <EMPLOYER_NET>   Fri Nov  6 10:34:05 2026 - Fri Nov  6 10:35:14 2026  (00:01)
+root     pts/0        <EMPLOYER_NET>   Fri Nov  6 10:30:19 2026 - down                      (00:08)
+root     pts/0        <EMPLOYER_NET>   Fri Nov  6 10:28:04 2026 - Fri Nov  6 10:28:48 2026  (00:00)
+root     pts/0        <EMPLOYER_NET>    Thu Nov  5 20:30:00 2026 - Thu Nov  5 21:42:26 2026  (01:12)
+root     pts/0        <EMPLOYER_NET>    Thu Nov  5 20:19:45 2026 - Thu Nov  5 20:22:09 2026  (00:02)
+reboot   system boot  0.0.0.0          Thu Nov  5 20:14:29 2026 - Fri Nov  6 10:39:08 2026  (14:24)
+reboot   system boot  0.0.0.0          Thu Nov  5 20:11:37 2026 - Thu Nov  5 20:14:07 2026  (00:02)
+
+wtmp begins Thu Nov  5 20:11:37 2026
+Accepted SSH logins per day:
+      3 2026-11-05
+      4 2026-11-06
+      4 2026-11-07
+      1 2026-11-08
+      3 2026-11-09
+      6 2026-12-01
+Accepted SSH logins (time, method, user, source; last 20):
+2026-11-05T20:19 publickey root <EMPLOYER_NET>
+2026-11-05T20:29 publickey root <EMPLOYER_NET>
+2026-11-06T10:28 publickey root <EMPLOYER_NET>
+2026-11-06T10:30 publickey root <EMPLOYER_NET>
+2026-11-06T10:34 publickey root <EMPLOYER_NET>
+2026-11-06T10:47 publickey root <EMPLOYER_NET>
+2026-11-07T23:34 publickey root <EMPLOYER_NET>
+2026-11-07T23:51 publickey root <ip>
+2026-11-07T23:53 publickey root <ip>
+2026-11-07T23:58 publickey root <ip>
+2026-11-08T00:01 publickey root <ip>
+2026-11-09T07:51 publickey root <EMPLOYER_NET>
+2026-11-09T07:52 publickey root <EMPLOYER_NET>
+2026-11-09T07:55 publickey root <EMPLOYER_NET>
+2026-12-01T16:50 publickey root <ip>
+2026-12-01T18:00 publickey root <ip>
+2026-12-01T18:00 publickey root <ip>
+2026-12-01T18:08 publickey root <ip>
+2026-12-01T18:08 publickey root <ip>
+2026-12-01T19:31 publickey root <ip>
+Failed or invalid SSH attempts per day:
+     26 2026-11-06
+      2 2026-11-07
+      1 2026-11-08
+      4 2026-11-09
+      7 2026-11-10
+     37 2026-11-11
+    191 2026-11-12
+     71 2026-11-13
+      1 2026-11-14
+     20 2026-11-15
+      1 2026-11-16
+      1 2026-11-17
+      2 2026-11-18
+      1 2026-11-19
+     89 2026-11-20
+      1 2026-11-21
+      1 2026-11-22
+      3 2026-11-23
+      7 2026-11-24
+      6 2026-11-25
+     22 2026-11-26
+      5 2026-11-27
+     15 2026-11-28
+     18 2026-11-29
+      8 2026-11-30
+      2 2026-12-01
+Log history starts: 2026-11-05T20:11:40+02:00
+
+---- Security: SSH ----
+Effective: kbdinteractiveauthentication no maxauthtries 3 passwordauthentication no permitrootlogin without-password port 22 x11forwarding no 
+Root authorized keys: 1 (ssh-ed25519:vpn-servers )
+Accounts with UID 0: root 
+
+---- Security: firewall and open ports ----
+Status: active
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW       Anywhere                  
+443/tcp                    ALLOW       Anywhere                  
+8443/tcp                   ALLOW       Anywhere                  
+22/tcp (v6)                ALLOW       Anywhere (v6)             
+443/tcp (v6)               ALLOW       Anywhere (v6)             
+8443/tcp (v6)              ALLOW       Anywhere (v6)             
+
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                
+udp   UNCONN 0      0         <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=16))             
+udp   UNCONN 0      0      <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=14))             
+tcp   LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=830,fd=3),("systemd",pid=1,fd=99)) 
+tcp   LISTEN 0      4096      <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=17))             
+tcp   LISTEN 0      4096   <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=15))             
+tcp   LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=830,fd=4),("systemd",pid=1,fd=103))
+tcp   LISTEN 0      4096               *:8443            *:*    users:(("xray",pid=753,fd=6))                         
+tcp   LISTEN 0      4096               *:443             *:*    users:(("xray",pid=753,fd=3))                         
+
+---- Security: fail2ban ----
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+
+---- Security: automatic updates ----
+Config: APT::Periodic::Unattended-Upgrade "1"; Unattended-Upgrade::Automatic-Reboot "true"; Unattended-Upgrade::Automatic-Reboot-Time "04:00"; 
+apt timers: daily=active upgrade=active
+Last unattended-upgrades log line: 2026-12-01 13:52:26,746 INFO Initial whitelist (not strict): 
+Pending: 0 upgrades, 0 from security
+
+---- Time ----
+NTP: yes, synchronised: yes
+
+---- Failed services ----
+==== END ====
+
+EVIDENCE FILE: /root/EVIDENCE-health-20261201-173154.txt
+==== END ====

@@ -28,6 +28,7 @@ GENERIC = [
     ("vless:// link", re.compile(r"vless://[0-9a-fA-F]")),
     ("Reality private key", re.compile(r"(?i)private\s*key\s*[:=]\s*[A-Za-z0-9_\-]{40,}")),
     ("PEM private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("digits after a placeholder (partly redacted address?)", re.compile(r"<[A-Z][A-Z0-9_]*>\d")),
 ]
 
 
@@ -62,9 +63,20 @@ def is_binary(data):
     return b"\0" in data[:8192]
 
 
+# A placeholder directly followed by address digits: what a network-prefix rule leaves behind.
+# systemd machine and boot IDs (journal folder names, journalctl --list-boots): stable host identifiers.
+HOST_ID = re.compile(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
+# A macOS home folder names the local user.
+HOME_PATH = re.compile(r"/Users/[^/\s]+/")
+LEFTOVER = re.compile(r"(<[A-Z][A-Z0-9_]*>)\d+(?:\.\d+)*")
+
+
 def redact_text(text, rules, allowed):
     for pat, rep in rules:
         text = pat.sub(rep, text)
+    text = LEFTOVER.sub(r"\1", text)
+    text = HOST_ID.sub("<id>", text)
+    text = HOME_PATH.sub("~/", text)
     return IPV4.sub(lambda m: m.group(0) if ip_allowed(m.group(0), allowed) else "<ip>", text)
 
 

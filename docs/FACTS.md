@@ -119,3 +119,15 @@ are unverified claims). Only what is listed below was checked.
   AS19318 (ipinfo.io). No Russian measurement found: not in the freeze-check table, no community report.
 - Time4VPS price page returns HTTP 403 to automated reading (2026-11-24); third-party price listings disagree.
   Read prices in the client area.
+- Time4VPS billing for server A, from its own invoices (read 2026-12-01; PDFs in `.private/billing/time4vps/`, never committed: they carry
+  the buyer's name and address):
+  - First period 2026-11-05 to 12-04: Linux 2 **EUR 2.40** net, paid by card; VAT 0 % (reverse charge, buyer
+    outside the EU).
+  - Pro-forma issued 2026-11-20 for 2026-12-05 to 2027-01-04: **EUR 7.99** net, VAT 0 %, "pay before 2026-12-05",
+    payment method shown as PayPal. Unpaid by the due date: suspended, then terminated.
+  - The card from the first payment was stored and an automatic charge was attempted on 2026-11-20 (declined). The
+    ClientArea shows stored cards under Account -> Credit Cards; each service has a Service Auto Renewal switch.
+    Their bot: a card is charged automatically only if it is saved and renewal is enabled.
+  - Their support chat (2026-12-01): EUR 2.40 was a first-period promotion only; Linux 2 standard price is
+    **EUR 7.99/month**; renewal discounts 15 % for 12 months (= EUR 81.50/year, arithmetic) and 25 % for 24 months
+    (= EUR 143.82, arithmetic); promo codes do not apply to renewals; individual discounts only via a human agent.

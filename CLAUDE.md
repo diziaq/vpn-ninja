@@ -36,6 +36,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - Real values live in **`.private/`** (git-ignored): `servers.md` (what each placeholder means), `redact-map.tsv`
   (rules), `archive/` (the original folder with exact packages and zips), `evidence-raw/`. Read them when you need
   a real value for a command you give the user; never copy them into a tracked file or a commit message.
+  What each path holds, who reads it, and when a file may be deleted: `docs/PRIVATE-FOLDER.md` (files there are
+  read-only; delete only content-proven duplicates).
 - The **pre-commit hook** (`git config core.hooksPath tools/git-hooks`; check it is set) runs
   `tools/privacy.py scan --staged` and blocks private values, unknown IPv4s, UUIDs, vless links, private keys and
   binaries. Never bypass it (`--no-verify` is denied in `.claude/settings.json`). If it blocks, redact.
@@ -48,11 +50,15 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 
 ## Environment and access
 
-- The agent runs on the user's **work Mac, which is employer-managed (MDM)** with GlobalProtect. For server work
-  the user disconnects GP from its menu; never disable GP's extension or enforcement (D-16, L15). Check
-  `route -n get <ip>` before server steps (L14). GitHub downloads may fail while GP is on (L16).
+- Since 2026-12-01 the agent also runs on a Mac **without GlobalProtect** (user's statement); there the route
+  check is informational (`mac/check-server.sh` warns on a tunnel route, does not stop). On the **work Mac**
+  (employer-managed, MDM, GlobalProtect) the old rules hold: the user disconnects GP from its menu, never
+  disables its extension or enforcement (D-16, L15); check `route -n get <ip>` first (L14); GitHub downloads may
+  fail while GP is on (L16).
 - The agent's guard **forbids remote shells**: the user runs every server command; you give them one at a time.
-  The SSH key is `~/.ssh/vpn_servers` (passphrase; `ssh-add --apple-use-keychain ~/.ssh/vpn_servers`).
+  The SSH key lives in **`.private/secrets/vpn_servers`** (passphrase; `ssh-add --apple-use-keychain
+  .private/secrets/vpn_servers`), known hosts in `.private/known_hosts`. Never copy or link keys into HOME;
+  the agent passes the path but never reads, prints or copies the files in `.private/secrets/`.
 - The Russian PC is reached by the user over Remote Desktop only (short sessions; no admin; never a full-tunnel
   VPN there, it cuts Remote Desktop: local SOCKS proxy mode only).
 - Writes inside this repository are allowed; old paths on `/Volumes/...` are archived in `.private/archive/`.
@@ -70,8 +76,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    with `xray run -test`, keep a rollback, write evidence. Never `FORCE=1` setup to change keys: use
    `server/rotate-keys.sh`. Testers get their own client IDs (D-19).
 4. **Test before shipping**: `bash -n` + shellcheck; PowerShell parsed with pwsh; end to end in Docker against a real
-   Xray server, including crash/restart, second start, stop and outage (recipe and pitfalls: LESSONS L19-L22). Say
-   plainly what could not be tested.
+   Xray server, including crash/restart, second start, stop and outage (recipe and pitfalls: LESSONS L19-L22).
+   Server scripts: `tools/test/test-server-scripts.sh` (systemd Ubuntu container); Mac scripts:
+   `tools/test/test-check-server.sh`, `tools/test/test-run-on-server.sh` (stubs). Say plainly what could not be tested.
 5. **Record progress** after each result: `docs/STATUS.md`, `docs/DECISIONS.md` (new D-number), `docs/LESSONS.md`
    (new L-number for every problem met), then rebuild the handbook: `python3 docs/src/build_docs.py` (add or update
    the step in the `STEPS` list of `docs/src/gen_guide.py`; hand-written pages are `docs/src/pages/*.html`; never edit
@@ -92,10 +99,14 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
-- `server/`: `setup-server.sh` v1.3, `rotate-keys.sh` v1.0, test web server, SSH fix; `EXECUTION-RECORD.md`
-  (what ran on server A).
+- `server/`: `harden-server.sh` v1.1 (OS baseline, first), `setup-server.sh` v1.4 (Xray; needs the baseline),
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.1 (read-only health, usage, security), test web server, SSH fix;
+  `EXECUTION-RECORD.md` (what ran on server A). Server scripts take everything instance-specific as options; none
+  prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
-- `evidence/`: returned evidence (redacted). `mac/commands.md`: Mac-side commands.
+- `evidence/`: returned evidence (redacted). `mac/`: `run-on-server.sh` (run any `server/*.sh` on a server by
+  name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
+  settings), `commands.md` (Mac-side commands).
 - `tools/`: `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).

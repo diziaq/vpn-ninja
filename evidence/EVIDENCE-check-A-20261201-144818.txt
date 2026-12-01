@@ -1,0 +1,21 @@
+==== EVIDENCE ====
+Script:     mac/check-server.sh v1.0
+Run ID:     20261201-144818
+Machine:    dd2e53042ae6
+Time:       2026-12-01T14:48:20Z UTC
+Status:     PARTIAL: ports open 3/3, health check failed (exit 255)
+Parameters: name=A ip=<SERVER_A_IP>
+
+---- 1. Route ----
+Interface to <SERVER_A_IP>: en0
+
+---- 2. TCP reachability (5 s timeout, 3 tries per port) ----
+Port 22: 3/3 connected
+Port 443: 3/3 connected
+Port 8443: 3/3 connected
+
+---- 3. Server health (over SSH) ----
+Warning: Identity file ~/.ssh/vpn_servers not accessible: No such file or directory.
+Host key verification failed.
+SSH/health step exit code: 255 (255 = SSH failed: is the key in the agent? ssh-add --apple-use-keychain ~/.ssh/vpn_servers)
+==== END ====

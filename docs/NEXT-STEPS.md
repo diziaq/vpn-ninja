@@ -6,16 +6,17 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 1. Server B (unblocked by D-17)
 
-- Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key `~/.ssh/vpn_servers.pub`
-  (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
+- Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key
+  `.private/secrets/vpn_servers.pub` (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
   recreate). Register from normal Georgian internet, no VPN, GlobalProtect disconnected (D-14).
 - On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
-- **BUILD** `setup-server.sh` v1.4 before it runs on B: refuse to start when 443/8443 are held by another process,
-  and check that the final listener is Xray (L27). Test in Docker.
+- Order on B, each from the Mac with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
+  `harden-server.sh` (baseline; asks before upgrade, SSH, firewall, reboot), then Phase 2a, then
+  `setup-server.sh` v1.4 (port check L27 built in), then `bash mac/check-server.sh B <ip>`.
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from
   `phase2a-EXECUTED` with `servers.txt` = `B <ip> <note>` (real IP filled in at build time from
   `.private/servers.md`; never committed).
-- If PASS: `setup-server.sh` v1.3 on B, then Phase 2b + monitor with B's links (package copied from
+- If PASS: `server/test-web-stop.sh`, then `setup-server.sh` v1.4 on B, then Phase 2b + monitor with B's links (package copied from
   `phase2b2c-EXECUTED`; consider monitor v1.2 first, item 2).
 - Accept (G2 complete): at least one Vision variant passes on B; monitor >= 3 h incl. evening >= 97 % on B.
 
@@ -76,8 +77,9 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   **BUILD** `server/setup-selfsteal.sh` then (Caddy on a local port, Reality dest/serverNames -> own domain,
   same keys, validate, evidence) and re-run 2b.
 - Amnezia Premium: 7-14 days before departure.
-- Server A: paid monthly; the next period is due **2026-12-04** (late payment: suspended +1 day, terminated +3,
-  deleted +7). Pay it **from Georgia before departure**; renew monthly, not yearly, until about a month of real
+- Server A: paid monthly; the current period ends 2026-12-04 and the EUR 7.99 pro-forma must be paid **before
+  2026-12-05** (late payment: suspended +1 day, terminated +3, deleted +7). The user switched Service Auto Renewal off
+  (2026-12-01) and is removing the stored card, so payment is manual. Pay it in time; renew monthly, not yearly, until about a month of real
   use from Russia shows the address holds (a block would leave a year prepaid on a dead address). Check that the
   autopay card works from abroad.
 - Server B (Webdock): buy **before departure**, from Georgian internet without VPN (D-14), not from Russia.

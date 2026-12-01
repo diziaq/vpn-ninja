@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# End-to-end test of the server scripts in a systemd Ubuntu 24.04 container (Docker Desktop).
+# Each script is sent the way mac/run-on-server.sh and mac/check-server.sh send it.
+# Cases:
+#   harden-server.sh  without a terminal and without --yes: risky steps are not done, warnings say so
+#                     with --yes: SSH key-only, firewall on, journald cap, unattended config, marker
+#                     third run without --yes: nothing left to confirm, files unchanged (idempotent)
+#   setup-server.sh   refuses while another program holds 443 (LESSONS L27)
+#                     full run with --camouflage (no scan): Xray itself on 443/8443, no link printed
+#   rotate-keys.sh    runs, prints no link
+#   health-check.sh   report complete, status OK
+# Needs: Docker running, internet (apt, Xray release, the camouflage site). Everything it starts
+# carries the label vpn-ninja-test and is removed at the end, also after a failure.
+# Usage: bash tools/test/test-server-scripts.sh [--keep] [--quick]
+#   --keep   leave the container for inspection;  --quick   skip the full apt upgrade (saves minutes)
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+image="vpn-ninja-test/ubuntu-systemd:24.04"
+camo="${TEST_CAMOUFLAGE:-www.microsoft.com}"   # any public TLS 1.3 + h2 site; only for this test
+keep=0; quick=()
+for a in "$@"; do
+  case "$a" in --keep) keep=1 ;; --quick) quick=(--skip-upgrade) ;; *) echo "error: unknown option $a" >&2; exit 2 ;; esac
+done
+cid=""
+fails=0
+tmp=$(mktemp -d) || { echo "error: mktemp failed" >&2; exit 2; }
+cleanup() {
+  if [[ -n "$cid" && "$keep" -eq 0 ]]; then docker rm -f "$cid" >/dev/null 2>&1 || true; fi   # already gone is fine
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+
+docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
+
+ok()   { echo "ok   $1"; }
+bad()  { echo "FAIL $1"; fails=$((fails + 1)); }
+# Run a repository script in the container like the Mac scripts do; output to $tmp/<label>.out.
+send() {   # $1 = label, $2 = script, rest = options
+  local label="$1" script="$2" rc=0 args=""
+  shift 2
+  for a in "$@"; do args+=" $(printf '%q' "$a")"; done
+  # shellcheck disable=SC2016  # expanded inside the container
+  docker exec -i "$cid" bash -c 'f=$(mktemp) && cat > "$f" && bash "$f"'"$args"' < /dev/null; rc=$?; rm -f -- "$f"; exit $rc' \
+    < "$root/$script" > "$tmp/$label.out" 2>&1 || rc=$?
+  echo "$rc" > "$tmp/$label.rc"
+}
+has()  { grep -qE -- "$2" "$tmp/$1.out"; }
+inct() { docker exec "$cid" bash -c "$1" 2>/dev/null; }
+
+echo "Building test image (cached after the first run)..."
+docker build -q -t "$image" -f "$root/tools/test/docker/ubuntu-systemd.Dockerfile" "$root/tools/test/docker" >/dev/null
+cid=$(docker run -d --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock --label vpn-ninja-test=1 "$image")
+for _ in $(seq 1 30); do
+  state=$(inct 'systemctl is-system-running' || true)   # "starting" and "degraded" are normal here
+  [[ "$state" == running || "$state" == degraded ]] && break
+  sleep 1
+done
+inct 'echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLEtest test@vpn-ninja" > /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys'
+
+echo "harden-server.sh (3 runs; the first includes the full upgrade, a few minutes)..."
+send harden1 server/harden-server.sh --swap-mb 0 "${quick[@]}"
+if has harden1 'needs a yes, but there is no terminal' && has harden1 'WARNING: SSH: left as is' \
+   && inct 'sshd -T | grep -q "passwordauthentication yes"'; then ok "no terminal, no --yes: SSH untouched, warning given"
+else bad "no terminal, no --yes"; fi
+has harden1 'WARNING: Firewall: inactive' && ok "no --yes: firewall not enabled" || bad "firewall without confirmation"
+
+send harden2 server/harden-server.sh --yes --swap-mb 0 --reboot-time 03:30 "${quick[@]}"
+[[ "$(cat "$tmp/harden2.rc")" -eq 0 ]] && has harden2 'Status: COMPLETED' && ok "--yes run completes" || bad "--yes run"
+inct 'sshd -T | grep -q "passwordauthentication no" && sshd -T | grep -q "maxauthtries 3"' && ok "SSH key-only (effective)" || bad "SSH not hardened"
+inct 'ufw status | grep -q "Status: active"' && ok "firewall active" || bad "firewall inactive"
+inct 'grep -q "SystemMaxUse=200M" /etc/systemd/journald.conf.d/50-vpn-ninja.conf' && ok "journald capped" || bad "journald cap"
+inct 'apt-config dump | grep -q "Automatic-Reboot-Time \"03:30\""' && ok "automatic reboot time 03:30" || bad "reboot time"
+inct 'test -f /etc/vpn-ninja/baseline' && ok "baseline marker written" || bad "marker missing"
+inct 'systemctl is-active vnstat >/dev/null' && ok "vnstat active" || bad "vnstat"
+inct 'fail2ban-client status sshd >/dev/null' && ok "fail2ban sshd jail" || bad "fail2ban jail"
+
+before=$(inct 'find /etc/ssh/sshd_config.d /etc/apt/apt.conf.d /etc/systemd/journald.conf.d /etc/fail2ban/jail.d /etc/sysctl.d -type f -newer /etc/vpn-ninja/baseline | wc -l')
+send harden3 server/harden-server.sh --swap-mb 0 --reboot-time 03:30 "${quick[@]}"
+if ! has harden3 'needs a yes' && has harden3 'SSH: already key-only' && has harden3 'Firewall: active'; then ok "re-run: nothing to confirm"
+else bad "re-run asked again"; fi
+after=$(inct 'find /etc/ssh/sshd_config.d /etc/apt/apt.conf.d /etc/systemd/journald.conf.d /etc/fail2ban/jail.d /etc/sysctl.d -type f -newer /etc/vpn-ninja/baseline -not -name baseline | wc -l')
+[[ "$before" == "$after" ]] && { [[ "${#quick[@]}" -gt 0 ]] || has harden3 'Upgrade: nothing to upgrade'; } && ok "re-run: idempotent (no config rewritten, nothing to upgrade)" || bad "re-run changed files ($before -> $after)"
+grep -h 'WARNING' "$tmp/harden3.out" | sed 's/^/     (container) /' || true   # e.g. time sync, BBR in a container
+
+echo "setup-server.sh..."
+docker exec -d "$cid" python3 -m http.server 443; sleep 2   # -d: a background job inside 'docker exec' would keep it open
+send setup-busy server/setup-server.sh --camouflage "$camo"
+has setup-busy "port 443 is held by 'python3'" && [[ "$(cat "$tmp/setup-busy.rc")" -ne 0 ]] && ok "refuses when 443 is taken (L27)" || bad "busy port not refused"
+# Anchored pattern: an unanchored one would also match (and kill) this command's own shell (LESSONS L22).
+inct 'pkill -f "^python3 -m http.server"; sleep 1' || true   # already stopped is fine
+send setup server/setup-server.sh --camouflage "$camo"
+if [[ "$(cat "$tmp/setup.rc")" -eq 0 ]] && has setup 'Xray itself listens on 443'; then ok "setup completes, Xray serves 443/8443"
+else bad "setup failed (see below)"; tail -n 20 "$tmp/setup.out"; fi
+! has setup 'vless://' && ok "setup prints no link" || bad "setup printed a link"
+inct 'test -s /root/vpn-links.txt && grep -c "^vless://" /root/vpn-links.txt | grep -q 2' && ok "links file has 2 links" || bad "links file"
+
+echo "rotate-keys.sh..."
+send rotate server/rotate-keys.sh
+[[ "$(cat "$tmp/rotate.rc")" -eq 0 ]] && ! has rotate 'vless://' && ok "rotation completes, prints no link" || { bad "rotate-keys"; tail -n 15 "$tmp/rotate.out"; }
+
+echo "health-check.sh..."
+send health server/health-check.sh
+if [[ "$(cat "$tmp/health.rc")" -eq 0 ]] && has health '^Status: +OK' && has health 'Security: SSH' && has health 'Traffic per day'; then ok "health report complete"
+else bad "health report"; tail -n 20 "$tmp/health.out"; fi
+grep -h '^WARNING' "$tmp/health.out" | sort -u | sed 's/^/     (container) /' || true
+
+[[ "$keep" -eq 1 ]] && echo "Container kept: $cid (remove with: docker rm -f $cid)"
+if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

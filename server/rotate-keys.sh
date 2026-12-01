@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rotate-keys.sh v1.0 - replace all VPN secrets on this server, keep everything else.
+# rotate-keys.sh v1.1 - replace all VPN secrets on this server, keep everything else.
 #
 # Use when the vless:// links may have leaked (shared on another machine, chat, photo).
 # Replaces: client ID (UUID), Reality key pair, short ID, XHTTP path.
@@ -12,9 +12,10 @@
 # Writes an evidence file without secrets: /root/EVIDENCE-rotate-keys-<time>.txt
 #
 # Run as root:   bash /root/rotate-keys.sh
+# v1.1: links are no longer printed (sessions run through mac/run-on-server.sh are logged).
 
 set -uo pipefail
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 CONF="${CONF:-/usr/local/etc/xray/config.json}"
 XRAY="${XRAY:-/usr/local/bin/xray}"
@@ -142,7 +143,6 @@ ev "New links written to $LINKS (2 links; secret, not included here). Old-secret
 
 finish "COMPLETED"
 echo
-echo "================ SECRET: YOUR TWO NEW VPN LINKS ================"
-cat "$LINKS"
-echo "================================================================"
+echo "Your two new VPN links are in $LINKS on this server (SECRET, not printed here)."
+echo "Show them in an interactive SSH session with: cat $LINKS"
 echo "Replace the old lines in your password manager. The old links no longer work."

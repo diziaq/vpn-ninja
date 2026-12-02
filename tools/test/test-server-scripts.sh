@@ -70,6 +70,7 @@ send harden2 server/harden-server.sh --yes --swap-mb 0 --reboot-time 03:30 "${qu
 [[ "$(cat "$tmp/harden2.rc")" -eq 0 ]] && has harden2 'Status: COMPLETED' && ok "--yes run completes" || bad "--yes run"
 inct 'sshd -T | grep -q "passwordauthentication no" && sshd -T | grep -q "maxauthtries 3"' && ok "SSH key-only (effective)" || bad "SSH not hardened"
 inct 'ufw status | grep -q "Status: active"' && ok "firewall active" || bad "firewall inactive"
+inct 'ufw status verbose | grep -q "^Logging: off"' && ok "firewall drop logging off (L43)" || bad "firewall logging still on"
 inct 'grep -q "SystemMaxUse=200M" /etc/systemd/journald.conf.d/50-vpn-ninja.conf' && ok "journald capped" || bad "journald cap"
 inct 'apt-config dump | grep -q "Automatic-Reboot-Time \"03:30\""' && ok "automatic reboot time 03:30" || bad "reboot time"
 inct 'test -f /etc/vpn-ninja/baseline' && ok "baseline marker written" || bad "marker missing"
@@ -95,16 +96,73 @@ if [[ "$(cat "$tmp/setup.rc")" -eq 0 ]] && has setup 'Xray itself listens on 443
 else bad "setup failed (see below)"; tail -n 20 "$tmp/setup.out"; fi
 ! has setup 'vless://' && ok "setup prints no link" || bad "setup printed a link"
 inct 'test -s /root/vpn-links.txt && grep -c "^vless://" /root/vpn-links.txt | grep -q 2' && ok "links file has 2 links" || bad "links file"
+xray_access() { inct 'python3 -c "import json; print(json.load(open(\"/usr/local/etc/xray/config.json\")).get(\"log\", {}).get(\"access\", \"unset\"))"'; }
+[[ "$(xray_access)" == none ]] && ok "setup: Xray access log off (L43)" || bad "setup: access log is '$(xray_access)'"
+
+echo "xray-access-log-off.sh..."
+inct 'python3 - <<PY
+import json
+p = "/usr/local/etc/xray/config.json"
+c = json.load(open(p)); c["log"] = {"loglevel": "warning"}; json.dump(c, open(p, "w"), indent=2)
+PY
+systemctl restart xray'
+send alog server/xray-access-log-off.sh
+if [[ "$(cat "$tmp/alog.rc")" -eq 0 ]] && has alog 'switched off' && [[ "$(xray_access)" == none ]] && inct 'systemctl is-active xray >/dev/null'; then
+  ok "access log switched off on a v1.4 config, Xray running"
+else bad "xray-access-log-off"; tail -n 15 "$tmp/alog.out"; fi
+send alog2 server/xray-access-log-off.sh
+[[ "$(cat "$tmp/alog2.rc")" -eq 0 ]] && has alog2 'already off' && ok "access-log fix: second run changes nothing" || bad "second run"
 
 echo "rotate-keys.sh..."
 send rotate server/rotate-keys.sh
 [[ "$(cat "$tmp/rotate.rc")" -eq 0 ]] && ! has rotate 'vless://' && ok "rotation completes, prints no link" || { bad "rotate-keys"; tail -n 15 "$tmp/rotate.out"; }
 
 echo "health-check.sh..."
+# The updater's log as on server A: an install run, then a download-only run that ends at "Initial whitelist".
+inct 'mkdir -p /var/log/unattended-upgrades; printf "%s\n" \
+  "2026-12-02 06:31:10,100 INFO Initial whitelist (not strict): " \
+  "2026-12-02 06:31:15,200 INFO No packages found that can be upgraded unattended and no pending auto-removals" \
+  "2026-12-02 07:47:56,990 INFO Initial whitelist (not strict): " > /var/log/unattended-upgrades/unattended-upgrades.log'
 send health server/health-check.sh
+has health '^Last install run: 2026-12-02 06:31:15 No packages found' && ok "health shows the last install run, not the download-only run" \
+  || { bad "last install run"; grep -n 'unattended\|install run' "$tmp/health.out" | head -5; }
+has health '^Next install run: ' && ok "health shows the next install run" || bad "next install run"
 if [[ "$(cat "$tmp/health.rc")" -eq 0 ]] && has health '^Status: +OK' && has health 'Security: SSH' && has health 'Traffic per day'; then ok "health report complete"
 else bad "health report"; tail -n 20 "$tmp/health.out"; fi
 grep -h '^WARNING' "$tmp/health.out" | sort -u | sed 's/^/     (container) /' || true
+
+echo "journal-report.sh..."
+inct 'for i in $(seq 1 300); do echo "noise line $i"; done | systemd-cat -t vpnninja-noise; journalctl --rotate >/dev/null 2>&1; sleep 1' || true
+# Kernel lines shaped like firewall drops, and an unreadable leftover file (as found on server A).
+inct 'for i in $(seq 1 40); do echo "<4>[UFW BLOCK] IN=eth0 OUT= SRC=198.51.100.$i DST=192.0.2.1 LEN=40 PROTO=TCP SPT=$((40000 + i)) DPT=23" > /dev/kmsg; done; d=$(ls -d /var/log/journal/*/ | head -n 1); printf "junk" > "${d}system@leftover-test.journal"; sleep 1' || true
+files_before=$(inct 'find /var/log/journal /run/log/journal -name "*.journal" 2>/dev/null | wc -l')
+send journal server/journal-report.sh --top 5
+if [[ "$(cat "$tmp/journal.rc")" -eq 0 ]] && has journal '^Status: +OK' && has journal '^---- Per day' \
+   && has journal '^---- Journal files' && has journal 'Head: [0-9]{4}-'; then ok "journal report complete"
+else bad "journal report"; tail -n 20 "$tmp/journal.out"; fi
+awk '/^---- Top sources/{f=1; next} /^----/{f=0} f' "$tmp/journal.out" | grep -q 'vpnninja-noise' && ok "noisy source in the top list" \
+  || { bad "noisy source missing"; grep -n -A8 'Top sources' "$tmp/journal.out" | head -12; }
+has journal '\[UFW BLOCK\] IN=eth# OUT= SRC=#' && ok "message kinds group the firewall lines" \
+  || { bad "message kinds"; grep -n -A6 'Message kinds' "$tmp/journal.out" | head -10; }
+grep 'system@leftover-test.journal' "$tmp/journal.out" | grep -q 'Head: unknown' && ! has journal 'Head: \|' \
+  && ok "unreadable journal file shown as unknown" || { bad "unreadable file line"; grep -n 'leftover\|Head: |' "$tmp/journal.out"; }
+files_after=$(inct 'find /var/log/journal /run/log/journal -name "*.journal" 2>/dev/null | wc -l')
+[[ "$files_after" -ge "$files_before" ]] && ok "journal report deleted nothing ($files_before -> $files_after files)" || bad "journal files removed"
+! has journal '^---- Sieved timeline' && ok "no sieve view unless asked" || bad "sieve view shown without --sieve"
+inct 'for i in $(seq 1 30); do echo "burst line $i"; done | systemd-cat -t vpnninja-sieve; echo "single other event" | systemd-cat -t vpnninja-sieve; sleep 1' || true
+send sieve server/journal-report.sh --sieve 1h --source vpnninja-sieve
+if [[ "$(cat "$tmp/sieve.rc")" -eq 0 ]] && has sieve '^---- Sieved timeline \(window 1h' \
+   && has sieve '^ +30  [0-9:]+-[0-9:]+  vpnninja-sieve: burst line #$' && has sieve '^ +1  [0-9:]+-[0-9:]+  vpnninja-sieve: single other event$'; then
+  ok "sieve: 30 similar lines folded into one line with their count, the odd one kept"
+else bad "sieve view"; grep -n -A6 'Sieved timeline' "$tmp/sieve.out" | head -12; fi
+awk '/^---- Sieved timeline/{f=1; next} /^----/{f=0} f' "$tmp/sieve.out" | grep -v 'vpnninja-sieve' | grep -qE '^ +[0-9]+  ' \
+  && bad "sieve: --source let other sources through" || ok "sieve: --source shows only that source"
+send sieve-max server/journal-report.sh --sieve 1h --max-lines 1
+has sieve-max 'more lines not shown' && ok "sieve: --max-lines cuts and says so" || bad "sieve: no cut notice"
+send sieve-bad server/journal-report.sh --sieve 5x
+[[ "$(cat "$tmp/sieve-bad.rc")" -eq 2 ]] && ok "sieve: a bad window is rejected" || bad "bad window accepted"
+send journal-bad server/journal-report.sh --top abc
+[[ "$(cat "$tmp/journal-bad.rc")" -eq 2 ]] && ok "journal report rejects a bad --top" || bad "bad --top accepted"
 
 [[ "$keep" -eq 1 ]] && echo "Container kept: $cid (remove with: docker rm -f $cid)"
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

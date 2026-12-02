@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# harden-server.sh v1.1 - OS baseline for a VPN server (Ubuntu 24.04 / Debian 12): latest updates and
+# harden-server.sh v1.2 - OS baseline for a VPN server (Ubuntu 24.04 / Debian 12): latest updates and
 # the standard measures that let it run for months without hands-on care. Idempotent: every step
 # compares the current state with the wanted one and changes only what differs; re-running is safe.
 #
@@ -8,7 +8,7 @@
 #  2. SSH: key-only login, verified with `sshd -T` (asks first; refuses without a key in
 #     /root/.ssh/authorized_keys). Port stays 22.
 #  3. Firewall: deny incoming except SSH; existing allow rules (e.g. 443/8443) are kept (asks before
-#     the first enable).
+#     the first enable). Logging of dropped packets off (scanner noise in the journal).
 #  4. fail2ban for SSH with growing ban times.
 #  5. Unattended security updates; automatic reboot at a fixed time when an update needs it;
 #     old kernels and unused packages removed; apt cache cleaned weekly; services restarted after
@@ -34,11 +34,12 @@
 # Package manager output: /root/vpn-ninja/apt-<time>.log (its last lines are shown when a step fails).
 # v1.1: a question is asked again until the answer is y/yes/n/no (a typo like "yy" was read as no);
 #       package output goes to a log file instead of the screen; package lists without duplicates.
+# v1.2: firewall drop logging off (on server A it was 61 % of the journal).
 set -uo pipefail
 # Not -e: each step reports its own failure through fail() or warn(), and a probe that fails on a
 # given system (no swap support in a container, no NTP) must not stop the run.
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-baseline-$STAMP.txt"
 APTLOG="/root/vpn-ninja/apt-$STAMP.log"
@@ -213,6 +214,14 @@ elif confirm "Enable the firewall (incoming: SSH plus already allowed ports only
   ev "Firewall: enabled: $(ufw status | awk '/ALLOW/ {print $1}' | sort -u | tr '\n' ' ')"
 else
   warn "Firewall: inactive (not confirmed)"
+fi
+# Logging every dropped packet from internet scanners filled 61 % of server A's journal; nothing reads it
+# (fail2ban reads SSH's own log). Allowed traffic is not logged by ufw at any level.
+if ufw status verbose 2>/dev/null | grep -q '^Logging: off'; then
+  ev "Firewall drop logging: off (unchanged)"
+else
+  ufw logging off >/dev/null || fail "ufw logging off"
+  ev "Firewall drop logging: switched off"
 fi
 
 say "4. fail2ban"

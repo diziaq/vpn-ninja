@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup-server.sh v1.4 - Phase 2b of the gated rollout plan.
+# setup-server.sh v1.5 - Phase 2b of the gated rollout plan.
 # 1) Needs the OS baseline first: server/harden-server.sh (SSH key-only, firewall, updates, logs).
 # 2) Installs Xray-core and configures two VPN entry points:
 #      VLESS + Reality + Vision on TCP 443
@@ -23,10 +23,12 @@
 #       when another program holds 443/8443 and checks that the listeners are Xray (LESSONS L27);
 #       fallback camouflage site is an option instead of a hard-coded hoster site; links are no
 #       longer printed (read them on the server: cat /root/vpn-links.txt); --camouflage skips the scan.
+# v1.5: Xray access log off ("access": "none"); unset, Xray writes every connection with its
+#       destination to the journal (LESSONS L43). Existing servers: xray-access-log-off.sh.
 # Re-run safely: shows the existing result. To regenerate keys: FORCE=1 bash /root/setup-server.sh
 
 set -uo pipefail
-SCRIPT_VERSION="1.4"
+SCRIPT_VERSION="1.5"
 FALLBACK_SNI=""
 CAMOUFLAGE=""
 while [ $# -gt 0 ]; do
@@ -172,7 +174,7 @@ XPATH="/$(openssl rand -hex 6)"
 [ -f "$CONF" ] && cp "$CONF" "$CONF.bak-$STAMP"
 cat > "$CONF" <<EOF
 {
-  "log": { "loglevel": "warning" },
+  "log": { "loglevel": "warning", "access": "none" },
   "inbounds": [
     {
       "tag": "vless-vision", "listen": "0.0.0.0", "port": 443, "protocol": "vless",

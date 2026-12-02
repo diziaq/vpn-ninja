@@ -1,0 +1,17 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/xray-access-log-off.sh
+Run ID:     20261202-092416
+Machine:    dd2e53042ae6
+Time:       2026-12-02T09:24:16Z UTC
+Parameters: name=A ip=<SERVER_A_IP> script=server/xray-access-log-off.sh options:
+
+  Access log setting before: unset
+  New configuration validated by 'xray run -test' and installed (backup: /usr/local/etc/xray/config.json.bak-accesslog-20261202-092424)
+  Xray: active; Xray itself listens on 443 and 8443; access log switched off
+
+Status: OK (access log switched off)
+EVIDENCE FILE: /root/EVIDENCE-xray-access-log-20261202-092424.txt
+Connection to <SERVER_A_IP> closed.
+
+Remote exit code: 0
+==== END ====

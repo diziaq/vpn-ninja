@@ -1,0 +1,127 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/journal-report.sh
+Run ID:     20261202-090617
+Machine:    dd2e53042ae6
+Time:       2026-12-02T09:06:17Z UTC
+Parameters: name=A ip=<SERVER_A_IP> script=server/journal-report.sh options: --top 5
+
+==== EVIDENCE ====
+Script:     journal-report.sh v1.1
+Run ID:     20261202-090626
+Machine:    659fd774c81f
+Host:       srvA
+Time:       2026-12-02T09:06:44Z UTC (server zone: EET)
+Status:     OK (read-only report)
+Parameters: top=5 since=all
+
+---- Disk use and caps ----
+Archived and active journals take up 119.7M in the file system.
+Configured: SystemMaxUse=200M SystemMaxFileSize=50M MaxRetentionSec=90day 
+journald removes the oldest archived files itself when a cap is reached; the active file is never removed.
+
+---- Journal files (oldest first; size = disk space used; a cleanup removes whole archived files) ----
+     0.0 MB  ACTIVE   Head: unknown           Tail: unknown           <id>/system.journal
+     0.0 MB  archived Head: unknown           Tail: unknown           <id>/system@<id>-00000000000014b9-00062e6c232f3e73.journal
+     0.0 MB  archived Head: unknown           Tail: unknown           <id>/system@<id>-0000000000001e8c-00062e7abb84c14b.journal
+     0.0 MB  archived Head: unknown           Tail: unknown           <id>/system@<id>-00000000000013ec-00062e6c20e36e8e.journal
+     4.3 MB  archived Head: 2026-11-05 20:11  Tail: 2026-11-05 20:14  <id>/system@<id>-0000000000000262-00065f8b6d5e0ef4.journal
+     6.2 MB  archived Head: 2026-11-05 20:14  Tail: 2026-11-06 10:39  <id>/system@<id>-000000000000071a-00065f8b779ebb97.journal
+     5.7 MB  archived Head: 2026-11-06 10:39  Tail: 2026-11-07 23:41  <id>/system@<id>-0000000000001964-00065f978d545d69.journal
+     4.3 MB  archived Head: 2026-11-07 23:42  Tail: 2026-11-07 23:43  <id>/system@<id>-0000000000002658-00065fb69b86ec8b.journal
+     4.3 MB  archived Head: 2026-11-07 23:43  Tail: 2026-11-07 23:46  <id>/system@<id>-0000000000002a94-00065fb69fa2943c.journal
+    49.5 MB  archived Head: 2026-11-07 23:46  Tail: 2026-11-21 20:55  <id>/system@<id>-0000000000002edf-00065fb6a9d3ed21.journal
+    37.5 MB  archived Head: 2026-11-21 20:55  Tail: 2026-12-01 18:09  <id>/system@<id>-0000000000017a2e-000660cde5dbaab9.journal
+     8.0 MB  ACTIVE   Head: 2026-12-01 18:09  Tail: 2026-12-02 11:06  <id>/system.journal
+
+What a time-based cleanup would free (archived files whose newest entry is older than the limit):
+  older than 7 days: 74.3 MB
+  older than 14 days: 24.8 MB
+  older than 30 days: 0.0 MB
+  older than 60 days: 0.0 MB
+  older than 90 days: 0.0 MB
+
+---- Per day (entries, text size, share) ----
+2026-11-05       2462 entries      2.1 MB   1.5 %
+2026-11-06       5158 entries      5.2 MB   3.7 %
+2026-11-07       4875 entries      4.5 MB   3.2 %
+2026-11-08       7155 entries      6.3 MB   4.5 %
+2026-11-09       6803 entries      5.9 MB   4.3 %
+2026-11-10       5747 entries      4.8 MB   3.5 %
+2026-11-11       5748 entries      4.9 MB   3.5 %
+2026-11-12       6265 entries      5.4 MB   3.9 %
+2026-11-13       5998 entries      5.1 MB   3.7 %
+2026-11-14       5859 entries      4.9 MB   3.6 %
+2026-11-15       6129 entries      5.2 MB   3.7 %
+2026-11-16       5780 entries      4.9 MB   3.5 %
+2026-11-17       5722 entries      4.9 MB   3.5 %
+2026-11-18       5596 entries      4.7 MB   3.4 %
+2026-11-19       5751 entries      4.9 MB   3.5 %
+2026-11-20       6041 entries      5.2 MB   3.7 %
+2026-11-21       5860 entries      5.0 MB   3.6 %
+2026-11-22       5856 entries      5.0 MB   3.6 %
+2026-11-23       6032 entries      5.1 MB   3.7 %
+2026-11-24       5833 entries      5.0 MB   3.6 %
+2026-11-25       5875 entries      5.0 MB   3.6 %
+2026-11-26       5985 entries      5.1 MB   3.7 %
+2026-11-27       6029 entries      5.1 MB   3.7 %
+2026-11-28       5873 entries      5.0 MB   3.6 %
+2026-11-29       6139 entries      5.3 MB   3.8 %
+2026-11-30       6092 entries      5.2 MB   3.7 %
+2026-12-01       7856 entries      6.9 MB   5.0 %
+2026-12-02       2912 entries      2.5 MB   1.8 %
+Total: 161431 entries, 138.9 MB of text
+
+---- Top sources (by text size; priority mix) ----
+kernel                          115033 entries     87.9 MB  63.3 %  (warning 110313, info 4181, notice 425)
+systemd                          22745 entries     26.2 MB  18.8 %  (info 19082, notice 1236, warning 1214)
+CRON                             13689 entries     14.5 MB  10.4 %  (info 13689)
+sshd                              3704 entries      3.6 MB   2.6 %  (info 3554, err 143, crit 7)
+xray                              1911 entries      2.0 MB   1.5 %  (info 1911)
+all other sources                                   4.7 MB   3.4 %
+
+---- Message kinds of the top 5 sources (numbers and addresses blanked as #) ----
+kernel:
+    104425  [UFW BLOCK] IN=ens# OUT= MAC=# SRC=# DST=# LEN=# TOS=#x# PREC=#x# TTL=
+      1052  [UFW BLOCK] IN=ens# OUT= MAC=# SRC=#a#:a#d# DST=#a#b#:d#fd# LEN=# TC=#
+      1012  [UFW BLOCK] IN=ens# OUT= MAC=# SRC=#a#:a#c# DST=#a#b#:d#fd# LEN=# TC=#
+       429  [UFW BLOCK] IN=ens# OUT= MAC=# SRC=#a#:a#b# DST=#a#b#:d#fd# LEN=# TC=#
+       242  [UFW BLOCK] IN=ens# OUT= MAC=# SRC=#d#a:#a# DST=#a#b#:d#fd# LEN=# TC=#
+systemd:
+      3832  Starting sysstat-collect.service - system activity accounting tool...
+      3832  sysstat-collect.service: Deactivated successfully.
+      3832  Finished sysstat-collect.service - system activity accounting tool.
+       632  Starting fwupd.service - Firmware update daemon...
+       621  Starting fwupd-refresh.service - Refresh fwupd metadata and update mot
+CRON:
+      4563  pam_unix(cron:session): session opened for user root(uid=#) by root(ui
+      4563  pam_unix(cron:session): session closed for user root
+      3861  (root) CMD (command -v debian-sa# > /dev/null && debian-sa# # #)
+       639  (root) CMD (cd / && run-parts --report /etc/cron.hourly)
+        32  (root) CMD (test -x /usr/sbin/anacron || { cd / && run-parts --report 
+sshd:
+      1048  Connection closed by # port #
+       405  Connection closed by authenticating user root # port # [preauth]
+       289  Invalid user ubuntu from # port #
+       281  Connection closed by invalid user ubuntu # port # [preauth]
+       208  Disconnected from authenticating user root # port # [preauth]
+xray:
+       293  #/#/# # from # accepted tcp:speed.cloudflare.com:# [vless-vision >> di
+       292  #/#/# # from # accepted tcp:speed.cloudflare.com:# [vless-xhttp >> dir
+       290  #/#/# # from # accepted tcp:www.gstatic.com:# [vless-vision >> direct]
+       290  #/#/# # from # accepted tcp:www.gstatic.com:# [vless-xhttp >> direct] 
+        51  #/#/# # from # accepted tcp:www.instagram.com:# [vless-vision >> direc
+
+---- Per priority ----
+crit             7 entries
+err           1369 entries
+warning     111662 entries
+notice        2591 entries
+info         45576 entries
+debug          226 entries
+==== END ====
+
+EVIDENCE FILE: /root/EVIDENCE-journal-20261202-090626.txt
+Connection to <SERVER_A_IP> closed.
+
+Remote exit code: 0
+==== END ====

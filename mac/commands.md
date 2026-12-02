@@ -34,6 +34,8 @@ The key stays in `.private/secrets/vpn_servers` (never copied into HOME); load i
     bash mac/run-on-server.sh <name> <ip> server/harden-server.sh --yes      # same, no questions
     bash mac/run-on-server.sh <name> <ip> server/setup-server.sh [--fallback-sni <domain>]
     bash mac/check-server.sh <name> <ip>                                     # route, ports, health report
+    bash mac/run-on-server.sh <name> <ip> server/journal-report.sh [--top N] # what fills the journal; what a cleanup frees
+    bash mac/run-on-server.sh <name> <ip> server/journal-report.sh --sieve 1h --source sshd --since 2026-12-01   # one line per kind per hour
 
 Every run writes one log to `.private/evidence-raw/` (redact before committing). Scripts are kept on the server
 in `/root/vpn-ninja/`. Links are never printed; read them in an interactive session: `cat /root/vpn-links.txt`.

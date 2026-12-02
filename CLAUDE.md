@@ -86,7 +86,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    of repeating it. Bump script versions with a reason.
 6. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
-   change per commit; the body says why.
+   change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
+   at once without asking; never let a large uncommitted pile build up.
 
 ## Hard don'ts
 
@@ -99,8 +100,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
-- `server/`: `harden-server.sh` v1.1 (OS baseline, first), `setup-server.sh` v1.4 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.2 (read-only health, usage, security), test web server, SSH fix;
+- `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.2 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
+  journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), test web server, SSH fix;
   `EXECUTION-RECORD.md` (what ran on server A). Server scripts take everything instance-specific as options; none
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.

@@ -34,7 +34,7 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 - **Health 2026-12-01** (`health-check.sh` v1.0): no memory or disk leak (Xray 35.7 MB after 22 days; 1.57 GB RAM
   available; disk 15 %). Open: journal without a size cap, a kernel update waiting for a reboot, Xray 26.10.31 while
   26.11.9 is released. **Baseline applied 2026-12-01** (`harden-server.sh` v1.0, 0 warnings; 53 updates; rebooted
-  into the new kernel; the check after the reboot at 17:32 UTC: kernel 6.8.0-151, nothing pending, journal under the cap). 2026-12-02, 16.6 h later: stable (Xray 35.8 MB, 0 restarts, journal flat, fail2ban banning); 2 security updates waiting for the next install run. Open: Xray update.
+  into the new kernel; the check after the reboot at 17:32 UTC: kernel 6.8.0-151, nothing pending, journal under the cap). 2026-12-02, 16.6 h later: stable (Xray 35.8 MB, 0 restarts, journal flat, fail2ban banning); 2 security updates waiting for the next install run. Journal (2026-12-02): 61 % firewall drop lines, and Xray logged each connection with its destination (L43). Both switched off on 2026-12-02 09:21/09:24 UTC (`harden-server.sh` v1.2, `xray-access-log-off.sh`). Open: Xray update.
 - Management from the work Mac: it is employer-managed (MDM) and GlobalProtect must be
   disconnected (menu bar) for direct SSH; do not disable the GP network extension.
   The agent's guard blocks remote shells; the user runs server commands (LESSONS L17).

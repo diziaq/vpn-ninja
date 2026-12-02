@@ -1,0 +1,53 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/harden-server.sh
+Run ID:     20261202-092134
+Machine:    dd2e53042ae6
+Time:       2026-12-02T09:21:34Z UTC
+Parameters: name=A ip=<SERVER_A_IP> script=server/harden-server.sh options: --skip-upgrade
+
+
+=== 1. Updates and base packages ===
+  Upgrade: skipped (--skip-upgrade)
+  Packages: all present (ufw fail2ban unattended-upgrades vnstat needrestart curl ca-certificates openssl)
+
+=== 2. SSH: key-only login ===
+  SSH: already key-only, verified: kbdinteractiveauthentication no maxauthtries 3 passwordauthentication no permitrootlogin without-password x11forwarding no 
+
+=== 3. Firewall ===
+  Firewall: active (rules kept): 22/tcp 443/tcp 8443/tcp 
+  Firewall drop logging: switched off
+
+=== 4. fail2ban ===
+  fail2ban: sshd jail active (config unchanged)
+
+=== 5. Automatic updates and reboots ===
+  Unattended upgrades: on; automatic reboot: true at 04:00 (files: unchanged/unchanged; needrestart auto: unchanged)
+  apt timers: active/active
+
+=== 6. Logs ===
+  journald: cap 200M, 90 days (config unchanged); now: 119.7M
+  logrotate: timer active
+  apt: unused packages removed, cache cleaned
+
+=== 7. Time and kernel network settings ===
+  Time sync: on (synchronised: yes)
+  Kernel network settings: applied (config unchanged); congestion control: bbr
+
+=== 8. Swap ===
+  Swap: present (1023 MB)
+
+=== 9. Unneeded services ===
+  Unneeded services: already off
+
+=== 10. Traffic statistics ===
+  vnstat: active (per-day traffic: vnstat -d)
+
+=== 11. Reboot ===
+  Reboot: not needed
+
+Status: COMPLETED (warnings: 0)
+EVIDENCE FILE: /root/EVIDENCE-baseline-20261202-092143.txt
+Connection to <SERVER_A_IP> closed.
+
+Remote exit code: 0
+==== END ====

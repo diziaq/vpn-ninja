@@ -13,3 +13,10 @@
 | `harden-server.sh` | v1.0 EXECUTED on A 2026-12-01 16:00 UTC via `mac/run-on-server.sh`: COMPLETED, 0 warnings. 53 packages upgraded; SSH key-only + MaxAuthTries 3 + no X11 (verified `sshd -T`); firewall kept (22, 443, 8443); fail2ban jail; unattended upgrades with reboot at 04:00; journald cap 200M/90 days; time sync on; BBR; 1 GB swap; fwupd, ModemManager, release check off; vnstat on. Reboot answered "yy" and was taken as no. Second run 16:07 UTC: everything unchanged (idempotent), reboot scheduled and done. v1.1 (re-asks on unclear answers, apt output to a log) not run on A. v1.2 EXECUTED 2026-12-02 09:21 UTC with `--skip-upgrade`: firewall drop logging switched off; every other step unchanged; 0 warnings; no reboot. `evidence/EVIDENCE-run-A-harden-server-20261202-092134.txt`. |
 | `setup-server.sh` v1.4, `rotate-keys.sh` v1.1 | Not run on A (A was set up with v1.2 and rotated with v1.0). Tested in the container. |
 
+## Server C (<SERVER_C_IP>, Time4VPS, bought 2026-12-02): the kit on a pristine machine
+
+| Step | Status |
+|---|---|
+| OS install | Ubuntu 24.04 from the hoster panel, no init script; root password shown in the panel (kept in the password manager). |
+| SSH key | `ssh-copy-id` with `.private/secrets/vpn_servers.pub` and `.private/known_hosts`: 1 key added. |
+| `health-check.sh` v1.2 (via `mac/check-server.sh`) | 2026-12-02 15:01 UTC, pristine: Ubuntu 24.04.2, kernel 6.8.0-53, no swap; SSH allows password and root password login, MaxAuthTries 6, X11; no ufw, no fail2ban; journald uncapped; fwupd and ModemManager running; port 22 open, 443/8443 closed. Reported "0 pending" from stale package lists (fixed in v1.3, L45). `evidence/EVIDENCE-check-C-20261202-150051.txt`. |

@@ -101,9 +101,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.2 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.3 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
   journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), test web server, SSH fix;
-  `EXECUTION-RECORD.md` (what ran on server A). Server scripts take everything instance-specific as options; none
+  `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `run-on-server.sh` (run any `server/*.sh` on a server by

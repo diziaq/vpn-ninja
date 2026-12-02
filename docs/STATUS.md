@@ -39,6 +39,12 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
   disconnected (menu bar) for direct SSH; do not disable the GP network extension.
   The agent's guard blocks remote shells; the user runs server commands (LESSONS L17).
 
+## Server C
+
+Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
+the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine
+health snapshot taken; next: `harden-server.sh`. Record: `server/EXECUTION-RECORD.md` (Server C).
+
 ## Server B
 
 Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.

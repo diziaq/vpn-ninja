@@ -127,6 +127,13 @@ send health server/health-check.sh
 has health '^Last install run: 2026-12-02 06:31:15 No packages found' && ok "health shows the last install run, not the download-only run" \
   || { bad "last install run"; grep -n 'unattended\|install run' "$tmp/health.out" | head -5; }
 has health '^Next install run: ' && ok "health shows the next install run" || bad "next install run"
+has health '^Pending \(full upgrade\): [0-9]+ packages, [0-9]+ from security' && ok "health counts pending with a full upgrade (new kernels included)" || bad "pending line"
+# Stale package lists (as on a fresh image, server C 2026-12-02): the pending count cannot be trusted.
+inct 'find /var/lib/apt/lists -maxdepth 1 -name "*Release" -exec touch -d "10 days ago" {} +'
+send health-stale server/health-check.sh --no-network
+has health-stale '^WARNING: package lists are 10 days old' && ok "health warns on stale package lists" \
+  || { bad "stale package lists not flagged"; grep -n 'Package lists\|package lists' "$tmp/health-stale.out"; }
+inct 'apt-get update -qq >/dev/null 2>&1' || true   # fresh lists again for the steps after this
 if [[ "$(cat "$tmp/health.rc")" -eq 0 ]] && has health '^Status: +OK' && has health 'Security: SSH' && has health 'Traffic per day'; then ok "health report complete"
 else bad "health report"; tail -n 20 "$tmp/health.out"; fi
 grep -h '^WARNING' "$tmp/health.out" | sort -u | sed 's/^/     (container) /' || true

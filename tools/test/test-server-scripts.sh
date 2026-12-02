@@ -85,6 +85,26 @@ after=$(inct 'find /etc/ssh/sshd_config.d /etc/apt/apt.conf.d /etc/systemd/journ
 [[ "$before" == "$after" ]] && { [[ "${#quick[@]}" -gt 0 ]] || has harden3 'Upgrade: nothing to upgrade'; } && ok "re-run: idempotent (no config rewritten, nothing to upgrade)" || bad "re-run changed files ($before -> $after)"
 grep -h 'WARNING' "$tmp/harden3.out" | sed 's/^/     (container) /' || true   # e.g. time sync, BBR in a container
 
+echo "test-web-start.sh / test-web-stop.sh (Phase 2a helpers, after the baseline: firewall active, 22 only)..."
+ufw_rules() { inct 'ufw status | awk "/ALLOW/ {print \$1}" | sort -u | tr "\n" " "'; }
+rules_before=$(ufw_rules)
+send web1 server/test-web-start.sh
+if [[ "$(cat "$tmp/web1.rc")" -eq 0 ]] && has web1 'TEST SERVER RUNNING' \
+   && inct 'test "$(curl -s -o /dev/null -w "%{size_download}" http://127.0.0.1/test.bin)" -eq 8000000 && test "$(curl -sk -o /dev/null -w "%{size_download}" https://127.0.0.1/test.bin)" -eq 8000000'; then
+  ok "test web server: 8 MB over HTTP and HTTPS"
+else bad "test web server start"; tail -n 15 "$tmp/web1.out"; fi
+ufw_rules | grep -q '80/tcp' && ufw_rules | grep -q '443/tcp' && ok "test web server: firewall opened 80 and 443" || bad "firewall not opened: $(ufw_rules)"
+send web2 server/test-web-start.sh
+[[ "$(cat "$tmp/web2.rc")" -eq 0 ]] && has web2 'already running' && ok "test web server: second start changes nothing" || bad "second start"
+send webstop server/test-web-stop.sh
+if [[ "$(cat "$tmp/webstop.rc")" -eq 0 ]] && has webstop 'TEST SERVER STOPPED' && ! inct 'ss -Hltn "( sport = :80 or sport = :443 )" | grep -q .'; then
+  ok "test web server stopped, ports 80 and 443 free"
+else bad "test web server stop"; tail -n 10 "$tmp/webstop.out"; fi
+[[ "$(ufw_rules)" == "$rules_before" ]] && ok "test web server: firewall back to '$rules_before'" || bad "firewall rules left: $(ufw_rules) (before: $rules_before)"
+inct 'ls /root/EVIDENCE-phase2a-testweb-start-*.txt /root/EVIDENCE-phase2a-testweb-stop-*.txt >/dev/null' && ok "test web server: evidence written" || bad "test web evidence"
+send webstop2 server/test-web-stop.sh
+[[ "$(cat "$tmp/webstop2.rc")" -eq 0 ]] && has webstop2 'not running' && ok "test web server: second stop changes nothing" || bad "second stop"
+
 echo "setup-server.sh..."
 docker exec -d "$cid" python3 -m http.server 443; sleep 2   # -d: a background job inside 'docker exec' would keep it open
 send setup-busy server/setup-server.sh --camouflage "$camo"

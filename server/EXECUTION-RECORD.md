@@ -2,8 +2,8 @@
 
 | Script | Status on server A (<SERVER_A_IP>) |
 |---|---|
-| `test-web-start.sh` | EXECUTED 2026-11-05 (pasted as a command block; equivalent content). Needed for Phase 2a. |
-| `test-web-stop.sh` | EXECUTED 2026-11-08 (equivalent pkill command); ports 80/443/8443 confirmed free. |
+| `test-web-start.sh` | v1 EXECUTED 2026-11-05 (pasted as a command block; equivalent content). Needed for Phase 2a. v2.0 (systemd services, tracked firewall rules, evidence) not run on A. |
+| `test-web-stop.sh` | v1 EXECUTED 2026-11-08 (equivalent pkill command); ports 80/443/8443 confirmed free. v1 never closed the firewall rules the start opened (port 80 on A was opened only while ufw was inactive). v2.0 not run on A. |
 | `ssh-hardening-fix.sh` | EXECUTED 2026-11-06, verified: `sshd -T` -> passwordauthentication no, kbdinteractiveauthentication no, permitrootlogin without-password; clean external test -> `Permission denied (publickey)`. |
 | `setup-server.sh` | v1.1 run 2026-11-08: FAILED at Xray start (config.json permission denied; installer now uses user `xray`). v1.2 run 2026-11-08: COMPLETED, evidence `evidence/EVIDENCE-phase2b-server-20261107-215823.txt`. v1.3 (evidence header version fix only) not run on A; use it for server B. Do not rerun with FORCE on A. |
 | `rotate-keys.sh` | v1.0 EXECUTED 2026-11-09 05:52 UTC: COMPLETED. Old client ID `...fe0c` removed, new `...4831`; camouflage kept; 443/8443 listening. Evidence `evidence/EVIDENCE-rotate-keys-20261109-055215.txt`. Tested before in Docker (new links HTTP 204, old links refused, failed-validation path leaves config untouched). |
@@ -23,3 +23,4 @@
 | Root password | Changed 2026-12-02 by the user with `passwd` over a direct SSH session (not logged); the panel's initial password is no longer valid; new one in the password manager. Password login over SSH tested OK before the baseline. |
 | `harden-server.sh` v1.2 | 2026-12-02 15:05 UTC: COMPLETED, 0 warnings. 342 packages upgraded; ufw, fail2ban, vnstat installed; SSH key-only (verified with `sshd -T`); firewall enabled with 22 only; drop logging off; journald capped; BBR; 1 GB swap; fwupd and ModemManager off; reboot for kernel 6.8.0-151. `evidence/EVIDENCE-run-C-harden-server-20261202-150547.txt`. |
 | `health-check.sh` v1.3 (via `mac/check-server.sh`) | 2026-12-02 15:19 UTC, after the reboot: kernel 6.8.0-151, 0 warnings, nothing pending, SSH key-only (effective), ufw 22 only, fail2ban active, swap 1 GB, journal 19 MB under the cap. The Mac check said PARTIAL because the health check exited 1 on zero warnings (fixed in v1.4, L46). `evidence/EVIDENCE-check-C-20261202-151921.txt`. |
+| Password login over SSH | Negative test 2026-12-02 after the baseline (`ssh -F /dev/null -o IdentityAgent=none -o PubkeyAuthentication=no -o PreferredAuthentications=password ...`): `Permission denied (publickey).` without a password prompt. |

@@ -128,6 +128,14 @@ has health '^Last install run: 2026-12-02 06:31:15 No packages found' && ok "hea
   || { bad "last install run"; grep -n 'unattended\|install run' "$tmp/health.out" | head -5; }
 has health '^Next install run: ' && ok "health shows the next install run" || bad "next install run"
 has health '^Pending \(full upgrade\): [0-9]+ packages, [0-9]+ from security' && ok "health counts pending with a full upgrade (new kernels included)" || bad "pending line"
+# A clean server gives zero warnings, and that must still exit 0 (v1.3 exited 1: grep -c of no lines; server C).
+# Stubs make the container clean: its clock cannot sync and it has pending updates.
+inct 'printf "#!/bin/sh\necho yes\n" > /usr/local/sbin/timedatectl; printf "#!/bin/sh\nexit 0\n" > /usr/local/sbin/apt-get; chmod +x /usr/local/sbin/timedatectl /usr/local/sbin/apt-get'
+send health-clean server/health-check.sh --no-network
+inct 'rm -f /usr/local/sbin/timedatectl /usr/local/sbin/apt-get'
+if [[ "$(cat "$tmp/health-clean.rc")" -eq 0 ]] && has health-clean '^Status: +OK \(read-only report; 0 warning'; then ok "health: zero warnings exits 0"
+else bad "health with zero warnings: exit $(cat "$tmp/health-clean.rc")"; grep '^WARNING' "$tmp/health-clean.out" | head -5 || true; fi   # no warnings is a normal case here
+has health '^Package lists: newest repository index from ' && ok "health names the package-list date for what it is" || bad "package-list label"
 # Stale package lists (as on a fresh image, server C 2026-12-02): the pending count cannot be trusted.
 inct 'find /var/lib/apt/lists -maxdepth 1 -name "*Release" -exec touch -d "10 days ago" {} +'
 send health-stale server/health-check.sh --no-network

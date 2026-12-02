@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# health-check.sh v1.3 - read-only health, usage and security report of a VPN server.
+# health-check.sh v1.4 - read-only health, usage and security report of a VPN server.
 # Changes nothing. Prints the report and saves it as /root/EVIDENCE-health-<time>.txt.
 # The report contains login source addresses: keep it in .private/, redact before committing.
 #
@@ -20,10 +20,12 @@
 #       often a download-only run).
 # v1.3: age of the package lists (stale lists on a fresh image reported "0 pending" on server C); pending
 #       counted with a full upgrade, so new kernels are included.
+# v1.4: exits 0 when there are no warnings (v1.3 exited 1 on a clean server C); the package-list date is
+#       labelled as the repository's index date (apt keeps the repository's time, not the refresh time).
 set -uo pipefail
 # Not -e: every probe may fail on a given system, and a failed probe must not stop the report.
 
-SCRIPT_VERSION="1.3"
+SCRIPT_VERSION="1.4"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-health-$STAMP.txt"
 EXPECT_PORTS="22 443 8443"; NETWORK=1
@@ -232,7 +234,9 @@ check_updates() {
       warn "no package lists: pending updates unknown (apt-get update has not run)"
     else
       lists_days=$(( ($(date +%s) - ${lists_ts%.*}) / 86400 ))
-      line "Package lists: refreshed $(date -d "@${lists_ts%.*}" '+%Y-%m-%d %H:%M') ($lists_days days ago)"
+      # apt stamps each list with the repository's publish time, not with the local refresh time. The updates
+      # index is published several times a day, so a newest index older than 2 days means stale local lists.
+      line "Package lists: newest repository index from $(date -d "@${lists_ts%.*}" '+%Y-%m-%d %H:%M') ($lists_days days old)"
       [[ "$lists_days" -ge 2 ]] && warn "package lists are $lists_days days old: the pending count below may be far too low"
     fi
     # full upgrade (dist-upgrade): plain 'upgrade' leaves out upgrades that need new packages, such as kernels.
@@ -251,4 +255,6 @@ check_updates() {
 }
 
 check_system; check_memory; check_xray; check_storage; check_traffic; check_logins; check_ssh_and_firewall; check_updates
-STATUS="OK (read-only report; $(grep -c . "$WARN") warning(s))"
+# grep -c exits 1 when it counts zero lines: without '|| true' a report with no warnings exited 1.
+STATUS="OK (read-only report; $(grep -c . "$WARN" || true) warning(s))"
+exit 0

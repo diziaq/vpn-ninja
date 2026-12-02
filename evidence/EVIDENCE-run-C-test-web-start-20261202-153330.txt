@@ -1,0 +1,19 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/test-web-start.sh
+Run ID:     20261202-153330
+Machine:    dd2e53042ae6
+Time:       2026-12-02T15:33:30Z UTC
+Parameters: name=C ip=<SERVER_C_IP> script=server/test-web-start.sh options:
+
+  Files in /root/probe: 8 MB test.bin, self-signed certificate (7 days)
+  Firewall: 80/tcp opened for the test (the stop script closes it)
+  Firewall: 443/tcp opened for the test (the stop script closes it)
+  Services vpn-ninja-probe-http vpn-ninja-probe-tls: active; local download 8 MB over HTTP and HTTPS
+TEST SERVER RUNNING
+
+Status: OK (test server running)
+EVIDENCE FILE: /root/EVIDENCE-phase2a-testweb-start-20261202-153339.txt
+Connection to <SERVER_C_IP> closed.
+
+Remote exit code: 0
+==== END ====

@@ -101,7 +101,15 @@ send rotate server/rotate-keys.sh
 [[ "$(cat "$tmp/rotate.rc")" -eq 0 ]] && ! has rotate 'vless://' && ok "rotation completes, prints no link" || { bad "rotate-keys"; tail -n 15 "$tmp/rotate.out"; }
 
 echo "health-check.sh..."
+# The updater's log as on server A: an install run, then a download-only run that ends at "Initial whitelist".
+inct 'mkdir -p /var/log/unattended-upgrades; printf "%s\n" \
+  "2026-12-02 06:31:10,100 INFO Initial whitelist (not strict): " \
+  "2026-12-02 06:31:15,200 INFO No packages found that can be upgraded unattended and no pending auto-removals" \
+  "2026-12-02 07:47:56,990 INFO Initial whitelist (not strict): " > /var/log/unattended-upgrades/unattended-upgrades.log'
 send health server/health-check.sh
+has health '^Last install run: 2026-12-02 06:31:15 No packages found' && ok "health shows the last install run, not the download-only run" \
+  || { bad "last install run"; grep -n 'unattended\|install run' "$tmp/health.out" | head -5; }
+has health '^Next install run: ' && ok "health shows the next install run" || bad "next install run"
 if [[ "$(cat "$tmp/health.rc")" -eq 0 ]] && has health '^Status: +OK' && has health 'Security: SSH' && has health 'Traffic per day'; then ok "health report complete"
 else bad "health report"; tail -n 20 "$tmp/health.out"; fi
 grep -h '^WARNING' "$tmp/health.out" | sort -u | sed 's/^/     (container) /' || true

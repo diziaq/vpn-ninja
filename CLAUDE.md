@@ -100,7 +100,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.1 (OS baseline, first), `setup-server.sh` v1.4 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.1 (read-only health, usage, security), test web server, SSH fix;
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.2 (read-only health, usage, security), test web server, SSH fix;
   `EXECUTION-RECORD.md` (what ran on server A). Server scripts take everything instance-specific as options; none
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.

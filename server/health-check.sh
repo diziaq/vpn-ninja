@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# health-check.sh v1.1 - read-only health, usage and security report of a VPN server.
+# health-check.sh v1.2 - read-only health, usage and security report of a VPN server.
 # Changes nothing. Prints the report and saves it as /root/EVIDENCE-health-<time>.txt.
 # The report contains login source addresses: keep it in .private/, redact before committing.
 #
@@ -16,10 +16,12 @@
 #   --no-network          skip the Xray latest-release lookup (GitHub)
 # From the Mac:     bash mac/check-server.sh <name> <ip>
 # v1.1: logins, traffic, security checks and a warning summary; options; replaces usage-report.sh.
+# v1.2: automatic updates show the last install run and the next one, not the last log line (which is
+#       often a download-only run).
 set -uo pipefail
 # Not -e: every probe may fail on a given system, and a failed probe must not stop the report.
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-health-$STAMP.txt"
 EXPECT_PORTS="22 443 8443"; NETWORK=1
@@ -207,13 +209,20 @@ check_updates() {
   if have fail2ban-client; then run fail2ban-client status sshd
   else warn "fail2ban not installed"; fi
   sec "Security: automatic updates"
-  local cfg sec_pending last_run
+  local cfg sec_pending uu_log last_install next_install
   cfg=$(apt-config dump 2>/dev/null | grep -E 'APT::Periodic::Unattended-Upgrade |Unattended-Upgrade::Automatic-Reboot(-Time)? ' | tr '\n' ' ')
   line "Config: ${cfg:-none}"
   echo "$cfg" | grep -q 'APT::Periodic::Unattended-Upgrade "1"' || warn "unattended upgrades are off"
   line "apt timers: daily=$(systemctl is-active apt-daily.timer 2>/dev/null) upgrade=$(systemctl is-active apt-daily-upgrade.timer 2>/dev/null)"
-  last_run=$(find /var/log/unattended-upgrades -maxdepth 1 -name "unattended-upgrades.log*" -printf "%T@ %p\n" 2>/dev/null | sort -rn | head -n 1 | cut -d" " -f2-)
-  [[ -n "$last_run" ]] && line "Last unattended-upgrades log line: $(tail -n 1 "$last_run")"
+  # The log also holds the download-only runs (they end at "Initial whitelist"): show the last line that
+  # reports an install run's result instead of the last line.
+  uu_log=/var/log/unattended-upgrades/unattended-upgrades.log
+  last_install=$(grep -hE 'All upgrades installed|No packages found|Packages that will be upgraded|ERROR' "$uu_log" 2>/dev/null \
+    | tail -n 1 | sed -E 's/^([0-9-]+ [0-9:]+),[0-9]+ [A-Z]+ /\1 /')
+  line "Last install run: ${last_install:-none in the current log}"
+  [[ "$last_install" == *ERROR* ]] && warn "automatic updates: the last install run reported an error"
+  next_install=$(systemctl list-timers apt-daily-upgrade.timer --no-legend --no-pager 2>/dev/null | awk 'NR==1 {print $1, $2, $3, $4}')
+  line "Next install run: ${next_install:-unknown}"
   if have apt-get; then
     sec_pending=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*-security')
     line "Pending: $(apt-get -s upgrade 2>/dev/null | grep -c '^Inst ') upgrades, ${sec_pending} from security"

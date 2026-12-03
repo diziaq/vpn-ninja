@@ -1,0 +1,10 @@
+==== EVIDENCE ====
+Script:     mac/login-test.sh v1.0
+Run ID:     20261203-071520
+Time:       2026-12-03T07:15:22Z UTC
+Status:     PASS
+Parameters: name=C ip=<SERVER_C_IP> password=off
+
+PASS key login
+PASS password login is off (server offers only: publickey)
+==== END ====

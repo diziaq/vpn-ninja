@@ -1,0 +1,88 @@
+# Bandwidth tests (optional)
+
+For the user checking how much traffic a server carries and how fast. Optional: the server works without these.
+Terms: [glossary](GLOSSARY.md). Every run writes a log to [`.private/evidence-raw/`](GLOSSARY.md#g-evidence);
+send its path to [the agent](GLOSSARY.md#g-agent).
+
+**Before:** Docker Desktop running (`open -a Docker`), Terminal in the repository folder, and once per window:
+
+```
+N=A; IP=<server IPv4>
+ssh-add --apple-use-keychain .private/secrets/vpn_servers
+```
+
+**The script:** `bash mac/load-test.sh $N $IP [options]`. A container with the router's system (OpenWrt) runs the
+VPN client with the server's Vision link; your Mac downloads through it. The link goes from the server straight into
+the container, never onto the screen or disk. Traffic counts against your home internet and the server's monthly
+traffic: 1G through the VPN plus `--direct` is about 2 GB.
+
+## Options
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--bytes SIZE` | Total to download: `500M`, `1G`, `5G` (1000-based). | `200M` |
+| `--url URL` | What to download; repeat for several, used in turn. `{bytes}` in a URL is replaced by the request size (Cloudflare: `https://speed.cloudflare.com/__down?bytes={bytes}`, at most `99M`); any other URL is a file of which each request takes `--chunk` bytes. | two test files in turn: `https://proof.ovh.net/files/1Gb.dat`, `https://mirror.nforce.com/pub/speedtests/1000mb.bin` |
+| `--chunk SIZE` | Bytes per request. | `50M` |
+| `--max-failures N` | Stop after N failed requests in a row, with the reason. | `5` |
+| `--streams N` | Downloads at the same time (1-16): 1 measures one connection; 3-4 is like a household. | `1` |
+| `--direct` | The same downloads again without the VPN, to compare. | off |
+| `--client` | `xray` (works with all our servers) or `sing-box` (the router's engine, see below). | `xray` |
+| `--sing-box FILE` | Another sing-box build: an OpenWrt `.apk` or an upstream `linux-arm64-musl.tar.gz`. | the router kit's |
+| `--fingerprint F` | The browser the client imitates (`chrome`, `firefox`, `safari`, `ios`, `edge`, `randomized`). | the link's (`chrome`) |
+
+## Examples
+
+**1 GB through the VPN, compared with no VPN** (the main capacity test):
+
+```
+bash mac/load-test.sh $N $IP --bytes 1G --direct
+```
+
+**Like a household: 4 downloads at once:**
+
+```
+bash mac/load-test.sh $N $IP --bytes 1G --streams 4
+```
+
+**Other sources** (a file is read in `--chunk` pieces; Cloudflare with `{bytes}`):
+
+```
+bash mac/load-test.sh $N $IP --bytes 2G --url https://proof.ovh.net/files/10Gb.dat
+bash mac/load-test.sh $N $IP --bytes 300M --url 'https://speed.cloudflare.com/__down?bytes={bytes}'
+```
+
+Cloudflare rate-limits an address after a few GB (`FAILED (HTTP 429)`); the test then stops by itself after
+`--max-failures` failures in a row and names the reason.
+
+**Many small requests** (web browsing, not capacity): small chunks, several streams:
+
+```
+bash mac/load-test.sh $N $IP --bytes 50M --chunk 1M --streams 8
+```
+
+**The router's engine (sing-box):**
+
+```
+bash mac/load-test.sh $N $IP --bytes 200M --client sing-box
+bash mac/load-test.sh $N $IP --bytes 200M --client sing-box --sing-box .private/downloads/sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz
+```
+
+The first uses OpenWrt 25.12.6's own sing-box (1.13.21): it **fails** against our servers ("reality verification
+failed": Xray 26.9.8+ requires a newer key exchange that this sing-box omits). The second, upstream sing-box 1.14.7,
+passes in Docker tests.
+
+## What the result means
+
+- `Status: PASS: ...`: every request succeeded and the amount arrived. `FAIL`: missing data or failed requests.
+- `average ... Mbit/s overall`: what the whole test achieved; compare with the `--direct` line. A big gap means
+  the server or its route is the bottleneck; similar numbers mean your own internet is.
+- `per request min / median / max`: a very low minimum while the median is fine points to stalls (worth repeating
+  at another time of day).
+- `exit address`: must be the server's address, proving traffic left through it.
+- `request k/n  OK ...` lines (one per finished request, with time): the speed of each request and the running
+  average while the test runs. Many `FAILED` lines in a row mean the download site stopped serving (try `--url`).
+- `server at start` / `server at end` and `Change on the server`: memory available, Xray's own memory and restarts,
+  disk used and free on the server. Memory and disk should stay about the same and restarts at 0; Xray memory that
+  grows after a large test and does not come back later would be a leak.
+- These tests run from where your Mac is. Whether Russian filtering slows the server is shown only by tests from a
+  Russian connection (Russian PC, or the router there).

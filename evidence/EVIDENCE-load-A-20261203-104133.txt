@@ -1,0 +1,62 @@
+==== EVIDENCE ====
+Script:     mac/load-test.sh v1.4
+Run ID:     20261203-104133
+Time:       2026-12-03T10:46:34Z UTC
+Status:     PASS: 2G through the VPN (xray), all requests succeeded
+Parameters: name=A ip=<SERVER_A_IP> bytes=2G chunk=50M streams=4 direct=0 client=xray (Xray-linux-arm64-v8a.zip) fingerprint=from link
+URLs:       https://proof.ovh.net/files/1Gb.dat https://mirror.nforce.com/pub/speedtests/1000mb.bin
+
+1. Client container (OpenWrt 25.12.6, xray from Xray-linux-arm64-v8a.zip)
+   Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/arm64)
+2. Link from the server into the container (not shown, not stored on the Mac)
+   tunnel up; exit address seen by websites: <SERVER_A_IP> (the server: OK)
+   server at start: memory 1627 MB available of 1967 MB, Xray 34 MB, restarts 0; disk 4468 MB used, 19261 MB free
+   https://proof.ovh.net/files/1Gb.dat: file of 1073741824 bytes, taken 50M per request
+   https://mirror.nforce.com/pub/speedtests/1000mb.bin: file of 1048576000 bytes, taken 50M per request
+3. Download 2G through the VPN (40 requests, 4 at a time); one line per finished request:
+   14:42:06  request 1/40  OK  50.0 MB in 24.1 s (16.6 Mbit/s)  total 50.0 MB in 24.1 s, average 16.6 Mbit/s
+   14:42:11  request 2/40  OK  50.0 MB in 29.0 s (13.8 Mbit/s)  total 100.0 MB in 29.1 s, average 27.5 Mbit/s
+   14:42:11  request 3/40  OK  50.0 MB in 29.4 s (13.6 Mbit/s)  total 150.0 MB in 29.4 s, average 40.8 Mbit/s
+   14:42:17  request 4/40  OK  50.0 MB in 34.7 s (11.5 Mbit/s)  total 200.0 MB in 34.7 s, average 46.1 Mbit/s
+   14:42:36  request 5/40  OK  50.0 MB in 25.5 s (15.7 Mbit/s)  total 250.0 MB in 54.5 s, average 36.7 Mbit/s
+   14:42:37  request 6/40  OK  50.0 MB in 25.3 s (15.8 Mbit/s)  total 300.0 MB in 54.8 s, average 43.8 Mbit/s
+   14:42:39  request 7/40  OK  50.0 MB in 32.5 s (12.3 Mbit/s)  total 350.0 MB in 56.7 s, average 49.4 Mbit/s
+   14:42:55  request 8/40  OK  50.0 MB in 38.6 s (10.4 Mbit/s)  total 400.0 MB in 73.4 s, average 43.6 Mbit/s
+   14:42:57  request 9/40  OK  50.0 MB in 20.1 s (19.9 Mbit/s)  total 450.0 MB in 74.6 s, average 48.3 Mbit/s
+   14:43:02  request 10/40  OK  50.0 MB in 25.1 s (15.9 Mbit/s)  total 500.0 MB in 80.0 s, average 50.0 Mbit/s
+   14:43:18  request 11/40  OK  50.0 MB in 23.0 s (17.4 Mbit/s)  total 550.0 MB in 96.4 s, average 45.6 Mbit/s
+   14:43:19  request 12/40  OK  50.0 MB in 16.7 s (24.0 Mbit/s)  total 600.0 MB in 96.7 s, average 49.6 Mbit/s
+   14:43:31  request 13/40  OK  50.0 MB in 52.8 s (7.6 Mbit/s)  total 650.0 MB in 109.4 s, average 47.5 Mbit/s
+   14:43:35  request 14/40  OK  50.0 MB in 16.2 s (24.6 Mbit/s)  total 700.0 MB in 112.7 s, average 49.7 Mbit/s
+   14:43:45  request 15/40  OK  50.0 MB in 26.3 s (15.2 Mbit/s)  total 750.0 MB in 123.0 s, average 48.8 Mbit/s
+   14:43:47  request 16/40  OK  50.0 MB in 15.7 s (25.4 Mbit/s)  total 800.0 MB in 125.2 s, average 51.1 Mbit/s
+   14:43:55  request 17/40  OK  50.0 MB in 10.3 s (39.0 Mbit/s)  total 850.0 MB in 133.3 s, average 51.0 Mbit/s
+   14:44:01  request 18/40  OK  50.0 MB in 64.2 s (6.2 Mbit/s)  total 900.0 MB in 138.8 s, average 51.9 Mbit/s
+   14:44:04  request 19/40  OK  50.0 MB in 8.9 s (44.9 Mbit/s)  total 950.0 MB in 142.2 s, average 53.4 Mbit/s
+   14:44:12  request 20/40  OK  50.0 MB in 11.0 s (36.3 Mbit/s)  total 1000.0 MB in 149.9 s, average 53.4 Mbit/s
+   14:44:22  request 21/40  OK  50.0 MB in 10.2 s (39.1 Mbit/s)  total 1050.0 MB in 160.1 s, average 52.5 Mbit/s
+   14:44:33  request 22/40  OK  50.0 MB in 45.6 s (8.8 Mbit/s)  total 1100.0 MB in 170.8 s, average 51.5 Mbit/s
+   14:44:40  request 23/40  OK  50.0 MB in 18.1 s (22.1 Mbit/s)  total 1150.0 MB in 178.3 s, average 51.6 Mbit/s
+   14:44:52  request 24/40  OK  50.0 MB in 48.2 s (8.3 Mbit/s)  total 1200.0 MB in 190.5 s, average 50.4 Mbit/s
+   14:44:53  request 25/40  OK  50.0 MB in 78.3 s (5.1 Mbit/s)  total 1250.0 MB in 191.0 s, average 52.4 Mbit/s
+   14:45:02  request 26/40  OK  50.0 MB in 21.3 s (18.8 Mbit/s)  total 1300.0 MB in 199.6 s, average 52.1 Mbit/s
+   14:45:11  request 27/40  OK  50.0 MB in 38.6 s (10.4 Mbit/s)  total 1350.0 MB in 209.4 s, average 51.6 Mbit/s
+   14:45:20  request 28/40  OK  50.0 MB in 18.6 s (21.5 Mbit/s)  total 1400.0 MB in 218.3 s, average 51.3 Mbit/s
+   14:45:23  request 29/40  OK  50.0 MB in 30.8 s (13.0 Mbit/s)  total 1450.0 MB in 221.4 s, average 52.4 Mbit/s
+   14:45:32  request 30/40  OK  50.0 MB in 11.9 s (33.7 Mbit/s)  total 1500.0 MB in 230.2 s, average 52.1 Mbit/s
+   14:45:35  request 31/40  OK  50.0 MB in 42.3 s (9.5 Mbit/s)  total 1550.0 MB in 233.3 s, average 53.2 Mbit/s
+   14:45:51  request 32/40  OK  50.0 MB in 28.0 s (14.3 Mbit/s)  total 1600.0 MB in 249.4 s, average 51.3 Mbit/s
+   14:45:53  request 33/40  OK  50.0 MB in 20.8 s (19.2 Mbit/s)  total 1650.0 MB in 251.1 s, average 52.6 Mbit/s
+   14:45:55  request 34/40  OK  50.0 MB in 19.4 s (20.6 Mbit/s)  total 1700.0 MB in 252.7 s, average 53.8 Mbit/s
+   14:46:01  request 35/40  OK  50.0 MB in 9.9 s (40.4 Mbit/s)  total 1750.0 MB in 259.4 s, average 54.0 Mbit/s
+   14:46:09  request 36/40  OK  50.0 MB in 14.8 s (27.0 Mbit/s)  total 1800.0 MB in 267.6 s, average 53.8 Mbit/s
+   14:46:19  request 37/40  OK  50.0 MB in 18.2 s (22.0 Mbit/s)  total 1850.0 MB in 277.6 s, average 53.3 Mbit/s
+   14:46:22  request 38/40  OK  50.0 MB in 12.7 s (31.4 Mbit/s)  total 1900.0 MB in 280.3 s, average 54.2 Mbit/s
+   14:46:29  request 39/40  OK  50.0 MB in 36.3 s (11.0 Mbit/s)  total 1950.0 MB in 287.4 s, average 54.3 Mbit/s
+   14:46:32  request 40/40  OK  50.0 MB in 80.6 s (5.0 Mbit/s)  total 2000.0 MB in 290.0 s, average 55.2 Mbit/s
+   received 2,000,000,000 bytes (asked 2,000,000,000) in 290.1 s; failed requests 0 of 40
+   average 55.2 Mbit/s overall; per request min 5.0 / median 16.3 / max 44.9 Mbit/s
+   server at end:   memory 1603 MB available of 1967 MB, Xray 38 MB, restarts 0; disk 4468 MB used, 19261 MB free
+Change on the server: memory available -24 MB, Xray +4 MB, restarts +0, disk used +0 MB
+Status: PASS: 2G through the VPN (xray), all requests succeeded
+==== END ====

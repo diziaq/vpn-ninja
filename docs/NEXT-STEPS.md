@@ -12,6 +12,13 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   `bash mac/run-on-server.sh A <ip> server/journal-report.sh --since 2026-12-03`: no `[UFW BLOCK]`
   and no Xray `accepted` lines on the day after the fixes (L43).
 
+## 0b. Router: sing-box version (L50, found 2026-12-03)
+
+- OpenWrt 25.12.6's sing-box 1.13.21 cannot connect to our Xray 26.9.8+ servers (Reality). Upstream sing-box 1.14.7
+  (`linux-arm64-musl`, in `.private/downloads/sing-box-1.14.7/`, digest checked) passes in Docker.
+- To decide and build: put 1.14.7 into the router kit and the setup guide (replace `/usr/bin/sing-box` after
+  installing Podkop), or another approach; then test from a Russian connection (one report of 1.14.5 failing there).
+
 ## 1. Server B (unblocked by D-17)
 
 - Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key

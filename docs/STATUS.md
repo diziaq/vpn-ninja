@@ -45,8 +45,9 @@ Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine
 health snapshot taken. 2026-12-02: baseline done (0 warnings, key-only SSH proven both ways), test web server v2.0
 checked from Georgia. **Phase 2a from Russia parked** (user, 2026-12-03): C tests the kit, A at the same hoster passed
-2a; Phase 2b from the Russian PC covers C if it is ever used. Next: `test-web-stop.sh`, `setup-server.sh` v1.5,
-load test. Record: `server/EXECUTION-RECORD.md` (Server C).
+2a; Phase 2b from the Russian PC covers C if it is ever used. 2026-12-03: test web server stopped (firewall
+rules undone); `setup-server.sh` v1.5 completed (Xray 26.11.9, camouflage `<CAMOUFLAGE_C>`). Next: links into the password
+manager, load test. Record: `server/EXECUTION-RECORD.md` (Server C).
 
 ## Server B
 

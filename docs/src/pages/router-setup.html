@@ -138,7 +138,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
 </nav>
 <main>
 <header id="summary">
-  <p class="eyebrow">Reliable internet from Russia &middot; router kit &middot; 2026-11-09</p>
+  <p class="eyebrow">Reliable internet from Russia &middot; router kit &middot; 2026-11-09, updated 2026-12-03 (offline kit)</p>
   <h1>Router setup: GL-MT3000 with OpenWrt and Podkop</h1>
   <p>A complete manual path from a new GL-MT3000 (Global or CN) to a router whose Wi-Fi sends everything through our VLESS + Reality server. It works without the chat session: every command is here, and each step says where it runs. Global and CN units follow <b>the same path</b>: we replace GL.iNet's software with official OpenWrt, so the CN restrictions disappear with it.</p>
   <div class="strip">
@@ -173,7 +173,13 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
 <section id="kit" aria-labelledby="kit-h">
   <h2 id="kit-h">0. Kit and downloads (Mac, while internet works)</h2>
   <p>Needed: the router, a USB-C charger of 5 V / 3 A or more, the Ethernet cable from the box, a laptop with an Ethernet port or USB-C Ethernet adapter, internet for the router (a cable from another router, or a Wi-Fi network you know the password of), the VLESS links from the password manager.</p>
-  <p>The image is also cached in the project at <code>.private/downloads/router-kit/</code> (checked 2026-11-09). To download it again, on the <b>Mac</b>:</p>
+  <p><b>The offline kit</b> (everything this guide downloads, so the router can be set up with no internet at all) is in the project at <code>.private/downloads/router-kit/</code>:</p>
+  <ul>
+    <li>the OpenWrt image and <code>openwrt-25.12.6-filogic-sha256sums</code>;</li>
+    <li><code>apk-25.12.6/</code>: the 48 packages Podkop, sing-box and the web interface need on top of a fresh OpenWrt, plus Podkop's 2 files, with <code>SHA256SUMS</code> (built and installed with the network switched off in Docker by <code>bash tools/fetch-router-kit.sh</code>, 2026-12-03).</li>
+  </ul>
+  <p>Copy the whole <code>router-kit</code> folder to the laptop you will use for the setup. <b>Optional, on the network where the router will work:</b> <code>sh tools/check-router-links.sh</code> lists every web address this guide uses as OK or FAIL, each FAIL with its copy in the kit. Where an address works you may use it; the kit is the emergency copy.</p>
+  <p>To download the image again, on the <b>Mac</b>:</p>
 <pre><code>mkdir -p ~/router-kit && cd ~/router-kit
 curl -fLO https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgrade.bin
 shasum -a 256 openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgrade.bin</code></pre>
@@ -184,6 +190,7 @@ shasum -a 256 openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgr
 
 <section id="flash" aria-labelledby="flash-h">
   <h2 id="flash-h">1. Install OpenWrt</h2>
+  <p class="callout"><b>Which path:</b> the unit shows GL.iNet's page at <code>192.168.8.1</code>: path A. The unit shows an OpenWrt page (LuCI) at <code>192.168.1.1</code> instead, for example because the seller preinstalled OpenWrt: <b>path B</b>, always, so that the system comes from our checked image and not from the seller.</p>
   <h3>Path A: from the stock GL.iNet page (try first)</h3>
   <ol class="steps">
     <li><b>Cable.</b> Router powered, laptop plugged into the <b>LAN</b> port (not WAN), laptop Wi-Fi off. On the work Mac, disconnect GlobalProtect from its menu first.</li>
@@ -222,6 +229,12 @@ passwd</code></pre>
   <p>Expected: <code>DISTRIB_RELEASE='25.12.6'</code>, <code>"board_name": "glinet,gl-mt3000"</code>. Then the <b>browser</b>: <code>http://192.168.1.1</code> opens the OpenWrt web page (LuCI); log in as <code>root</code> with the new password.</p>
   <p class="small">If the web page does not open: official release images normally include it. Install it after step 3 gives the router internet: on the router <code>apk update</code>, then <code>apk add luci</code>.</p>
   <p><b>Browser:</b> System &rarr; System &rarr; General: <b>Timezone</b> Europe/Moscow (or your current one) &rarr; Save &amp; Apply.</p>
+  <h3 id="lan-range">Own address range (before any internet cable)</h3>
+  <p>Fresh OpenWrt uses <code>192.168.1.x</code>, like many apartment routers; if the uplink uses the same range, the router gets no internet with no visible reason. Move it to its own range first. On the <b>router</b>:</p>
+<pre><code>uci set network.lan.ipaddr='10.77.0.1'
+uci commit network
+reboot</code></pre>
+  <p>Wait 1 minute, replug the laptop cable, then on the <b>Mac</b> <code>ssh root@10.77.0.1</code>; the browser address is now <code>http://10.77.0.1</code>. Use <code>10.77.0.1</code> wherever this guide says <code>192.168.1.1</code> after this point.</p>
 </section>
 
 <section id="uplink" aria-labelledby="uplink-h">
@@ -266,11 +279,20 @@ iwinfo</code></pre>
 
 <section id="podkop" aria-labelledby="podkop-h">
   <h2 id="podkop-h">5. Podkop: send everything through the server</h2>
+  <h3>Install from the offline kit (works with or without internet)</h3>
+  <p>On the <b>Mac</b>, from the folder that holds <code>router-kit</code>:</p>
+<pre><code>scp -O -r router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
+  <p>On the <b>router</b>:</p>
+<pre><code>cd /tmp/kit &amp;&amp; sha256sum -c SHA256SUMS | grep -v ': OK$'
+apk add --allow-untrusted /tmp/kit/*.apk
+sing-box version | head -n 1</code></pre>
+  <p>Expected: the checksum line prints nothing (every file OK); apk installs about 50 packages without downloading; <code>sing-box version 1.13.21</code>. <span class="small"><code>--allow-untrusted</code> is needed for Podkop's own two files (not signed by OpenWrt). <code>/tmp</code> is memory: the files disappear at reboot, the installed packages stay. Tested in Docker with the network switched off (2026-12-03), not yet on the router.</span></p>
+  <h3>Or: install from the internet</h3>
   <p>Requires internet in the router (step 3). On the <b>router</b>, set the clock (certificate checks fail without it), then install Podkop with its official script:</p>
 <pre><code>ntpd -q -p 0.openwrt.pool.ntp.org
 sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/main/install.sh)</code></pre>
   <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and <code>sing-box</code> (1.13.x from OpenWrt; Podkop needs 1.12.4 or newer).</p>
-  <p class="small">If GitHub is unreachable from the router, copy the two Podkop files from <code>.private/downloads/router-kit/</code> (Podkop 0.7.24) to the router with <code>scp -O podkop-0.7.24-r1.apk luci-app-podkop-0.7.24-r1.apk root@192.168.1.1:/tmp/</code> on the Mac, then on the router <code>apk update</code> and <code>apk add --allow-untrusted /tmp/podkop-0.7.24-r1.apk /tmp/luci-app-podkop-0.7.24-r1.apk</code>. <code>apk update</code> still needs the OpenWrt package server (for sing-box).</p>
+  <p class="small">If the install script or the package server is unreachable, use the offline kit above instead.</p>
 
   <p><b>Browser:</b> reload, then <b>Services &rarr; Podkop</b>. In the main section:</p>
   <div class="table-wrap">
@@ -281,7 +303,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
       <tr><td>Connection type</td><td><b>Proxy</b></td><td>VLESS is a proxy link, not a VPN interface.</td></tr>
       <tr><td>Configuration Type</td><td><b>Connection URL</b> while only server A exists; <b>URLTest</b> once server B exists</td><td>URLTest picks the working link automatically (failover).</td></tr>
       <tr><td>Link(s)</td><td>The <b>Vision</b> link of server A (port 443) from the password manager; with URLTest also server B's Vision link</td><td>Only Vision links; the XHTTP link (port 8443) is a test variant and needs a special sing-box build.</td></tr>
-      <tr><td>Fully Routed IPs</td><td><code>192.168.1.0/24</code> (the router's LAN range)</td><td>Sends <b>all</b> traffic of every device on WORK through the tunnel, not only listed sites.</td></tr>
+      <tr><td>Fully Routed IPs</td><td><code>10.77.0.0/24</code> (the router's LAN range, see <a href="#lan-range">own address range</a>)</td><td>Sends <b>all</b> traffic of every device on WORK through the tunnel, not only listed sites.</td></tr>
       <tr><td>Source Network Interface</td><td><code>br-lan</code> (default)</td><td>The bridge that WORK belongs to.</td></tr>
       <tr><td>DNS</td><td>leave the defaults</td><td>Checked in step 6; tuned later by the setup script.</td></tr>
       <tr><td>Community lists, domain lists</td><td>none</td><td>Not needed when everything is routed.</td></tr>
@@ -342,6 +364,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
     <dl>
       <dt>Verified</dt><dd>Image name, size and SHA-256 from downloads.openwrt.org 25.12.6 (<code>sha256sums</code>, <code>profiles.json</code>: sysupgrade and initramfs images only, no factory image); downloaded copy matches. sing-box 1.13.21 and luci-app-travelmate in the 25.12.6 package feed. Podkop 0.7.24 release assets (apk).</dd>
       <dt>Documented</dt><dd>GL.iNet: Local Upgrade, "Keep Settings", U-Boot recovery steps and the MT3000 LED pattern (docs.gl-inet.com, upgrade and debrick pages). Podkop: install script, option names, diagnostics, sing-box &ge; 1.12.4 (github.com/itdoginfo/podkop, podkop.net).</dd>
+      <dt>Tested in Docker (2026-12-03)</dt><dd>The offline kit installs on OpenWrt 25.12.6 with the network off (50 packages, sing-box 1.13.21 runs); the address check works with curl and with OpenWrt's wget.</dd>
       <dt>Not verified</dt><dd>That the stock page and the U-Boot page accept the official OpenWrt image (user reports only); CN-unit behaviour; default Wi-Fi state; Vision link parsing and multi-link URLTest in Podkop on the standard sing-box; Podkop's DNS path with Fully Routed IPs. To be replaced by tested steps after the Georgia unit is set up.</dd>
       <dt>Render</dt><dd id="render-status">offline-check.sh 2026-11-09: no external loads, headless render with network blocked; screenshot looked at. Not checked: phone width, dark mode, print.</dd>
     </dl>

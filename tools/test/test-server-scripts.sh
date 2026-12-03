@@ -85,6 +85,26 @@ after=$(inct 'find /etc/ssh/sshd_config.d /etc/apt/apt.conf.d /etc/systemd/journ
 [[ "$before" == "$after" ]] && { [[ "${#quick[@]}" -gt 0 ]] || has harden3 'Upgrade: nothing to upgrade'; } && ok "re-run: idempotent (no config rewritten, nothing to upgrade)" || bad "re-run changed files ($before -> $after)"
 grep -h 'WARNING' "$tmp/harden3.out" | sed 's/^/     (container) /' || true   # e.g. time sync, BBR in a container
 
+echo "test-web-start.sh / test-web-stop.sh (Phase 2a helpers, after the baseline: firewall active, 22 only)..."
+ufw_rules() { inct 'ufw status | awk "/ALLOW/ {print \$1}" | sort -u | tr "\n" " "'; }
+rules_before=$(ufw_rules)
+send web1 server/test-web-start.sh
+if [[ "$(cat "$tmp/web1.rc")" -eq 0 ]] && has web1 'TEST SERVER RUNNING' \
+   && inct 'test "$(curl -s -o /dev/null -w "%{size_download}" http://127.0.0.1/test.bin)" -eq 8000000 && test "$(curl -sk -o /dev/null -w "%{size_download}" https://127.0.0.1/test.bin)" -eq 8000000'; then
+  ok "test web server: 8 MB over HTTP and HTTPS"
+else bad "test web server start"; tail -n 15 "$tmp/web1.out"; fi
+ufw_rules | grep -q '80/tcp' && ufw_rules | grep -q '443/tcp' && ok "test web server: firewall opened 80 and 443" || bad "firewall not opened: $(ufw_rules)"
+send web2 server/test-web-start.sh
+[[ "$(cat "$tmp/web2.rc")" -eq 0 ]] && has web2 'already running' && ok "test web server: second start changes nothing" || bad "second start"
+send webstop server/test-web-stop.sh
+if [[ "$(cat "$tmp/webstop.rc")" -eq 0 ]] && has webstop 'TEST SERVER STOPPED' && ! inct 'ss -Hltn "( sport = :80 or sport = :443 )" | grep -q .'; then
+  ok "test web server stopped, ports 80 and 443 free"
+else bad "test web server stop"; tail -n 10 "$tmp/webstop.out"; fi
+[[ "$(ufw_rules)" == "$rules_before" ]] && ok "test web server: firewall back to '$rules_before'" || bad "firewall rules left: $(ufw_rules) (before: $rules_before)"
+inct 'ls /root/EVIDENCE-phase2a-testweb-start-*.txt /root/EVIDENCE-phase2a-testweb-stop-*.txt >/dev/null' && ok "test web server: evidence written" || bad "test web evidence"
+send webstop2 server/test-web-stop.sh
+[[ "$(cat "$tmp/webstop2.rc")" -eq 0 ]] && has webstop2 'not running' && ok "test web server: second stop changes nothing" || bad "second stop"
+
 echo "setup-server.sh..."
 docker exec -d "$cid" python3 -m http.server 443; sleep 2   # -d: a background job inside 'docker exec' would keep it open
 send setup-busy server/setup-server.sh --camouflage "$camo"
@@ -127,6 +147,21 @@ send health server/health-check.sh
 has health '^Last install run: 2026-12-02 06:31:15 No packages found' && ok "health shows the last install run, not the download-only run" \
   || { bad "last install run"; grep -n 'unattended\|install run' "$tmp/health.out" | head -5; }
 has health '^Next install run: ' && ok "health shows the next install run" || bad "next install run"
+has health '^Pending \(full upgrade\): [0-9]+ packages, [0-9]+ from security' && ok "health counts pending with a full upgrade (new kernels included)" || bad "pending line"
+# A clean server gives zero warnings, and that must still exit 0 (v1.3 exited 1: grep -c of no lines; server C).
+# Stubs make the container clean: its clock cannot sync and it has pending updates.
+inct 'printf "#!/bin/sh\necho yes\n" > /usr/local/sbin/timedatectl; printf "#!/bin/sh\nexit 0\n" > /usr/local/sbin/apt-get; chmod +x /usr/local/sbin/timedatectl /usr/local/sbin/apt-get'
+send health-clean server/health-check.sh --no-network
+inct 'rm -f /usr/local/sbin/timedatectl /usr/local/sbin/apt-get'
+if [[ "$(cat "$tmp/health-clean.rc")" -eq 0 ]] && has health-clean '^Status: +OK \(read-only report; 0 warning'; then ok "health: zero warnings exits 0"
+else bad "health with zero warnings: exit $(cat "$tmp/health-clean.rc")"; grep '^WARNING' "$tmp/health-clean.out" | head -5 || true; fi   # no warnings is a normal case here
+has health '^Package lists: newest repository index from ' && ok "health names the package-list date for what it is" || bad "package-list label"
+# Stale package lists (as on a fresh image, server C 2026-12-02): the pending count cannot be trusted.
+inct 'find /var/lib/apt/lists -maxdepth 1 -name "*Release" -exec touch -d "10 days ago" {} +'
+send health-stale server/health-check.sh --no-network
+has health-stale '^WARNING: package lists are 10 days old' && ok "health warns on stale package lists" \
+  || { bad "stale package lists not flagged"; grep -n 'Package lists\|package lists' "$tmp/health-stale.out"; }
+inct 'apt-get update -qq >/dev/null 2>&1' || true   # fresh lists again for the steps after this
 if [[ "$(cat "$tmp/health.rc")" -eq 0 ]] && has health '^Status: +OK' && has health 'Security: SSH' && has health 'Traffic per day'; then ok "health report complete"
 else bad "health report"; tail -n 20 "$tmp/health.out"; fi
 grep -h '^WARNING' "$tmp/health.out" | sort -u | sed 's/^/     (container) /' || true

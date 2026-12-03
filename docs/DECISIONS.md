@@ -1,5 +1,7 @@
 # DECISIONS (do not reopen without new evidence)
 
+Terms: [glossary](GLOSSARY.md).
+
 | ID | Date | Decision | Why |
 |---|---|---|---|
 | D-01 | 2026-11-05 | Gated rollout: cheapest decisive question first; spend only after a gate passes. | User's explicit requirement. Plan: Plan v1 tab of `docs/index.html` (source `docs/src/pages/plan-v1-gated-rollout.html`). |

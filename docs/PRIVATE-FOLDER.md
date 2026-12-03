@@ -1,5 +1,7 @@
 # The `.private/` folder: what it holds, who uses it, when a file may go
 
+Terms: [glossary](GLOSSARY.md).
+
 For whoever maintains this repository (the user and the agent). `.private/` is git-ignored: git cannot restore
 it, so a file deleted here is gone unless a backup has it. This page names files and their shape, never their
 values. Templates for the two hand-edited files: `tools/templates/`.

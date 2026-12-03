@@ -9,7 +9,7 @@ redo finished work or rewrite tested scripts** without a reason, a version bump 
 
 1. This file.
 2. `docs/STATUS.md`: gates and server state. `docs/NEXT-STEPS.md`: the ordered queue (item 1 is next).
-3. `docs/DECISIONS.md` (D-01..D-19; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
+3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-19; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
    its fix, the rule it left; read before building anything), `docs/FACTS.md` (dated facts; re-check what matters).
 4. `git log --oneline`: one commit per finished phase, newest last.
 5. Optional for the human view: `docs/index.html`, the handbook: every HTML document as a tab (Plan, VPN explained,
@@ -84,6 +84,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    the step in the `STEPS` list of `docs/src/gen_guide.py`; hand-written pages are `docs/src/pages/*.html`; never edit
    `docs/index.html`). Each topic lives in one page: link to it (`router-setup.html#flash` becomes a tab link) instead
    of repeating it. Bump script versions with a reason.
+   In user-facing docs, link the **first mention** of each entity (a file, key, term) to its entry in the shared glossary
+   `docs/GLOSSARY.md` (add the term there if missing), or to the page that defines or creates it (user, 2026-12-03).
 6. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
    change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
@@ -98,15 +100,18 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 
 ## Folder map
 
-- `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `index.html` (the handbook, built by `docs/src/build_docs.py`
+- `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
+  steps to the user, improve it after every finding); `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.2 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
-  journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), test web server, SSH fix;
-  `EXECUTION-RECORD.md` (what ran on server A). Server scripts take everything instance-specific as options; none
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
+  journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), `test-web-start.sh`/`test-web-stop.sh` v2.0 (Phase 2a
+  test web server, systemd services, firewall undone), SSH fix;
+  `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
-- `evidence/`: returned evidence (redacted). `mac/`: `run-on-server.sh` (run any `server/*.sh` on a server by
+- `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
+  expected), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
 - `tools/`: `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,

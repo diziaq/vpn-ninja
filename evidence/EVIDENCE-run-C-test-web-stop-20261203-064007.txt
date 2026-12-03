@@ -1,0 +1,20 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/test-web-stop.sh
+Run ID:     20261203-064007
+Machine:    dd2e53042ae6
+Time:       2026-12-03T06:40:07Z UTC
+Parameters: name=C ip=<SERVER_C_IP> script=server/test-web-stop.sh options:
+
+  Services vpn-ninja-probe-http vpn-ninja-probe-tls: stopped
+  Firewall: 80/tcp closed again
+  Firewall: 443/tcp closed again
+  Removed /root/probe
+  Ports 80 and 443: free
+TEST SERVER STOPPED
+
+Status: OK (test server stopped)
+EVIDENCE FILE: /root/EVIDENCE-phase2a-testweb-stop-20261203-064015.txt
+Connection to <SERVER_C_IP> closed.
+
+Remote exit code: 0
+==== END ====

@@ -1,5 +1,7 @@
 # FACTS (researched 2026-11-05 to 2026-11-12; re-check anything that matters, things change weekly)
 
+Terms: [glossary](GLOSSARY.md).
+
 ## Russian filtering
 
 - Plain WireGuard and OpenVPN blocked since February 2026; 469 VPN services blocked (SecurityLab).

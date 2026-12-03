@@ -2,8 +2,8 @@
 
 | Script | Status on server A (<SERVER_A_IP>) |
 |---|---|
-| `test-web-start.sh` | EXECUTED 2026-11-05 (pasted as a command block; equivalent content). Needed for Phase 2a. |
-| `test-web-stop.sh` | EXECUTED 2026-11-08 (equivalent pkill command); ports 80/443/8443 confirmed free. |
+| `test-web-start.sh` | v1 EXECUTED 2026-11-05 (pasted as a command block; equivalent content). Needed for Phase 2a. v2.0 (systemd services, tracked firewall rules, evidence) not run on A. |
+| `test-web-stop.sh` | v1 EXECUTED 2026-11-08 (equivalent pkill command); ports 80/443/8443 confirmed free. v1 never closed the firewall rules the start opened (port 80 on A was opened only while ufw was inactive). v2.0 not run on A. |
 | `ssh-hardening-fix.sh` | EXECUTED 2026-11-06, verified: `sshd -T` -> passwordauthentication no, kbdinteractiveauthentication no, permitrootlogin without-password; clean external test -> `Permission denied (publickey)`. |
 | `setup-server.sh` | v1.1 run 2026-11-08: FAILED at Xray start (config.json permission denied; installer now uses user `xray`). v1.2 run 2026-11-08: COMPLETED, evidence `evidence/EVIDENCE-phase2b-server-20261107-215823.txt`. v1.3 (evidence header version fix only) not run on A; use it for server B. Do not rerun with FORCE on A. |
 | `rotate-keys.sh` | v1.0 EXECUTED 2026-11-09 05:52 UTC: COMPLETED. Old client ID `...fe0c` removed, new `...4831`; camouflage kept; 443/8443 listening. Evidence `evidence/EVIDENCE-rotate-keys-20261109-055215.txt`. Tested before in Docker (new links HTTP 204, old links refused, failed-validation path leaves config untouched). |
@@ -13,3 +13,20 @@
 | `harden-server.sh` | v1.0 EXECUTED on A 2026-12-01 16:00 UTC via `mac/run-on-server.sh`: COMPLETED, 0 warnings. 53 packages upgraded; SSH key-only + MaxAuthTries 3 + no X11 (verified `sshd -T`); firewall kept (22, 443, 8443); fail2ban jail; unattended upgrades with reboot at 04:00; journald cap 200M/90 days; time sync on; BBR; 1 GB swap; fwupd, ModemManager, release check off; vnstat on. Reboot answered "yy" and was taken as no. Second run 16:07 UTC: everything unchanged (idempotent), reboot scheduled and done. v1.1 (re-asks on unclear answers, apt output to a log) not run on A. v1.2 EXECUTED 2026-12-02 09:21 UTC with `--skip-upgrade`: firewall drop logging switched off; every other step unchanged; 0 warnings; no reboot. `evidence/EVIDENCE-run-A-harden-server-20261202-092134.txt`. |
 | `setup-server.sh` v1.4, `rotate-keys.sh` v1.1 | Not run on A (A was set up with v1.2 and rotated with v1.0). Tested in the container. |
 
+## Server C (<SERVER_C_IP>, Time4VPS, bought 2026-12-02): the kit on a pristine machine
+
+| Step | Status |
+|---|---|
+| OS install | Ubuntu 24.04 from the hoster panel, no init script; root password shown in the panel (kept in the password manager). |
+| SSH key | `ssh-copy-id` with `.private/secrets/vpn_servers.pub` and `.private/known_hosts`: 1 key added. |
+| `health-check.sh` v1.2 (via `mac/check-server.sh`) | 2026-12-02 15:01 UTC, pristine: Ubuntu 24.04.2, kernel 6.8.0-53, no swap; SSH allows password and root password login, MaxAuthTries 6, X11; no ufw, no fail2ban; journald uncapped; fwupd and ModemManager running; port 22 open, 443/8443 closed. Reported "0 pending" from stale package lists (fixed in v1.3, L45). `evidence/EVIDENCE-check-C-20261202-150051.txt`. |
+| Root password | Changed 2026-12-02 by the user with `passwd` over a direct SSH session (not logged); the panel's initial password is no longer valid; new one in the password manager. Password login over SSH tested OK before the baseline. |
+| `harden-server.sh` v1.2 | 2026-12-02 15:05 UTC: COMPLETED, 0 warnings. 342 packages upgraded; ufw, fail2ban, vnstat installed; SSH key-only (verified with `sshd -T`); firewall enabled with 22 only; drop logging off; journald capped; BBR; 1 GB swap; fwupd and ModemManager off; reboot for kernel 6.8.0-151. `evidence/EVIDENCE-run-C-harden-server-20261202-150547.txt`. |
+| `health-check.sh` v1.3 (via `mac/check-server.sh`) | 2026-12-02 15:19 UTC, after the reboot: kernel 6.8.0-151, 0 warnings, nothing pending, SSH key-only (effective), ufw 22 only, fail2ban active, swap 1 GB, journal 19 MB under the cap. The Mac check said PARTIAL because the health check exited 1 on zero warnings (fixed in v1.4, L46). `evidence/EVIDENCE-check-C-20261202-151921.txt`. |
+| Password login over SSH | Negative test 2026-12-02 after the baseline (`ssh -F /dev/null -o IdentityAgent=none -o PubkeyAuthentication=no -o PreferredAuthentications=password ...`): `Permission denied (publickey).` without a password prompt. |
+| `test-web-start.sh` v2.0 | 2026-12-02 15:33 UTC: OK; 80/tcp and 443/tcp opened and recorded for the stop script; both services active; local 8 MB check passed. From the Mac (Georgia, after the SSH session closed): 8,000,000 bytes over HTTP (~24.7 Mbit/s) and HTTPS (~21.5 Mbit/s). `evidence/EVIDENCE-run-C-test-web-start-20261202-153330.txt`. |
+| `test-web-stop.sh` v2.0 | 2026-12-03 06:40 UTC: OK; both services stopped, 80/tcp and 443/tcp closed again (firewall back to 22 only), /root/probe removed, ports free. `evidence/EVIDENCE-run-C-test-web-stop-20261203-064007.txt`. |
+| `setup-server.sh` v1.5 | 2026-12-03 06:41 UTC: completed. Baseline and free ports checked; 443/8443 opened; Xray 26.11.9 installed (user `xray`); camouflage `<CAMOUFLAGE_C>` from the /24 scan (12 candidates); Xray itself listens on 443 (Vision) and 8443 (XHTTP); access log off from the start; 2 links in /root/vpn-links.txt, not printed; client ID ends ...3db4. The installer's download progress bar lands in the session log (cosmetic). `evidence/EVIDENCE-run-C-setup-server-20261203-064143.txt`. |
+| `mac/login-test.sh` v1.0 `--password off` | 2026-12-03 07:15 UTC: PASS key login; PASS password login is off (server offers only: publickey). First real run of the script. `evidence/EVIDENCE-login-C-20261203-071520.txt`. |
+| Links | 2026-12-03: both links shown in an unlogged interactive session and saved in the password manager by the user (runbook step 12). |
+| `health-check.sh` v1.4 (runbook step 13) | 2026-12-03 07:26 UTC: OK, ports 3/3 from the Mac, 0 warnings. Xray 26.11.9 (latest), 35 MB, 0 restarts, 0 errors; Xray holds 443/8443; SSH key-only; the morning install run (06:24 EET) ended "All upgrades installed", 0 pending. `evidence/EVIDENCE-check-C-20261203-072600.txt`. |

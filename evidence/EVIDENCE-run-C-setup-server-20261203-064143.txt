@@ -1,0 +1,49 @@
+==== EVIDENCE ====
+Script:     mac/run-on-server.sh v1.0 -> server/setup-server.sh
+Run ID:     20261203-064143
+Machine:    dd2e53042ae6
+Time:       2026-12-03T06:41:43Z UTC
+Parameters: name=C ip=<SERVER_C_IP> script=server/setup-server.sh options:
+
+  Public IPv4: <SERVER_C_IP>
+
+=== 1. Baseline, ports, packages ===
+  Baseline: harden-server.sh v1.2;last run: 20261202-150556 UTC;
+  Ports 443/8443: free or Xray
+  Packages: OK
+
+=== 2. Firewall: open the VPN ports ===
+  Firewall: active, open TCP 22/tcp 443/tcp 8443/tcp 
+
+=== 3. Xray-core (official installer) ===
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  8 15.9M    8 1349k    0     0  3991k      0  0:00:04 --:--:--  0:00:04 3991k 79 15.9M   79 12.6M    0     0  9711k      0  0:00:01  0:00:01 --:--:-- 11.3M100 15.9M  100 15.9M    0     0   9.8M      0  0:00:01  0:00:01 --:--:-- 11.3M
+Creating group 'xray' with GID 988.
+Creating user 'xray' (Xray) with UID 988 and GID 988.
+Created symlink /etc/systemd/system/multi-user.target.wants/xray.service → /etc/systemd/system/xray.service.
+  Xray: Xray 26.11.9 (Xray, Penetrates Everything.) 676eaf6 (go1.27.3 linux/amd64)
+
+=== 4. Reality camouflage site ===
+Scanning <SERVER_C_NET>.0/24 for TLS 1.3 sites hosted next to this server (about 1 minute)...
+  Camouflage site: <CAMOUFLAGE_C> (same /24 network, <CAMOUFLAGE_C_IP>)
+  Neighbour candidates found: 12
+
+=== 5. Keys and configuration ===
+  Xray runs as user 'xray'; config readable by it (root:xray 640)
+  Xray service: active; Xray itself listens on 443 (Vision) and 8443 (XHTTP)
+
+=== 6. Client links ===
+  Client links written to /root/vpn-links.txt (2 links; secret, not included here)
+  Client ID ends with: ...3db4
+
+EVIDENCE FILE: /root/EVIDENCE-phase2b-server-20261203-064152.txt   (show it with: cat /root/EVIDENCE-phase2b-server-20261203-064152.txt)
+
+Your two VPN links are in /root/vpn-links.txt on this server (SECRET, not printed here).
+Show them in an interactive SSH session with: cat /root/vpn-links.txt
+Save both lines in your password manager. Do not post them in chats.
+Connection to <SERVER_C_IP> closed.
+
+Remote exit code: 0
+==== END ====

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# health-check.sh v1.2 - read-only health, usage and security report of a VPN server.
+# health-check.sh v1.4 - read-only health, usage and security report of a VPN server.
 # Changes nothing. Prints the report and saves it as /root/EVIDENCE-health-<time>.txt.
 # The report contains login source addresses: keep it in .private/, redact before committing.
 #
@@ -18,10 +18,14 @@
 # v1.1: logins, traffic, security checks and a warning summary; options; replaces usage-report.sh.
 # v1.2: automatic updates show the last install run and the next one, not the last log line (which is
 #       often a download-only run).
+# v1.3: age of the package lists (stale lists on a fresh image reported "0 pending" on server C); pending
+#       counted with a full upgrade, so new kernels are included.
+# v1.4: exits 0 when there are no warnings (v1.3 exited 1 on a clean server C); the package-list date is
+#       labelled as the repository's index date (apt keeps the repository's time, not the refresh time).
 set -uo pipefail
 # Not -e: every probe may fail on a given system, and a failed probe must not stop the report.
 
-SCRIPT_VERSION="1.2"
+SCRIPT_VERSION="1.4"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-health-$STAMP.txt"
 EXPECT_PORTS="22 443 8443"; NETWORK=1
@@ -209,7 +213,7 @@ check_updates() {
   if have fail2ban-client; then run fail2ban-client status sshd
   else warn "fail2ban not installed"; fi
   sec "Security: automatic updates"
-  local cfg sec_pending uu_log last_install next_install
+  local cfg sec_pending uu_log last_install next_install lists_ts lists_days plan
   cfg=$(apt-config dump 2>/dev/null | grep -E 'APT::Periodic::Unattended-Upgrade |Unattended-Upgrade::Automatic-Reboot(-Time)? ' | tr '\n' ' ')
   line "Config: ${cfg:-none}"
   echo "$cfg" | grep -q 'APT::Periodic::Unattended-Upgrade "1"' || warn "unattended upgrades are off"
@@ -224,8 +228,21 @@ check_updates() {
   next_install=$(systemctl list-timers apt-daily-upgrade.timer --no-legend --no-pager 2>/dev/null | awk 'NR==1 {print $1, $2, $3, $4}')
   line "Next install run: ${next_install:-unknown}"
   if have apt-get; then
-    sec_pending=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*-security')
-    line "Pending: $(apt-get -s upgrade 2>/dev/null | grep -c '^Inst ') upgrades, ${sec_pending} from security"
+    # Pending counts come from the local package lists: stale lists (a fresh image) report too little.
+    lists_ts=$(find /var/lib/apt/lists -maxdepth 1 -name '*Release' -printf '%T@\n' 2>/dev/null | sort -rn | head -n 1)
+    if [[ -z "$lists_ts" ]]; then
+      warn "no package lists: pending updates unknown (apt-get update has not run)"
+    else
+      lists_days=$(( ($(date +%s) - ${lists_ts%.*}) / 86400 ))
+      # apt stamps each list with the repository's publish time, not with the local refresh time. The updates
+      # index is published several times a day, so a newest index older than 2 days means stale local lists.
+      line "Package lists: newest repository index from $(date -d "@${lists_ts%.*}" '+%Y-%m-%d %H:%M') ($lists_days days old)"
+      [[ "$lists_days" -ge 2 ]] && warn "package lists are $lists_days days old: the pending count below may be far too low"
+    fi
+    # full upgrade (dist-upgrade): plain 'upgrade' leaves out upgrades that need new packages, such as kernels.
+    plan=$(apt-get -s dist-upgrade 2>/dev/null)
+    sec_pending=$(grep -c '^Inst .*-security' <<< "$plan")
+    line "Pending (full upgrade): $(grep -c '^Inst ' <<< "$plan") packages, ${sec_pending} from security"
     [[ "$sec_pending" -gt 0 ]] && warn "$sec_pending security updates pending"
   fi
   sec "Time"
@@ -238,4 +255,6 @@ check_updates() {
 }
 
 check_system; check_memory; check_xray; check_storage; check_traffic; check_logins; check_ssh_and_firewall; check_updates
-STATUS="OK (read-only report; $(grep -c . "$WARN") warning(s))"
+# grep -c exits 1 when it counts zero lines: without '|| true' a report with no warnings exited 1.
+STATUS="OK (read-only report; $(grep -c . "$WARN" || true) warning(s))"
+exit 0

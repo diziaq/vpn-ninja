@@ -1,0 +1,31 @@
+# Glossary
+
+One place for the project's terms. Other docs link a term's first mention here (`GLOSSARY.md#g-...`).
+
+| Term | What it is | Where it comes from |
+|---|---|---|
+| Term | What it is | Where it comes from |
+|---|---|---|
+| <a id="g-repo"></a>repository folder | This project on the Mac; every command runs from it. | `git clone`; set-up notes: `tools/templates/README.md`. |
+| <a id="g-private"></a>`.private/` | Folder of real values, never in git (layout: [PRIVATE-FOLDER.md](PRIVATE-FOLDER.md)). | Restored from your backup, or built from `tools/templates/`. |
+| <a id="g-key"></a>`.private/secrets/vpn_servers` / `.pub` | The SSH key pair for all our servers: the private key (has a passphrase) stays on the Mac, the `.pub` half goes onto each server. | Created once, on 2026-11-05: `ssh-keygen -t ed25519 -C vpn-servers -f .private/secrets/vpn_servers`. Back up both files and the passphrase in the password manager. Do **not** create a new one per server. |
+| <a id="g-known"></a>`.private/known_hosts` | Fingerprints of our servers; a changed fingerprint makes SSH refuse (protects against an impostor). | Filled automatically at the first connection (step 3). |
+| <a id="g-evidence"></a>`.private/evidence-raw/` | One log per script run, with real addresses. | Written by the Mac scripts; the agent puts redacted copies into `evidence/`. |
+| <a id="g-pm"></a>password manager | Your own vault: root/console passwords, `vless://` links, the key passphrase, hoster logins. | Yours; the only place for secrets. |
+| <a id="g-agent"></a>the agent | Claude Code opened in the repository folder. | Reads logs, records results, commits, builds Russian-PC packages. |
+| <a id="g-panel"></a>hoster panel | The hoster's website (e.g. Time4VPS client area): OS install, root password, emergency console. | Your hoster account. |
+| <a id="g-console"></a>console password | The server's root password, used only in the panel's emergency console when SSH is broken. | Set in step 4. |
+| <a id="g-links"></a>`vless://` links, `/root/vpn-links.txt` | The two client links of a server (Vision on 443, XHTTP on 8443); whoever has them can use the VPN. | Written by `setup-server.sh` on the server (step 11); copied into the password manager (step 12). |
+| <a id="g-camo"></a>camouflage site | A real website next to our server whose identity the VPN borrows, so traffic looks like a visit to it. | Picked by `setup-server.sh` (step 11). |
+| <a id="g-rupc"></a>Russian PC | A computer in Russia reached over Remote Desktop, used to test from a Russian connection. | Packages for it: `windows/`. |
+| <a id="g-scripts"></a>`mac/*.sh`, `server/*.sh` | Our scripts: `mac/` ones run on the Mac; `server/` ones are uploaded and run by `mac/run-on-server.sh`. | This repository; tested in Docker (`tools/test/`). |
+| <a id="g-servers"></a>server A, B, C | A: first server (Time4VPS), in use. B: second server at another hoster (Webdock, D-21), not bought yet. C: second Time4VPS server, bought 2026-12-02 to test the kit on a pristine machine. | Real addresses: `.private/servers.md`. |
+| <a id="g-placeholder"></a>placeholder (`<SERVER_A_IP>`, `srvA`, `<CAMOUFLAGE_A>` ...) | Stands in for a real value in every committed file, so the repository can be published. | Rules in `.private/redact-map.tsv`; applied by `tools/privacy.py`; the pre-commit hook blocks real values. |
+| <a id="g-phase"></a>Phase 0, 1, 2a, 2b, 2c | Tests from the Russian PC: 0 the PC itself, 1 which hosters are reachable, 2a a new server's address, 2b the VPN variants through a tunnel, 2c a 12-hour monitor. | Plan tab of `docs/index.html`; evidence in `evidence/`. |
+| <a id="g-gate"></a>gate (0.1, G0-G5) | A yes/no question that must pass before the next stage. | `docs/STATUS.md`. |
+| <a id="g-dl"></a>D-nn, L-nn | A numbered decision (do not reopen without new evidence) and a numbered lesson (a problem met, its fix, its rule). | `docs/DECISIONS.md`, `docs/LESSONS.md`. |
+| <a id="g-xray"></a>Xray, VLESS, Reality | Xray is the VPN server program; VLESS its protocol; Reality makes the connection look like a visit to the camouflage site. | Installed by `setup-server.sh`; explained in the VPN explained tab of `docs/index.html`. |
+| <a id="g-variants"></a>Vision, XHTTP | The two entry points of each server: Vision on TCP 443 (main), XHTTP on TCP 8443 (backup, different traffic shape). | Both links in `/root/vpn-links.txt`. |
+| <a id="g-baseline"></a>baseline | The OS state `harden-server.sh` sets: updates, key-only SSH, firewall, fail2ban, automatic updates and reboots, journal cap, swap. | `server/harden-server.sh`; marker `/etc/vpn-ninja/baseline` on the server. |
+| <a id="g-router"></a>GL-MT3000, MAIN, SPARE | The travel router model (D-06); MAIN is the one in use, SPARE the backup unit. CN units are the China edition (D-22). | Router arrival check and Router setup tabs of `docs/index.html`. |
+| <a id="g-openwrt"></a>OpenWrt, Podkop, sing-box | OpenWrt: the router's open-source system we install; Podkop: its add-on that sends traffic through our server; sing-box: the engine Podkop runs. | Router setup tab; files cached in `.private/downloads/router-kit/`. |

@@ -1,0 +1,148 @@
+==== EVIDENCE ====
+Script:     mac/check-server.sh v1.3
+Run ID:     20261202-150051
+Machine:    dd2e53042ae6
+Time:       2026-12-02T15:00:56Z UTC
+Status:     OK: ports open 1/3, health snapshot taken, server warnings: 6
+Parameters: name=C ip=<SERVER_C_IP> health options:
+
+---- 1. Route ----
+Interface to <SERVER_C_IP>: en0
+
+---- 2. TCP reachability (5 s timeout, 3 tries per port) ----
+Port 22: 3/3 connected
+Port 443: 0/3 connected
+Port 8443: 0/3 connected
+
+---- 3. Server health (over SSH) ----
+==== EVIDENCE ====
+Script:     health-check.sh v1.2
+Run ID:     20261202-150059
+Machine:    5019071148ac
+Host:       srvC  (Ubuntu 24.04.2 LTS)
+Time:       2026-12-02T15:01:01Z UTC (server zone: EET)
+Status:     OK (read-only report; 6 warning(s))
+Parameters: expect-ports="22 443 8443" network=1
+
+---- Summary ----
+WARNING: baseline not applied (server/harden-server.sh has not run)
+WARNING: journald has no size cap (SystemMaxUse)
+WARNING: SSH password login is not off
+WARNING: SSH root password login allowed
+WARNING: ufw not installed
+WARNING: fail2ban not installed
+
+---- Uptime and boots ----
+ 17:00:59 up 6 min,  1 user,  load average: 0.00, 0.08, 0.06
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 <id> Wed 2026-12-02 16:51:50 EET Wed 2026-12-02 16:54:12 EET
+  0 <id> Wed 2026-12-02 16:54:35 EET Wed 2026-12-02 17:00:59 EET
+6.8.0-53-generic
+Reboot required: no
+WARNING: baseline not applied (server/harden-server.sh has not run)
+
+---- Memory (MB) ----
+               total        used        free      shared  buff/cache   available
+Mem:            1968         313        1514           0         286        1655
+Swap:              0           0           0
+MemTotal:        2015352 kB
+MemAvailable:    1694744 kB
+Cached:           257284 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Shmem:               968 kB
+Slab:              60392 kB
+SReclaimable:      17440 kB
+SUnreclaim:        42952 kB
+
+---- Top processes by memory (RSS in KB, elapsed seconds) ----
+    PID ELAPSED   RSS COMMAND
+    966     370 45640 fwupd
+    324     383 27264 multipathd
+    681     378 23168 unattended-upgr
+      1     388 13584 systemd
+    663     379 13440 udisksd
+    393     381 12928 systemd-resolve
+    736     378 12800 ModemManager
+    275     384 12636 systemd-journal
+   1270       0 11392 systemd
+    430     381  9472 systemd-network
+Kernel out-of-memory lines, current boot: 0
+
+---- Xray ----
+Xray service: not installed
+
+---- Storage ----
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        25G  2.6G   21G  11% /
+Filesystem      Inodes IUsed   IFree IUse% Mounted on
+/dev/sda2      1638400 97646 1540754    6% /
+13M	/var/log
+100M	/var/cache/apt
+162M	/var/lib/apt
+4.0K	/var/crash
+104K	/tmp
+36K	/root
+Archived and active journals take up 12.3M in the file system.
+WARNING: journald has no size cap (SystemMaxUse)
+Largest files in /var/log:
+     8.0 MB  /var/log/journal/<id>/system.journal
+     8.0 MB  /var/log/journal/<id>/system@<id>-0000000000000261-000661a7c875d4d4.journal
+     0.2 MB  /var/log/syslog
+     0.1 MB  /var/log/kern.log
+     0.0 MB  /var/log/dmesg
+
+---- Traffic since boot (interface counters; a reboot resets them) ----
+ens3       received        2.0 MB   sent        0.1 MB
+
+---- Traffic per day and month (vnstat) ----
+vnstat not installed: no per-day history (server/harden-server.sh installs it)
+
+---- Logins ----
+Interactive sessions (wtmp, newest first, max 30):
+reboot   system boot  0.0.0.0          Wed Dec  2 16:54:33 2026   still running
+reboot   system boot  0.0.0.0          Wed Dec  2 16:51:48 2026 - Wed Dec  2 16:54:11 2026  (00:02)
+
+wtmp begins Wed Dec  2 16:51:48 2026
+Accepted SSH logins per day:
+      2 2026-12-02
+Accepted SSH logins (time, method, user, source; last 20):
+2026-12-02T16:59 password root <ip>
+2026-12-02T17:00 publickey root <ip>
+Failed or invalid SSH attempts per day:
+Log history starts: 2026-12-02T16:51:50+02:00
+
+---- Security: SSH ----
+Effective: kbdinteractiveauthentication no maxauthtries 6 passwordauthentication yes permitrootlogin yes port 22 x11forwarding yes 
+WARNING: SSH password login is not off
+WARNING: SSH root password login allowed
+Root authorized keys: 1 (ssh-ed25519:vpn-servers )
+Accounts with UID 0: root 
+
+---- Security: firewall and open ports ----
+WARNING: ufw not installed
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                   
+udp   UNCONN 0      0         <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=393,fd=16))
+udp   UNCONN 0      0      <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=393,fd=14))
+tcp   LISTEN 0      4096      <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=393,fd=17))
+tcp   LISTEN 0      4096   <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=393,fd=15))
+tcp   LISTEN 0      4096               *:22              *:*    users:(("sshd",pid=1103,fd=3),("systemd",pid=1,fd=179))
+
+---- Security: fail2ban ----
+WARNING: fail2ban not installed
+
+---- Security: automatic updates ----
+Config: APT::Periodic::Unattended-Upgrade "1"; 
+apt timers: daily=active upgrade=active
+Last install run: 2026-12-02 16:54:04 No packages found that can be upgraded unattended and no pending auto-removals
+Next install run: Thu 2026-12-03 06:39:57 EET
+Pending: 0 upgrades, 0 from security
+
+---- Time ----
+NTP: yes, synchronised: yes
+
+---- Failed services ----
+==== END ====
+
+EVIDENCE FILE: /root/EVIDENCE-health-20261202-150059.txt
+==== END ====

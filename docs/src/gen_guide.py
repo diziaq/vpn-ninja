@@ -102,7 +102,7 @@ STEPS = [
               "health-check.sh v1.4 (health, logins, traffic, security, update runs, package-list age), journal-report.sh v1.2 (journal per day, source and message kind; sieved timeline), setup-server.sh v1.5 (port check, no hard-coded site, no printed links, no access log), xray-access-log-off.sh v1.0, rotate-keys.sh v1.1; mac/run-on-server.sh and mac/check-server.sh.",
               "Tested in a systemd Ubuntu 24.04 container and with stubs, then run on server A (1 Dec): 0 warnings, second run changed nothing.", "Journal report on A (2 Dec): 61 % firewall drop lines and an Xray access log with destinations; both switched off by the scripts."],
          evidence=["server/harden-server.sh", "server/health-check.sh", "tools/test/test-server-scripts.sh"],
-         lessons=["L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49"], better=["Write the health check before the first server, so a baseline exists from day one."]),
+         lessons=["L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49", "L50"], better=["Write the health check before the first server, so a baseline exists from day one."]),
     dict(id="serverB", n=13, title="Server B", date="next", status="next", stage="Second server",
          result="Second provider for failover; G2 completes when B passes 2b + monitor.",
          goal="A second server at a different provider, so one blocked address does not cut us off.",

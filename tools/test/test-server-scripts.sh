@@ -137,6 +137,38 @@ echo "rotate-keys.sh..."
 send rotate server/rotate-keys.sh
 [[ "$(cat "$tmp/rotate.rc")" -eq 0 ]] && ! has rotate 'vless://' && ok "rotation completes, prints no link" || { bad "rotate-keys"; tail -n 15 "$tmp/rotate.out"; }
 
+echo "mac/load-test.sh (router container with the kit's sing-box -> this Xray server -> Cloudflare)..."
+if ! ls "$root"/.private/downloads/router-kit/apk-*/sing-box-*.apk >/dev/null 2>&1; then
+  echo "     (skipped: no offline kit; run bash tools/fetch-router-kit.sh)"
+else
+  srv_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$cid")
+  mkdir -p "$tmp/sshstub"
+  # ssh stub: run the last argument (the remote command) inside the server container
+  printf '#!/bin/sh\nfor a; do last="$a"; done\nexec docker exec -i %s sh -c "$last"\n' "$cid" > "$tmp/sshstub/ssh"
+  chmod +x "$tmp/sshstub/ssh"
+  lrc=0
+  PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 3M --chunk 1M --streams 2 --direct \
+    > "$tmp/load.out" 2>&1 || lrc=$?
+  if [[ "$lrc" -eq 0 ]] && grep -q '^Status: PASS: 3M through the VPN' "$tmp/load.out" && grep -q 'received 3,000,000 bytes (asked 3,000,000)' "$tmp/load.out"; then
+    ok "load test (xray client): 3 MB through the server, all data arrived"
+  else bad "load test (exit $lrc)"; tail -n 20 "$tmp/load.out"; fi
+  grep -q 'without the VPN (comparison)' "$tmp/load.out" && ok "load test: comparison without the VPN ran" || bad "load test: no comparison"
+  ! grep -rq 'vless://' "$tmp/load.out" "$tmp/loadlogs" && ok "load test: no link in its output or log" || bad "load test leaked a link"
+  [[ -z "$(docker ps -aq --filter label=vpn-ninja-test=1 --filter ancestor=openwrt/rootfs:aarch64_generic-25.12.6)" ]] \
+    && ok "load test: router container removed" || bad "load test left its container"
+  # sing-box 1.13.21 (OpenWrt 25.12.6) cannot pass Reality on Xray 26.9.8+ (L50): expect the failure, so a fix shows up
+  lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 1M --chunk 1M --client sing-box > "$tmp/load-sb.out" 2>&1 || lrc=$?
+  [[ "$lrc" -eq 3 ]] && grep -q 'reality verification failed' "$tmp/load-sb.out" && ok "load test: kit sing-box 1.13.21 fails Reality as known (L50)" \
+    || { bad "load test: kit sing-box result changed (exit $lrc): re-check L50"; tail -n 5 "$tmp/load-sb.out"; }
+  sb14=$(ls "$root"/.private/downloads/sing-box-1.14.*/sing-box-*-linux-arm64-musl.tar.gz 2>/dev/null | tail -n 1 || true)
+  if [[ -n "$sb14" ]]; then
+    lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$sb14" > "$tmp/load-sb14.out" 2>&1 || lrc=$?
+    [[ "$lrc" -eq 0 ]] && ok "load test: upstream $(basename "$sb14" .tar.gz) passes" || { bad "load test: upstream sing-box (exit $lrc)"; tail -n 5 "$tmp/load-sb14.out"; }
+  fi
+  lrc=0; bash "$root/mac/load-test.sh" T "$srv_ip" --chunk 150M > "$tmp/load-bad.out" 2>&1 || lrc=$?
+  [[ "$lrc" -eq 2 ]] && ok "load test: a chunk over 99M is rejected" || bad "load test: bad chunk accepted (exit $lrc)"
+fi
+
 echo "health-check.sh..."
 # The updater's log as on server A: an install run, then a download-only run that ends at "Initial whitelist".
 inct 'mkdir -p /var/log/unattended-upgrades; printf "%s\n" \

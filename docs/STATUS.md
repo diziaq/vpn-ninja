@@ -19,6 +19,10 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 
 ## Server A (Time4VPS, <SERVER_A_IP>)
 
+**Not renewed (D-23, 2026-12-03):** period ends 2026-12-04; server C takes over. Load tests 2026-12-03: 2 GB at
+32.6 Mbit/s on one stream (74 % of direct), 55.2 Mbit/s on four, server stable.
+
+
 - Ubuntu 24.04.5 after `apt-get upgrade` + reboot on 2026-11-08; IPv6 also present (<SERVER_A_IPV6>).
 - SSH key-only login verified again 2026-11-08 (`sshd -T`: permitrootlogin without-password,
   passwordauthentication no, kbdinteractiveauthentication no). Root password set by the user for the

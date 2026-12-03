@@ -19,6 +19,12 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 - To decide and build: put 1.14.7 into the router kit and the setup guide (replace `/usr/bin/sing-box` after
   installing Podkop), or another approach; then test from a Russian connection (one report of 1.14.5 failing there).
 
+## 0c. Server C replaces A (D-23)
+
+- Clients (phone apps, later the router) switch to C's links from the password manager before about 2026-12-05.
+- Phase 2b for C from the Russian PC (tunnel test with C's links; package copied from `phase2b2c-EXECUTED`): C's
+  address is in another /24 than A's, so A's passes do not cover it. Until then C is unproven from Russia.
+
 ## 1. Server B (unblocked by D-17)
 
 - Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key
@@ -92,11 +98,10 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   **BUILD** `server/setup-selfsteal.sh` then (Caddy on a local port, Reality dest/serverNames -> own domain,
   same keys, validate, evidence) and re-run 2b.
 - Amnezia Premium: 7-14 days before departure.
-- Server A: paid monthly; the current period ends 2026-12-04 and the EUR 7.99 pro-forma must be paid **before
-  2026-12-05** (late payment: suspended +1 day, terminated +3, deleted +7). The user switched Service Auto Renewal off
-  (2026-12-01) and is removing the stored card, so payment is manual. Pay it in time; renew monthly, not yearly, until about a month of real
-  use from Russia shows the address holds (a block would leave a year prepaid on a dead address). Check that the
-  autopay card works from abroad.
+- Server A: **not renewed** (D-23, 2026-12-03); its period ends 2026-12-04; suspended about 12-06, terminated about
+  12-08, deleted about 12-12. Nothing on it needs saving (all evidence is in the repository; links die with it).
+- Server C: paid until **2027-01-02**; renew monthly before then (manual payment), not yearly, until about a month
+  of real use from Russia shows the address holds.
 - Server B (Webdock): buy **before departure**, from Georgian internet without VPN (D-14), not from Russia.
 
 ## 8. Before departure and Day 1

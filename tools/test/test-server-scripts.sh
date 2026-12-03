@@ -159,6 +159,11 @@ else
   # progress: one timestamped line per finished request, with the running total
   grep -qE '^   [0-9]{2}:[0-9]{2}:[0-9]{2}  request 3/3 .* total 3\.0 MB' "$tmp/load.out" && grep -qE 'request 1/3' "$llog" \
     && ok "load test: progress lines with time and running total" || { bad "load test: no progress lines"; grep -n 'request' "$tmp/load.out" | head -3; }
+  # server snapshot at start and end, and the difference (memory, Xray, disk)
+  grep -qE '^   server at start: memory [0-9]+ MB available of [0-9]+ MB, Xray [0-9]+ MB, restarts [0-9]+; disk [0-9]+ MB used, [0-9]+ MB free' "$llog" \
+    && grep -qE '^   server at end:   memory' "$llog" \
+    && grep -qE '^Change on the server: memory available [+-][0-9]+ MB, Xray [+-][0-9]+ MB, restarts [+-][0-9]+, disk used [+-][0-9]+ MB' "$llog" \
+    && ok "load test: server snapshots and their difference" || { bad "load test: server snapshots"; grep -n 'server at\|Change on' "$llog" | head -4; }
   grep -q 'without the VPN (comparison)' "$tmp/load.out" && ok "load test: comparison without the VPN ran" || bad "load test: no comparison"
   ! grep -rq 'vless://' "$tmp/load.out" "$tmp/loadlogs" && ok "load test: no link in its output or log" || bad "load test leaked a link"
   [[ -z "$(docker ps -aq --filter label=vpn-ninja-test=1 --filter ancestor=openwrt/rootfs:aarch64_generic-25.12.6)" ]] \

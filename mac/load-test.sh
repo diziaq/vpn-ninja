@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# load-test.sh v1.2 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
+# load-test.sh v1.3 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
 #
 # A container (OpenWrt 25.12.6, the router's system) runs the VPN client with the server's Vision link:
 #   --client xray      Xray (default; the client our Russian-PC tests used; works with Xray 26.9.8+ servers)
@@ -7,8 +7,8 @@
 #                      sing-box before 1.14.5 fails against Xray 26.9.8+ servers (LESSONS L50).
 # This Mac then downloads through it from one or more URLs, several at once if asked, until --bytes arrived.
 # The link is read from the server over SSH straight into the container: never shown, never stored on the Mac.
-# Records: bytes received, failed requests, overall and per-request speed, the exit address, Xray's memory and
-# restarts on the server before and after; optionally the same downloads without the VPN for comparison.
+# Records: bytes received, failed requests, overall and per-request speed, the exit address, and a server snapshot
+# at start and end with the difference (memory available, Xray's memory and restarts, disk used and free); optionally the same downloads without the VPN for comparison.
 # Writes one log: .private/evidence-raw/EVIDENCE-load-<name>-<time>.txt (no secrets).
 #
 # Usage (from the repository root):
@@ -29,12 +29,14 @@
 # v1.1: --url (several, any site), --client xray (default), --sing-box, --fingerprint.
 # v1.2: a timestamped progress line per finished request (its speed, running total and average); the result lines
 #       now reach the log too (v1.1 printed them on screen only); clear error under bash 3.2.
+# v1.3: server snapshot at start and end (memory available, Xray memory and restarts, disk used and free) and
+#       their difference.
 set -euo pipefail
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
   echo "error: needs bash 4 or newer (macOS /bin/bash is 3.2): brew install bash, then run it with 'bash' from Homebrew" >&2; exit 2
 fi
 
-SCRIPT_VERSION="1.2"
+SCRIPT_VERSION="1.3"
 # shellcheck source=mac/lib-ssh.sh
 . "$(dirname "$0")/lib-ssh.sh"
 usage="usage: bash mac/load-test.sh <name> <server-ip> [--bytes 1G] [--url URL ...] [--chunk 50M] [--streams 1] [--direct] [--client xray|sing-box]"
@@ -113,12 +115,25 @@ finish() {
 }
 trap finish EXIT
 
-server_xray() {   # memory (MB) and restart count of Xray on the server; read-only
+# Server snapshot (read-only): memory total/available, Xray's memory and restarts, disk used/free on /, all in MB.
+# Prints "key=value" pairs; POSIX sh on the server.
+snapshot() {   # $1 = name of the associative array to fill; returns 1 when the server cannot be read
+  local -n into="$1"
+  local out kv key val
   # shellcheck disable=SC2016  # expanded on the server
-  ssh "${VPN_SSH_OPTS[@]}" -o BatchMode=yes "root@$ip" \
-    'p=$(systemctl show -p MainPID --value xray); r=$(systemctl show -p NRestarts --value xray); echo "Xray on the server: $(( $(awk "/VmRSS/ {print \$2}" /proc/$p/status) / 1024 )) MB, restarts $r"' 2>/dev/null \
-    || echo "Xray on the server: not readable"
+  out=$(ssh "${VPN_SSH_OPTS[@]}" -o BatchMode=yes "root@$ip" \
+    'p=$(systemctl show -p MainPID --value xray); x=$(awk "/VmRSS/ {print int(\$2 / 1024)}" /proc/$p/status 2>/dev/null); echo "xray=${x:-0} restarts=$(systemctl show -p NRestarts --value xray) $(awk "/MemTotal/ {t=\$2} /MemAvailable/ {a=\$2} END {printf \"memtotal=%d memavail=%d\", t / 1024, a / 1024}" /proc/meminfo) $(df -Pm / | awk "NR == 2 {printf \"diskused=%d diskfree=%d\", \$3, \$4}")"' 2>/dev/null) || return 1
+  for kv in $out; do   # word splitting on purpose: "key=value key=value ..."
+    key=${kv%%=*}; val=${kv#*=}
+    if [[ "$key" =~ ^(xray|restarts|memtotal|memavail|diskused|diskfree)$ && "$val" =~ ^[0-9]+$ ]]; then into["$key"]="$val"; fi
+  done
+  [[ "${#into[@]}" -eq 6 ]]
 }
+snapshot_line() {   # $1 = label, $2 = array name
+  local -n s="$2"
+  echo "   server at $1 memory ${s[memavail]} MB available of ${s[memtotal]} MB, Xray ${s[xray]} MB, restarts ${s[restarts]}; disk ${s[diskused]} MB used, ${s[diskfree]} MB free"
+}
+declare -A snap0=() snap1=()
 
 say "1. Client container (OpenWrt $release, $client from $(basename "$bin"))"
 cid=$(docker run -d --label vpn-ninja-test=1 -p 127.0.0.1::1080 "$image" sleep 7200 2>/dev/null) || { status="FAILED: container"; exit 3; }
@@ -191,7 +206,7 @@ if [[ "$up" -ne 1 ]]; then
 fi
 exit_ip=$(curl -s --max-time 10 -x "socks5h://127.0.0.1:$port" https://api.ipify.org || true)
 say "   tunnel up; exit address seen by websites: ${exit_ip:-unknown}$([[ "$exit_ip" == "$ip" ]] && echo " (the server: OK)")"
-say "   before: $(server_xray)"
+if snapshot snap0; then say "$(snapshot_line "start:" snap0)"; else say "   server at start: not readable"; fi
 
 declare -A whole_size=()
 for u in "${urls[@]}"; do   # learn the size of whole-file URLs once (headers only, through the tunnel)
@@ -260,9 +275,13 @@ PY
 last_got=0; last_bad=0
 run_download "through the VPN" "-x socks5h://127.0.0.1:$port"
 got_vpn=$last_got; bad_vpn=$last_bad
-say "   after:  $(server_xray)"
+if snapshot snap1; then say "$(snapshot_line "end:  " snap1)"; else say "   server at end: not readable"; fi
 if [[ "$direct" -eq 1 ]]; then run_download "without the VPN (comparison)" ""; fi
 
+if [[ "${#snap0[@]}" -eq 6 && "${#snap1[@]}" -eq 6 ]]; then
+  say "$(printf 'Change on the server: memory available %+d MB, Xray %+d MB, restarts %+d, disk used %+d MB' \
+    $((snap1[memavail] - snap0[memavail])) $((snap1[xray] - snap0[xray])) $((snap1[restarts] - snap0[restarts])) $((snap1[diskused] - snap0[diskused])))"
+fi
 if [[ "$got_vpn" -ge "$total" && "$bad_vpn" -eq 0 ]]; then
   status="PASS: $bytes_arg through the VPN ($client), all requests succeeded"
 else

@@ -1,0 +1,17 @@
+==== EVIDENCE ====
+Script:     mac/load-test.sh v1.1
+Run ID:     20261203-094719
+Time:       2026-12-03T09:59:02Z UTC
+Status:     INCOMPLETE (interrupted)
+Parameters: name=A ip=<SERVER_A_IP> bytes=10G chunk=50M streams=1 direct=1 client=xray (Xray-linux-arm64-v8a.zip) fingerprint=from link
+URLs:       https://speed.cloudflare.com/__down?bytes={bytes}
+
+1. Client container (OpenWrt 25.12.6, xray from Xray-linux-arm64-v8a.zip)
+   Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/arm64)
+2. Link from the server into the container (not shown, not stored on the Mac)
+   tunnel up; exit address seen by websites: <SERVER_A_IP> (the server: OK)
+   before: Xray on the server: 34 MB, restarts 0
+3. Download 10G through the VPN (200 requests, 1 at a time)
+   after:  Xray on the server: 36 MB, restarts 0
+3. Download 10G without the VPN (comparison) (200 requests, 1 at a time)
+==== END ====

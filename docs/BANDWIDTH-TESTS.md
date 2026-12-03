@@ -75,7 +75,10 @@ passes in Docker tests.
 - `per request min / median / max`: a very low minimum while the median is fine points to stalls (worth repeating
   at another time of day).
 - `exit address`: must be the server's address, proving traffic left through it.
-- `Xray on the server ... before / after`: memory should stay about the same and restarts 0; growth after a large
-  test that does not come back later would be a leak.
+- `request k/n  OK ...` lines (one per finished request, with time): the speed of each request and the running
+  average while the test runs. Many `FAILED` lines in a row mean the download site stopped serving (try `--url`).
+- `server at start` / `server at end` and `Change on the server`: memory available, Xray's own memory and restarts,
+  disk used and free on the server. Memory and disk should stay about the same and restarts at 0; Xray memory that
+  grows after a large test and does not come back later would be a leak.
 - These tests run from where your Mac is. Whether Russian filtering slows the server is shown only by tests from a
   Russian connection (Russian PC, or the router there).

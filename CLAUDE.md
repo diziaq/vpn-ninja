@@ -9,7 +9,7 @@ redo finished work or rewrite tested scripts** without a reason, a version bump 
 
 1. This file.
 2. `docs/STATUS.md`: gates and server state. `docs/NEXT-STEPS.md`: the ordered queue (item 1 is next).
-3. `docs/DECISIONS.md` (D-01..D-19; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
+3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-19; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
    its fix, the rule it left; read before building anything), `docs/FACTS.md` (dated facts; re-check what matters).
 4. `git log --oneline`: one commit per finished phase, newest last.
 5. Optional for the human view: `docs/index.html`, the handbook: every HTML document as a tab (Plan, VPN explained,
@@ -84,8 +84,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    the step in the `STEPS` list of `docs/src/gen_guide.py`; hand-written pages are `docs/src/pages/*.html`; never edit
    `docs/index.html`). Each topic lives in one page: link to it (`router-setup.html#flash` becomes a tab link) instead
    of repeating it. Bump script versions with a reason.
-   In user-facing docs, link the **first mention** of each entity (a file, key, term) to its definition: a glossary at
-   the top of the doc (`docs/NEW-SERVER.md` has one) or the page that defines or creates it (user, 2026-12-03).
+   In user-facing docs, link the **first mention** of each entity (a file, key, term) to its entry in the shared glossary
+   `docs/GLOSSARY.md` (add the term there if missing), or to the page that defines or creates it (user, 2026-12-03).
 6. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
    change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step

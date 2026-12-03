@@ -1,5 +1,7 @@
 # Mac commands (run in Terminal; prompt looks like `~]`)
 
+Terms: [glossary](../docs/GLOSSARY.md).
+
 New server from order to working VPN: `docs/NEW-SERVER.md` (step by step). The SSH key is
 `.private/secrets/vpn_servers` (ed25519, with a passphrase; created once on 2026-11-05 as
 `ssh-keygen -t ed25519 -C vpn-servers -f .private/secrets/vpn_servers`, at first under `~/.ssh/`, since 2026-12-01 only in

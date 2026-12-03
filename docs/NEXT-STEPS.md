@@ -1,5 +1,7 @@
 # NEXT STEPS (ordered; respect the gates). As of 2026-11-09.
 
+Terms: [glossary](GLOSSARY.md).
+
 Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setup, 2b, 2c monitor
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).

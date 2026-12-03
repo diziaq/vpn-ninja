@@ -1,5 +1,7 @@
 # STATUS (as of 2026-11-24)
 
+Terms: [glossary](GLOSSARY.md).
+
 Real addresses, hostnames and the camouflage site are placeholders here; real values: `.private/servers.md`.
 
 ## Gates

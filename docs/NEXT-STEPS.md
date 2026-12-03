@@ -16,7 +16,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   `.private/secrets/vpn_servers.pub` (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
   recreate). Register from normal Georgian internet, no VPN, GlobalProtect disconnected (D-14).
 - On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
-- Order on B, each from the Mac with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
+- **Follow `docs/NEW-SERVER.md`** (steps 0-15; Phase 2a, step 10, is needed for B). Summary of the order, each from the Mac with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
   `harden-server.sh` (baseline; asks before upgrade, SSH, firewall, reboot), then Phase 2a, then
   `setup-server.sh` v1.5 (port check L27, access log off L43), then `bash mac/check-server.sh B <ip>`.
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from

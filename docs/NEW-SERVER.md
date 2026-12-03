@@ -178,9 +178,17 @@ bash mac/check-server.sh $N $IP
 
 - Success: `Status: OK: ports open 3/3, health snapshot taken, server warnings: 0`.
 
-## 14. Load test (being built)
+## 14. Load test (optional)
 
-Will push a chosen amount (e.g. 1 GB) through the server the way the router does (sing-box on Linux arm64 in Docker).
+```
+bash mac/load-test.sh $N $IP --bytes 1G --direct
+```
+
+Downloads 1 GB through the server from a container with the router's system, then the same without the VPN to
+compare. Needs Docker running. More options and examples: [BANDWIDTH-TESTS.md](BANDWIDTH-TESTS.md).
+
+- Success: `Status: PASS: 1G through the VPN (xray), all requests succeeded`, the exit address is the server's.
+- Failure: `no connection through the server`: send the log.
 
 ## 15. Next day
 

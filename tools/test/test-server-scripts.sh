@@ -177,7 +177,15 @@ else
     lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$sb14" > "$tmp/load-sb14.out" 2>&1 || lrc=$?
     [[ "$lrc" -eq 0 ]] && ok "load test: upstream $(basename "$sb14" .tar.gz) passes" || { bad "load test: upstream sing-box (exit $lrc)"; tail -n 5 "$tmp/load-sb14.out"; }
   fi
-  lrc=0; bash "$root/mac/load-test.sh" T "$srv_ip" --chunk 150M > "$tmp/load-bad.out" 2>&1 || lrc=$?
+  # a site that refuses (here: a Cloudflare size it does not serve) must stop the run early, not try every request
+  lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 20M --chunk 1M \
+    --url 'https://speed.cloudflare.com/__down?bytes=150000000&x={bytes}' --max-failures 2 > "$tmp/load-stop.out" 2>&1 || lrc=$?
+  if [[ "$lrc" -eq 1 ]] && grep -q 'stopped after 2 failed requests in a row' "$tmp/load-stop.out" && ! grep -q 'request 20/20' "$tmp/load-stop.out"; then
+    ok "load test: stops after repeated failures, with the reason"
+  else bad "load test: no early stop (exit $lrc)"; tail -n 6 "$tmp/load-stop.out"; fi
+  # default sources are whole files fetched in ranges: exactly --bytes arrives even when it is not a multiple of a file
+  grep -q 'HTTP 206\|request 3/3  OK' "$tmp/load.out" && ok "load test: default mirrors served (range requests)" || bad "load test: default mirrors"
+  lrc=0; bash "$root/mac/load-test.sh" T "$srv_ip" --url 'https://speed.cloudflare.com/__down?bytes={bytes}' --chunk 150M > "$tmp/load-bad.out" 2>&1 || lrc=$?
   [[ "$lrc" -eq 2 ]] && ok "load test: a chunk over 99M is rejected" || bad "load test: bad chunk accepted (exit $lrc)"
 fi
 

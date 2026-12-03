@@ -21,8 +21,9 @@ traffic: 1G through the VPN plus `--direct` is about 2 GB.
 | Option | Meaning | Default |
 |---|---|---|
 | `--bytes SIZE` | Total to download: `500M`, `1G`, `5G` (1000-based). | `200M` |
-| `--url URL` | What to download; repeat for several, used in turn. `{bytes}` in a URL is replaced by the request size; any other URL is downloaded whole each time. | Cloudflare's speed file `https://speed.cloudflare.com/__down?bytes={bytes}` |
-| `--chunk SIZE` | Size of one `{bytes}` request. Cloudflare serves at most `99M`. | `50M` |
+| `--url URL` | What to download; repeat for several, used in turn. `{bytes}` in a URL is replaced by the request size (Cloudflare: `https://speed.cloudflare.com/__down?bytes={bytes}`, at most `99M`); any other URL is a file of which each request takes `--chunk` bytes. | two test files in turn: `https://proof.ovh.net/files/1Gb.dat`, `https://mirror.nforce.com/pub/speedtests/1000mb.bin` |
+| `--chunk SIZE` | Bytes per request. | `50M` |
+| `--max-failures N` | Stop after N failed requests in a row, with the reason. | `5` |
 | `--streams N` | Downloads at the same time (1-16): 1 measures one connection; 3-4 is like a household. | `1` |
 | `--direct` | The same downloads again without the VPN, to compare. | off |
 | `--client` | `xray` (works with all our servers) or `sing-box` (the router's engine, see below). | `xray` |
@@ -43,12 +44,15 @@ bash mac/load-test.sh $N $IP --bytes 1G --direct
 bash mac/load-test.sh $N $IP --bytes 1G --streams 4
 ```
 
-**Large file from another site** (whole file each time), and several sites in turn:
+**Other sources** (a file is read in `--chunk` pieces; Cloudflare with `{bytes}`):
 
 ```
-bash mac/load-test.sh $N $IP --bytes 500M --url https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgrade.bin
-bash mac/load-test.sh $N $IP --bytes 300M --url 'https://speed.cloudflare.com/__down?bytes={bytes}' --url https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/main/install.sh
+bash mac/load-test.sh $N $IP --bytes 2G --url https://proof.ovh.net/files/10Gb.dat
+bash mac/load-test.sh $N $IP --bytes 300M --url 'https://speed.cloudflare.com/__down?bytes={bytes}'
 ```
+
+Cloudflare rate-limits an address after a few GB (`FAILED (HTTP 429)`); the test then stops by itself after
+`--max-failures` failures in a row and names the reason.
 
 **Many small requests** (web browsing, not capacity): small chunks, several streams:
 

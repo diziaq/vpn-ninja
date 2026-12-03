@@ -5,7 +5,8 @@
 8.8.8.8       # Google public DNS
 77.88.8.8     # Yandex public DNS
 192.168.8.1   # GL.iNet factory admin address
-10.77.0.1     # planned router LAN address
+10.77.0.1     # router LAN address (Router setup, own address range)
+10.77.0.0     # router LAN network (10.77.0.0/24)
 192.168.1.0   # OpenWrt default LAN network (192.168.1.0/24)
 192.168.1.1   # OpenWrt default LAN address and GL.iNet U-Boot recovery page
 192.168.1.2   # laptop static address for U-Boot recovery

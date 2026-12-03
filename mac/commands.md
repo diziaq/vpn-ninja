@@ -1,25 +1,21 @@
 # Mac commands (run in Terminal; prompt looks like `~]`)
 
-Server A: `<SERVER_A_IP>` (Time4VPS, Lithuania). SSH key: `~/.ssh/vpn_servers` (ed25519, has a passphrase).
-Tip: disconnect GlobalProtect before managing personal servers (otherwise the server sees the corporate IP <EMPLOYER_NET> and the employer sees the connection).
+New server from order to working VPN: `docs/NEW-SERVER.md` (step by step). The SSH key is
+`.private/secrets/vpn_servers` (ed25519, with a passphrase; created once on 2026-11-05 as
+`ssh-keygen -t ed25519 -C vpn-servers -f .private/secrets/vpn_servers`, at first under `~/.ssh/`, since 2026-12-01 only in
+`.private/secrets/`; never copied into HOME). Known hosts: `.private/known_hosts`.
+On the work Mac, disconnect GlobalProtect before managing personal servers (otherwise the server sees the corporate
+address <EMPLOYER_NET> and the employer sees the connection).
 
-## SSH key (already created on 2026-11-05)
-    ssh-keygen -t ed25519 -f ~/.ssh/vpn_servers -C vpn-servers
-    cat ~/.ssh/vpn_servers.pub
-
-## New server: put key, log in
-    ssh-copy-id -i ~/.ssh/vpn_servers.pub root@SERVER-IP
-    ssh -i ~/.ssh/vpn_servers root@SERVER-IP
+## Put the key on a new server, log in
+    ssh-copy-id -i .private/secrets/vpn_servers.pub -o UserKnownHostsFile=.private/known_hosts -o StrictHostKeyChecking=accept-new root@SERVER-IP
+    ssh -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts root@SERVER-IP
     # If "REMOTE HOST IDENTIFICATION HAS CHANGED" after a reinstall:
-    ssh-keygen -R SERVER-IP
+    ssh-keygen -R SERVER-IP -f .private/known_hosts
 
-## Copy a script to the server and run it
-    scp -i ~/.ssh/vpn_servers server/setup-server.sh root@SERVER-IP:/root/
-    ssh -i ~/.ssh/vpn_servers root@SERVER-IP 'bash /root/setup-server.sh'
-
-## Verify password login is really disabled (clean test, ignores local ssh config/agent)
-    ssh -F /dev/null -o IdentityAgent=none -o PubkeyAuthentication=no -o PreferredAuthentications=password root@SERVER-IP
-    # Expected: "Permission denied (publickey)."
+## Verify password login is really disabled
+    bash mac/login-test.sh <name> SERVER-IP --password off
+    # Expected: "PASS password login is off (server offers only: publickey)"
 
 ## Check public DNS of a host (bypasses the corporate VPN resolver)
     dig +short HOSTNAME @1.1.1.1

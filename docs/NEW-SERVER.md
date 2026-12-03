@@ -3,11 +3,29 @@
 For the user setting up a server alone. Each step: what to run, why, what success and failure look like.
 Built from the run on server C (2026-12-02/03); improved after every finding. Takes about 1 hour.
 
-**Where commands run:** Terminal on the Mac, in the repository folder. Every script writes a log to
-`.private/evidence-raw/` and prints its path: send that path to the agent after each step; it reads the log,
+**Where commands run:** Terminal on the Mac, in the [repository folder](#g-repo). Every script writes a log to
+[`.private/evidence-raw/`](#g-evidence) and prints its path: send that path to [the agent](#g-agent) after each step; it reads the log,
 records the result and commits.
 
-**Never** paste passwords or `vless://` links into a chat, a file or a command line.
+**Never** paste passwords or [`vless://` links](#g-links) into a chat, a file or a command line.
+
+## Glossary
+
+| Term | What it is | Where it comes from |
+|---|---|---|
+| <a id="g-repo"></a>repository folder | This project on the Mac; every command runs from it. | `git clone`; set-up notes: `tools/templates/README.md`. |
+| <a id="g-private"></a>`.private/` | Folder of real values, never in git (layout: [PRIVATE-FOLDER.md](PRIVATE-FOLDER.md)). | Restored from your backup, or built from `tools/templates/`. |
+| <a id="g-key"></a>`.private/secrets/vpn_servers` / `.pub` | The SSH key pair for all our servers: the private key (has a passphrase) stays on the Mac, the `.pub` half goes onto each server. | Created once, on 2026-11-05: `ssh-keygen -t ed25519 -C vpn-servers -f .private/secrets/vpn_servers`. Back up both files and the passphrase in the password manager. Do **not** create a new one per server. |
+| <a id="g-known"></a>`.private/known_hosts` | Fingerprints of our servers; a changed fingerprint makes SSH refuse (protects against an impostor). | Filled automatically at the first connection (step 3). |
+| <a id="g-evidence"></a>`.private/evidence-raw/` | One log per script run, with real addresses. | Written by the Mac scripts; the agent puts redacted copies into `evidence/`. |
+| <a id="g-pm"></a>password manager | Your own vault: root/console passwords, `vless://` links, the key passphrase, hoster logins. | Yours; the only place for secrets. |
+| <a id="g-agent"></a>the agent | Claude Code opened in the repository folder. | Reads logs, records results, commits, builds Russian-PC packages. |
+| <a id="g-panel"></a>hoster panel | The hoster's website (e.g. Time4VPS client area): OS install, root password, emergency console. | Your hoster account. |
+| <a id="g-console"></a>console password | The server's root password, used only in the panel's emergency console when SSH is broken. | Set in step 4. |
+| <a id="g-links"></a>`vless://` links, `/root/vpn-links.txt` | The two client links of a server (Vision on 443, XHTTP on 8443); whoever has them can use the VPN. | Written by `setup-server.sh` on the server (step 11); copied into the password manager (step 12). |
+| <a id="g-camo"></a>camouflage site | A real website next to our server whose identity the VPN borrows, so traffic looks like a visit to it. | Picked by `setup-server.sh` (step 11). |
+| <a id="g-rupc"></a>Russian PC | A computer in Russia reached over Remote Desktop, used to test from a Russian connection. | Packages for it: `windows/`. |
+| <a id="g-scripts"></a>`mac/*.sh`, `server/*.sh` | Our scripts: `mac/` ones run on the Mac; `server/` ones are uploaded and run by `mac/run-on-server.sh`. | This repository; tested in Docker (`tools/test/`). |
 
 ## 0. Once per Terminal window
 
@@ -18,12 +36,12 @@ ssh-add --apple-use-keychain .private/secrets/vpn_servers
 ```
 
 `N` is a short name for the server (A, B, C...), `IP` its IPv4 from the hoster panel; all later commands use them.
-The last line loads the SSH key once (asks for its passphrase only the first time; the Keychain keeps it).
+The last line loads the [SSH key](#g-key) once (asks for its passphrase only the first time; the Keychain keeps it).
 
 - Success: `Identity added: .private/secrets/vpn_servers`.
-- Failure: "Bad passphrase": take it from the password manager.
+- Failure: "Bad passphrase": take it from the [password manager](#g-pm).
 
-## 1. Install the OS (hoster panel)
+## 1. Install the OS ([hoster panel](#g-panel))
 
 Choose **Ubuntu 24.04 (64-bit)**, plain image: no web server, no control panel. Leave **"Run Init Script" unticked**.
 Copy the **root password** the panel shows into the password manager, and note the IPv4 and hostname.
@@ -34,7 +52,7 @@ The scripts are tested on plain Ubuntu 24.04; a panel or web server would take p
 
 ## 2. Register the server (agent)
 
-Tell the agent: "new server `<N>`, IP, hostname". It adds them to `.private/servers.md` and
+Tell the agent: "new server `<N>`, IP, hostname". It adds them to [`.private/`](#g-private)`servers.md` and
 `.private/redact-map.tsv`, so logs about the server never reach git with the real address.
 
 - Success: the agent confirms that a test line redacts to `<SERVER_<N>_IP>`.
@@ -46,7 +64,7 @@ ssh-copy-id -i .private/secrets/vpn_servers.pub -o UserKnownHostsFile=.private/k
 ```
 
 Asks for the **root password** once (from step 1) and copies only the public key to the server. It also records the
-server's fingerprint, so a later impostor would be refused.
+server's fingerprint in [`.private/known_hosts`](#g-known), so a later impostor would be refused.
 
 - Success: `Number of key(s) added: 1`.
 - Failure: `REMOTE HOST IDENTIFICATION HAS CHANGED` (the OS was reinstalled): run
@@ -59,7 +77,7 @@ ssh -t -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_host
 ```
 
 Type a new long random password from the password manager twice (nothing shows while typing); save it as this
-server's **console password**. The panel's password may sit in an email; the new one is only for the hoster's
+server's [**console password**](#g-console). The panel's password may sit in an email; the new one is only for the hoster's
 emergency console, because step 7 turns password login over SSH off.
 
 - Success: `passwd: password updated successfully`.
@@ -126,7 +144,7 @@ bash mac/check-server.sh $N $IP
 ## 10. Phase 2a (optional): is the address usable from Russia?
 
 Do it for a server at a **new hoster** (it found throttled addresses before); skip it for a second server at a
-hoster whose address already passed (C was skipped: A at the same hoster passed). It needs a Russian-PC session.
+hoster whose address already passed (C was skipped: A at the same hoster passed). It needs a [Russian-PC](#g-rupc) session.
 
 ```
 bash mac/run-on-server.sh $N $IP server/test-web-start.sh
@@ -150,7 +168,7 @@ bash mac/run-on-server.sh $N $IP server/test-web-stop.sh
 bash mac/run-on-server.sh $N $IP server/setup-server.sh
 ```
 
-Installs Xray with two entry points (Vision on 443, XHTTP on 8443), picks a camouflage site among the server's
+Installs Xray with two entry points (Vision on 443, XHTTP on 8443), picks a [camouflage site](#g-camo) among the server's
 neighbours (about 1 minute), opens both ports and checks that Xray itself serves them. The links are written to
 the server only, never printed.
 

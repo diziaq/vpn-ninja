@@ -84,6 +84,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    the step in the `STEPS` list of `docs/src/gen_guide.py`; hand-written pages are `docs/src/pages/*.html`; never edit
    `docs/index.html`). Each topic lives in one page: link to it (`router-setup.html#flash` becomes a tab link) instead
    of repeating it. Bump script versions with a reason.
+   In user-facing docs, link the **first mention** of each entity (a file, key, term) to its definition: a glossary at
+   the top of the doc (`docs/NEW-SERVER.md` has one) or the page that defines or creates it (user, 2026-12-03).
 6. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
    change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step

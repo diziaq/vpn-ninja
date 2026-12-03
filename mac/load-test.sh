@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# load-test.sh v1.1 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
+# load-test.sh v1.2 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
 #
 # A container (OpenWrt 25.12.6, the router's system) runs the VPN client with the server's Vision link:
 #   --client xray      Xray (default; the client our Russian-PC tests used; works with Xray 26.9.8+ servers)
@@ -27,9 +27,14 @@
 # the router kit (bash tools/fetch-router-kit.sh) for sing-box.
 # Exit: 0 all requests succeeded and --bytes arrived, 1 not, 2 wrong usage, 3 Docker/files/SSH/tunnel problem.
 # v1.1: --url (several, any site), --client xray (default), --sing-box, --fingerprint.
+# v1.2: a timestamped progress line per finished request (its speed, running total and average); the result lines
+#       now reach the log too (v1.1 printed them on screen only); clear error under bash 3.2.
 set -euo pipefail
+if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
+  echo "error: needs bash 4 or newer (macOS /bin/bash is 3.2): brew install bash, then run it with 'bash' from Homebrew" >&2; exit 2
+fi
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 # shellcheck source=mac/lib-ssh.sh
 . "$(dirname "$0")/lib-ssh.sh"
 usage="usage: bash mac/load-test.sh <name> <server-ip> [--bytes 1G] [--url URL ...] [--chunk 50M] [--streams 1] [--direct] [--client xray|sing-box]"
@@ -212,15 +217,29 @@ plan_requests() {
   done
 }
 
+progress() {   # one line per finished request: time, size and speed of the request, running total and average
+  local code size secs t0="$1" n="$2" k=0 sum=0 el
+  while read -r code size secs; do
+    k=$((k + 1)); size=${size%.*}; sum=$((sum + size))
+    echo "$code $size $secs" >> "$work/res"
+    el=$(python3 -c "import time; print(f'{time.time() - $t0:.1f}')")
+    say "$(printf '   %s  request %d/%d  %s  %.1f MB in %.1f s (%.1f Mbit/s)  total %.1f MB in %s s, average %.1f Mbit/s' \
+      "$(date +%H:%M:%S)" "$k" "$n" "$([[ "$code" == 200 ]] && echo OK || echo "FAILED (HTTP $code)")" \
+      "$(bc -l <<< "$size / 1000000")" "$secs" "$(bc -l <<< "if ($secs > 0) $size * 8 / $secs / 1000000 else 0")" \
+      "$(bc -l <<< "$sum / 1000000")" "$el" "$(bc -l <<< "if ($el > 0) $sum * 8 / $el / 1000000 else 0")")"
+  done
+}
+
 run_download() {   # $1 = label, $2 = proxy option or empty; sets last_got and last_bad
-  local n t0 t1
+  local n t0 t1 l
   plan_requests
   n=$(wc -l < "$work/plan" | tr -d ' ')
-  say "3. Download $bytes_arg $1 ($n requests, $streams at a time)"
+  say "3. Download $bytes_arg $1 ($n requests, $streams at a time); one line per finished request:"
+  : > "$work/res"
   t0=$(now)
+  # Process substitution, not a pipe: progress() runs in this shell, so its lines also reach the log (v1.1 lost them).
   # shellcheck disable=SC2016  # $1 belongs to the inner sh
-  xargs -P "$streams" -I{} sh -c 'curl -s $1 -L -o /dev/null --max-time 900 -w "%{http_code} %{size_download} %{time_total}\n" "{}" || echo "000 0 0"' _ "$2" \
-    < "$work/plan" > "$work/res" || true
+  progress "$t0" "$n" < <(xargs -P "$streams" -I{} sh -c 'curl -s $1 -L -o /dev/null --max-time 900 -w "%{http_code} %{size_download} %{time_total}\n" "{}" || echo "000 0 0"' _ "$2" < "$work/plan" || true)
   t1=$(now)
   python3 - "$work/res" "$total" "$t0" "$t1" > "$work/sum" <<'PY'
 import statistics, sys
@@ -234,7 +253,7 @@ print(f"   received {got:,} bytes (asked {want:,}) in {wall:.1f} s; failed reque
 print(f"   average {got * 8 / wall / 1e6:.1f} Mbit/s overall" + (f"; per request min {min(speeds):.1f} / median {statistics.median(speeds):.1f} / max {max(speeds):.1f} Mbit/s" if speeds else ""))
 print(f"RESULT {got} {bad}")
 PY
-  grep -v '^RESULT' "$work/sum" | while IFS= read -r l; do say "$l"; done
+  while IFS= read -r l; do say "$l"; done < <(grep -v '^RESULT' "$work/sum")
   read -r _ last_got last_bad < <(grep '^RESULT' "$work/sum")
 }
 

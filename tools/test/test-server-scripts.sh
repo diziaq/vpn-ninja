@@ -152,6 +152,13 @@ else
   if [[ "$lrc" -eq 0 ]] && grep -q '^Status: PASS: 3M through the VPN' "$tmp/load.out" && grep -q 'received 3,000,000 bytes (asked 3,000,000)' "$tmp/load.out"; then
     ok "load test (xray client): 3 MB through the server, all data arrived"
   else bad "load test (exit $lrc)"; tail -n 20 "$tmp/load.out"; fi
+  llog=$(find "$tmp/loadlogs" -name 'EVIDENCE-load-T-*.txt' | sort | tail -n 1)
+  # v1.1 printed the result lines on screen only: they must be in the log too
+  [[ -n "$llog" ]] && grep -q 'received 3,000,000 bytes' "$llog" && grep -q 'Mbit/s overall' "$llog" \
+    && ok "load test: speed results in the log" || bad "load test: speed results missing from the log"
+  # progress: one timestamped line per finished request, with the running total
+  grep -qE '^   [0-9]{2}:[0-9]{2}:[0-9]{2}  request 3/3 .* total 3\.0 MB' "$tmp/load.out" && grep -qE 'request 1/3' "$llog" \
+    && ok "load test: progress lines with time and running total" || { bad "load test: no progress lines"; grep -n 'request' "$tmp/load.out" | head -3; }
   grep -q 'without the VPN (comparison)' "$tmp/load.out" && ok "load test: comparison without the VPN ran" || bad "load test: no comparison"
   ! grep -rq 'vless://' "$tmp/load.out" "$tmp/loadlogs" && ok "load test: no link in its output or log" || bad "load test leaked a link"
   [[ -z "$(docker ps -aq --filter label=vpn-ninja-test=1 --filter ancestor=openwrt/rootfs:aarch64_generic-25.12.6)" ]] \

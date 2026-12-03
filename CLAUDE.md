@@ -114,7 +114,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   expected), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
-- `tools/`: `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
 - `.private/` (not in git): real values, original archive, raw evidence, and `downloads/` (verified Xray releases

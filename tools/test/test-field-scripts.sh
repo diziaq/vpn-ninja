@@ -30,7 +30,7 @@ stub dig 'a="$*"
 case "$a" in
   *o-o.myaddr*@8.8.8.8*) echo "\"${FAKE_RES8:-$FAKE_RES}\"" ;;
   *o-o.myaddr*|*whoami.akamai*) echo "\"${FAKE_RES}\"" | tr -d "\"" | sed "s/.*/\"&\"/" | { [ "${a#*akamai}" != "$a" ] && tr -d "\"" || cat; } ;;
-  *) echo 198.51.100.80 ;;
+  *) [ -n "${FAKE_DIGFAIL:-}" ] && exit 9; echo 198.51.100.80 ;;
 esac'
 stub networksetup 'case "$1" in
   -listallnetworkservices) printf "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n" ;;
@@ -51,7 +51,9 @@ stub netstat 'echo "Routing tables"; echo "Destination Gateway Flags Netif"; ech
 stub route 'case "$*" in *192.168.1.1*) printf "  interface: %s\n" "${FAKE_RES_IF:-en0}" ;; *) printf "   gateway: 192.168.1.1\n  interface: en0\n" ;; esac'
 stub lsof 'exit 1'
 stub ifconfig 'echo "en0: flags=8863"; [ -n "${FAKE_TUN:-}" ] && printf "%s: flags=8051\n\tinet 192.0.2.1 --> 192.0.2.1 netmask 0xffffff00\n" "$FAKE_TUN"; true'
-stub ping 'echo "3 packets transmitted, 3 packets received, 0.0% packet loss"'
+stub ping 'case "$*" in *1.1.1.1*) [ "${FAKE_PING:-ok}" = ok ] || { echo "3 packets transmitted, 0 packets received, 100.0% packet loss"; exit 2; } ;; esac
+echo "3 packets transmitted, 3 packets received, 0.0% packet loss"'
+stub nc '[ "${FAKE_TCP:-ok}" = ok ]'
 export PATH="$tmp/bin:$PATH"
 
 own=198.51.100.7; srv=203.0.113.10; locres=203.0.113.53; tunres=192.0.2.53
@@ -145,6 +147,7 @@ for f in "$tmp/b1" "$tmp/c1" "$tmp/w1"; do
 done
 [[ "$hf" -eq 0 ]] && ok "evidence header and Status line in baseline, client check and watch logs"
 
+# 13b. (below) new connections refused while ping answers, and the line down
 # 13. clean-state.sh: clean, leftovers (a root core, a tunnel, its routes), no direct internet
 rc=$(FAKE_CORES="" FAKE_TUN="" run "$tmp/s1" "$root/mac/clean-state.sh" --log-dir "$L")
 [[ "$rc" == 0 ]] && grep -q 'CLEAN: no VPN process' "$tmp/s1" && grep -q 'Status:     CLEAN' "$tmp/s1" && ok "clean-state: CLEAN" || { bad "clean-state clean (exit $rc)"; tail -n 8 "$tmp/s1"; }
@@ -155,6 +158,15 @@ rc=$(FAKE_CORES="$leftover" FAKE_TUN=utun4 run "$tmp/s2" "$root/mac/clean-state.
   && grep -q 'routes still send traffic into a tunnel: 0/1 128.0/1' "$tmp/s2" && grep -q 'Status:     LEFTOVERS' "$tmp/s2" \
   && ok "clean-state: LEFTOVERS name the process (with its stop command), tunnel and routes" || { bad "clean-state leftovers (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/s2"; }
 rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail run "$tmp/s3" "$root/mac/clean-state.sh" --log-dir "$L")
-[[ "$rc" == 1 ]] && grep -q 'Status:     NO DIRECT INTERNET' "$tmp/s3" && ok "clean-state: NO DIRECT INTERNET" || { bad "clean-state no direct (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/s3"; }
+[[ "$rc" == 1 ]] && grep -q 'Status:     NO DIRECT INTERNET' "$tmp/s3" && grep -q 'new TCP connections to 1.1.1.1:443: 3/3' "$tmp/s3" && ok "clean-state: NO DIRECT INTERNET, layers listed" || { bad "clean-state no direct (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/s3"; }
+
+rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail FAKE_TCP=fail run "$tmp/s4" "$root/mac/clean-state.sh" --log-dir "$L")
+grep -q 'new TCP connections are refused or dropped' "$tmp/s4" && ok "clean-state: ping answers, new TCP refused: named" || { bad "clean-state TCP refused"; sed -n '/Verdict/,$p' "$tmp/s4"; }
+rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail FAKE_TCP=fail FAKE_PING=fail FAKE_DIGFAIL=1 run "$tmp/s5" "$root/mac/clean-state.sh" --log-dir "$L")
+grep -q 'Beyond the router nothing answers' "$tmp/s5" && ok "clean-state: line down beyond the router: named" || { bad "clean-state line down"; sed -n '/direct path/,$p' "$tmp/s5"; }
+# 14. watch-vpn.sh shows the system proxy as apps see it
+rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_SYSPROXY=1 run "$tmp/w4" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
+grep -q '| proxy HTTPS ' "$tmp/w4" && ok "watch: system proxy column (set)" || { bad "watch proxy column"; grep -m1 'route' "$tmp/w4"; }
+grep -q '| proxy off' "$tmp/w1" && ok "watch: system proxy column (off)" || bad "watch proxy off"
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

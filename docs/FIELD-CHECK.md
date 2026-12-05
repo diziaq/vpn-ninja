@@ -182,6 +182,7 @@ its maximum time. Ctrl+C is safe at any point: the log keeps everything found so
 | 3 server checks | 20 s / 1 min | 3 minutes | Ctrl+C; if SSH itself does not connect: the server or port 22 is unreachable from here (step 2 shows TCP). |
 | 4, 5, 6 client check | 15 s / 1 min | 2 minutes | Ctrl+C; quit v2rayN (Cmd+Q), Wi-Fi off and on, start again from 4a. |
 | switching clients | the new one works | everything times out after another client ran | Quit all clients, `bash mac/clean-state.sh`: it names leftovers and their fix. |
+| the network itself | sites open without VPN | clean-state says NO DIRECT INTERNET with no VPN running | Its lines show the layer: nothing beyond the router (line down) or ping answers but new TCP connections fail (router or provider refuses new connections). Run `watch-vpn.sh` with every VPN quit to time the drops; restart the router. |
 | v2rayN itself | connects in seconds | a selected server shows no traffic | Quit v2rayN, wait 10 s, start it again; still nothing: step 3 for that server. |
 | Terminal sing-box | prints INFO lines | `context deadline exceeded` on every line | The server does not complete handshakes: step 3 (`reality-check.sh`) for that server. |
 

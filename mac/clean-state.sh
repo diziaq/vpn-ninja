@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2001  # parameters are set by p_def/p_complete (lib/params.sh); sed indents multi-line lists
-# clean-state.sh v1.0 - after quitting every VPN client: did anything stay behind, and does the Wi-Fi reach the internet
+# clean-state.sh v1.1 - after quitting every VPN client: did anything stay behind, and does the Wi-Fi reach the internet
 # directly? Read-only.
 #
 # Run it with every VPN client quit (v2rayN: menu bar icon -> Quit; Terminal sing-box: Ctrl+C), 10 seconds later.
@@ -11,6 +11,8 @@
 #   CLEAN             nothing left; the direct path works: the next client starts from a clean state;
 #   LEFTOVERS         a process, tunnel or route stayed: the fix is printed (or restart the Mac);
 #   NO DIRECT INTERNET  nothing left, but the Wi-Fi does not reach the internet: the network itself, not a VPN.
+# v1.1: the direct path layer by layer (ping beyond the router, DNS through the router, new TCP connections, HTTPS):
+#       on 2026-12-05 the router answered while HTTPS failed with no VPN running.
 # Writes <log-dir>/EVIDENCE-clean-state-<time>.txt.
 #
 # Usage:  bash mac/clean-state.sh [--log-dir DIR]   (VPN_LOG_DIR supplies --log-dir)
@@ -28,7 +30,7 @@ p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
 log="$out_dir/EVIDENCE-clean-state-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin clean-state.sh 1.0 "$log"
+f_begin clean-state.sh 1.1 "$log"
 echo "Expected time: about 20 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 left=""
@@ -77,6 +79,14 @@ if [ -n "$gw" ]; then
   pg=$(ping -c 3 -t 6 "$gw" 2>&1 | grep -E 'packets transmitted' || true)   # 100% loss exits non-zero
   echo "  router $gw: ${pg:-no answer}"
 fi
+# layer by layer, so "the internet is down" and "new connections are refused" can be told apart
+pi=$(ping -c 3 -t 6 1.1.1.1 2>&1 | grep -E 'packets transmitted' || true)
+echo "  ping 1.1.1.1 (ICMP): ${pi:-no answer}"
+dn=$(dig +short +time=4 +tries=1 A example.com ${gw:+"@$gw"} 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1)
+echo "  DNS lookup through the router (UDP): ${dn:-no answer}"
+tcp=0
+for i in 1 2 3; do nc -z -G 5 1.1.1.1 443 2>/dev/null && tcp=$((tcp + 1)); done
+echo "  new TCP connections to 1.1.1.1:443: $tcp/3"
 direct=0
 for i in 1 2 3; do
   out=$(curl -s -o /dev/null --interface "$ifc" --max-time 8 -w '%{http_code} %{time_total}' https://1.1.1.1/ 2>/dev/null) && direct=$((direct + 1))
@@ -88,8 +98,18 @@ if [ -n "$left" ]; then
   echo "  LEFTOVERS:$left"
   verdict="LEFTOVERS"
 elif [ "$direct" -eq 0 ]; then
-  echo "  NO DIRECT INTERNET: nothing from a VPN is left, but the Wi-Fi does not reach the internet (router: ${pg:-not tested})."
-  echo "  The network itself: Wi-Fi off and on, another network, or the router."
+  echo "  NO DIRECT INTERNET: nothing from a VPN is left, but HTTPS over the Wi-Fi does not get through."
+  case "$pi" in *" 0 packets received"*|"") icmp=0 ;; *) icmp=1 ;; esac
+  if [ "$icmp" -eq 1 ] && [ "$tcp" -eq 0 ]; then
+    echo "  The internet answers ping${dn:+ and DNS}, but new TCP connections are refused or dropped: the router or provider"
+    echo "  stops new connections (a full connection table, or a limit). Restart the router to confirm; fewer parallel"
+    echo "  connections (XHTTP rather than Vision, no load tests) make it rarer."
+  elif [ "$icmp" -eq 0 ] && [ -z "$dn" ]; then
+    echo "  Beyond the router nothing answers (no ping, no DNS): the provider's line or the router's uplink is down."
+  else
+    echo "  Mixed: ping ${pi:+answers}${pi:-does not answer}, DNS ${dn:+answers}${dn:-does not answer}, TCP $tcp/3; see the lines above."
+  fi
+  echo "  Wi-Fi off and on, another network, or restart the router."
   verdict="NO DIRECT INTERNET"
 else
   echo "  CLEAN: no VPN process, tunnel or route left; the direct path works ($direct/3)."

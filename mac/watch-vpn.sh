@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# watch-vpn.sh v1.1 - watch a running VPN client over time and log every sample, to catch failures that come and go.
+# watch-vpn.sh v1.2 - watch a running VPN client over time and log every sample, to catch failures that come and go.
 #
 # Every --interval seconds, one line: UTC time; what websites see through the default route (exit address or FAIL,
 # with the time taken); through the client's local SOCKS port; for each --relay server, whether it passes a plain TLS
@@ -9,6 +9,7 @@
 # "<-- CHANGE" when any part differs from the previous sample, so a failure's start and end stand out.
 # Read-only. Writes <log-dir>/EVIDENCE-watch-<label>-<time>.txt line by line (Ctrl+C keeps it); ends after --duration.
 #
+# v1.2: a system-proxy column (v2rayN's Set/Clear system proxy seemed delayed or ignored, 2026-12-05).
 # v1.1: a direct column (outside the tunnel, no DNS) tells a blocked way around the tunnel from a server fault;
 #       the evidence header and Status line of the other scripts (shared f_begin/f_end in lib-field.sh).
 # Usage:  bash mac/watch-vpn.sh --label v2rayN-C-443 [--interval 10] [--duration 30m]
@@ -42,11 +43,13 @@ ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
 case "$ifc" in utun*|"") ifc=en0 ;; esac   # the physical interface, for the relay tests outside the tunnel
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-watch-$label-$stamp.txt"
-f_begin watch-vpn.sh 1.1 "$log" "watching: $label"
+f_begin watch-vpn.sh 1.2 "$log" "watching: $label"
 echo "Runs for $duration (until $(date -u -v+"${secs}"S +%H:%M:%S 2>/dev/null || echo '?') UTC), a sample every ${interval}s; Ctrl+C stops it, the log stays."
 echo "Columns: time UTC | default route: exit or FAIL (seconds) | SOCKS $port | direct via $ifc (HTTPS to 1.1.1.1 by address,"
 echo "         outside the tunnel) | relays (outside the tunnel) | cores (pid). A relay FAIL counts as the server's only when"
 echo "         direct is ok: with direct FAIL the Mac or its network blocks the way around the tunnel (e.g. a Tun's strict route)."
+echo "         Last column: the system proxy as apps see it (off, or which kinds are set), to time v2rayN's Set/Clear."
+echo "         With no VPN running the watcher still works: route and direct then show the bare network."
 
 timed() {   # curl options... -> "ADDRESS (N.Ns)" or "FAIL (N.Ns)"
   local out rc=0
@@ -71,7 +74,8 @@ while [ "$(date +%s)" -lt "$end" ]; do
   r=""
   while IFS= read -r x; do [ -n "$x" ] && r="$r$(relay "$x"); "; done <<< "$relays"
   c=$(ps -axo pid=,comm= | awk '{ c = $0; sub(/^ *[0-9]+ +/, "", c) } c ~ /(^|\/)(xray|sing-box|mihomo)$/ { n = c; sub(/.*\//, "", n); printf "%s:%s ", n, $1 }')
-  body="route $d | socks $s | direct $dr | ${r:-no relay tested} | ${c:-no core}"
+  px=$(scutil --proxy 2>/dev/null | awk '/(HTTP|HTTPS|SOCKS)Enable : 1/ {sub(/Enable/, "", $1); printf "%s ", $1}')
+  body="route $d | socks $s | direct $dr | ${r:-no relay tested} | ${c:-no core} | proxy ${px:-off}"
   n=$((n + 1))
   case "$body" in *FAIL*) fails=$((fails + 1)) ;; esac
   # the comparison ignores the timings, so only a change of state is marked

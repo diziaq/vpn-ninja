@@ -27,9 +27,33 @@ f_end() {   # STATUS EXITCODE|interrupt - the closing lines, then exit (Ctrl+C e
 FIELD_SITES_DEFAULT="www.instagram.com"   # one site is enough to show the path works (user, 2026-12-05)
 FIELD_PROBE_DEFAULT="https://proof.ovh.net/files/1Gb.dat"
 
-f_public_ip() {   # [curl options...] -> the public address websites see, or "no answer"
-  local a; a=$(curl -s --max-time 8 "$@" https://api.ipify.org 2>/dev/null) || a=""
-  [[ "$a" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] && echo "$a" || echo "no answer"
+# Address services on different networks: some networks block Cloudflare at times (2026-12-05: ipify and 1.1.1.1
+# failed for minutes while other sites worked), so one Cloudflare-hosted service is no yardstick for "the internet".
+FIELD_IP_SERVICES="https://api.ipify.org https://checkip.amazonaws.com"   # Cloudflare, then Amazon
+FIELD_DIRECT_TARGETS="1.1.1.1=Cloudflare 8.8.8.8=Google"                  # HTTPS by address: no DNS involved
+f_public_ip_timed() {   # [curl options...] -> "ADDRESS (N.Ns ipify|amazonaws)" or "FAIL (reason)", first service that answers
+  local u out rc=0 last=0
+  for u in $FIELD_IP_SERVICES; do
+    rc=0; out=$(curl -s --max-time 6 -w ' %{time_total}' "$@" "$u" 2>/dev/null) || rc=$?
+    local ip="${out%% *}" t="${out##* }"
+    ip=$(printf '%s' "$ip" | tr -d '[:space:]')
+    if [ "$rc" -eq 0 ] && [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+      u="${u#https://}"; u="${u#api.}"; u="${u#checkip.}"; printf '%s (%.1fs %s)' "$ip" "$t" "${u%%.*}"; return 0
+    fi
+    last=$rc
+  done
+  printf 'FAIL (%s)' "$(f_curl_reason "$last")"; return 1
+}
+f_public_ip() {   # [curl options...] -> the public address websites see (first service that answers), or "no answer"
+  local r; r=$(f_public_ip_timed "$@") && echo "${r%% *}" || echo "no answer"
+}
+f_direct() {   # INTERFACE -> "Cloudflare ok 0.2s, Google FAIL": HTTPS by address over the physical interface
+  local x out sep=""
+  for x in $FIELD_DIRECT_TARGETS; do
+    if out=$(curl -s -o /dev/null --interface "$1" --max-time 6 -w '%{time_total}' "https://${x%%=*}/" 2>/dev/null); then printf '%s%s ok %.1fs' "$sep" "${x#*=}" "$out"
+    else printf '%s%s FAIL' "$sep" "${x#*=}"; fi
+    sep=", "
+  done
 }
 f_resolver_seen() {   # [@server] -> the address of the resolver that asked Google on our behalf, or "no answer"
   local a; a=$(dig +short +time=4 +tries=1 TXT o-o.myaddr.l.google.com ${1:+"$1"} 2>/dev/null | tr -d '"' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | head -n 1)

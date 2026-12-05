@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# watch-vpn.sh v1.2 - watch a running VPN client over time and log every sample, to catch failures that come and go.
+# watch-vpn.sh v1.3 - watch a running VPN client over time and log every sample, to catch failures that come and go.
 #
 # Every --interval seconds, one line: UTC time; what websites see through the default route (exit address or FAIL,
 # with the time taken); through the client's local SOCKS port; for each --relay server, whether it passes a plain TLS
@@ -9,6 +9,8 @@
 # "<-- CHANGE" when any part differs from the previous sample, so a failure's start and end stand out.
 # Read-only. Writes <log-dir>/EVIDENCE-watch-<label>-<time>.txt line by line (Ctrl+C keeps it); ends after --duration.
 #
+# v1.3: the exit address from a second service (Amazon) when Cloudflare's fails, and direct to Cloudflare and Google:
+#       on 2026-12-05 this network blocked Cloudflare for minutes at a time while other sites worked.
 # v1.2: a system-proxy column (v2rayN's Set/Clear system proxy seemed delayed or ignored, 2026-12-05).
 # v1.1: a direct column (outside the tunnel, no DNS) tells a blocked way around the tunnel from a server fault;
 #       the evidence header and Status line of the other scripts (shared f_begin/f_end in lib-field.sh).
@@ -43,21 +45,15 @@ ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
 case "$ifc" in utun*|"") ifc=en0 ;; esac   # the physical interface, for the relay tests outside the tunnel
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-watch-$label-$stamp.txt"
-f_begin watch-vpn.sh 1.2 "$log" "watching: $label"
+f_begin watch-vpn.sh 1.3 "$log" "watching: $label"
 echo "Runs for $duration (until $(date -u -v+"${secs}"S +%H:%M:%S 2>/dev/null || echo '?') UTC), a sample every ${interval}s; Ctrl+C stops it, the log stays."
-echo "Columns: time UTC | default route: exit or FAIL (seconds) | SOCKS $port | direct via $ifc (HTTPS to 1.1.1.1 by address,"
-echo "         outside the tunnel) | relays (outside the tunnel) | cores (pid). A relay FAIL counts as the server's only when"
+echo "Columns: time UTC | default route: exit (seconds, which address service answered) or FAIL | SOCKS $port | direct via $ifc"
+echo "         (HTTPS by address to Cloudflare 1.1.1.1 and Google 8.8.8.8, outside the tunnel) | relays (outside the tunnel) | cores (pid). A relay FAIL counts as the server's only when"
 echo "         direct is ok: with direct FAIL the Mac or its network blocks the way around the tunnel (e.g. a Tun's strict route)."
 echo "         Last column: the system proxy as apps see it (off, or which kinds are set), to time v2rayN's Set/Clear."
 echo "         With no VPN running the watcher still works: route and direct then show the bare network."
 
-timed() {   # curl options... -> "ADDRESS (N.Ns)" or "FAIL (N.Ns)"
-  local out rc=0
-  out=$(curl -s --max-time 8 -w ' %{time_total}' "$@" https://api.ipify.org 2>/dev/null) || rc=$?
-  # shellcheck disable=SC2086  # split curl's two fields on purpose
-  set -- $out
-  if [ "$rc" -eq 0 ] && [[ "${1:-}" =~ ^[0-9.]+$ ]] && [ $# -ge 2 ]; then printf '%s (%.1fs)' "$1" "$2"; elif [ "$rc" -eq 0 ]; then printf 'FAIL (unexpected answer)'; else printf 'FAIL (%s)' "$(f_curl_reason "$rc")"; fi
-}
+timed() { f_public_ip_timed "$@"; }   # curl options... -> "ADDRESS (N.Ns service)" or "FAIL (reason)"
 relay() {   # NAME=ADDR:PORT:SNI -> "NAME ok 0.15s" or "NAME FAIL reason"
   local name="${1%%=*}" rest="${1#*=}" addr port sni out rc=0
   addr="${rest%%:*}"; rest="${rest#*:}"; port="${rest%%:*}"; sni="${rest#*:}"
@@ -70,7 +66,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   t0=$(date +%s)
   d=$(timed)
   s=$(timed -x "socks5h://127.0.0.1:$port")
-  dr=$(curl -s -o /dev/null --interface "$ifc" --max-time 6 -w '%{time_total}' https://1.1.1.1/ 2>/dev/null) && dr=$(printf 'ok %.1fs' "$dr") || dr="FAIL"
+  dr=$(f_direct "$ifc")
   r=""
   while IFS= read -r x; do [ -n "$x" ] && r="$r$(relay "$x"); "; done <<< "$relays"
   c=$(ps -axo pid=,comm= | awk '{ c = $0; sub(/^ *[0-9]+ +/, "", c) } c ~ /(^|\/)(xray|sing-box|mihomo)$/ { n = c; sub(/.*\//, "", n); printf "%s:%s ", n, $1 }')
@@ -79,7 +75,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   n=$((n + 1))
   case "$body" in *FAIL*) fails=$((fails + 1)) ;; esac
   # the comparison ignores the timings, so only a change of state is marked
-  key=$(sed -E 's/\([0-9.]+s\)//g; s/ ok [0-9.]+s/ ok/g' <<< "$body")
+  key=$(sed -E 's/\([0-9.]+s [a-z]+\)//g; s/ ok [0-9.]+s/ ok/g' <<< "$body")
   mark=""; [ -n "$prev" ] && [ "$key" != "$prev" ] && mark="  <-- CHANGE"
   echo "$(date -u +%H:%M:%S) $body$mark"
   prev="$key"

@@ -18,9 +18,11 @@ mkdir -p "$tmp/bin"
 stub() { printf '#!/bin/bash\n%s\n' "$2" > "$tmp/bin/$1"; chmod +x "$tmp/bin/$1"; }
 stub curl 'a="$*"
 case "$a" in
-  *api.ipify.org*) case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
+  *api.ipify.org*|*checkip.amazonaws.com*) case "$a" in *api.ipify.org*) [ "${FAKE_CF:-ok}" = ok ] || exit 28 ;; esac
+                   case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
                    [ "$v" = none ] && exit 28; printf %s "$v"; case "$a" in *time_total*) printf " 0.3" ;; esac ;;
-  *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
+  *--interface*https://8.8.8.8/*) [ "${FAKE_DIRECT:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "302 0.2" ;; *) printf 0.2 ;; esac ;;
+  *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] && [ "${FAKE_CF:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*) [ "${FAKE_RELAY:-ok}" = ok ] || exit 28; printf 0.15 ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
   *-r\ 0-*) printf "206 10000000 2.0" ;;
@@ -131,10 +133,10 @@ rc=$(run "$tmp/c8" "$root/mac/field-client-check.sh" --log-dir "$L")
 
 # 11. watch-vpn.sh: samples with exit, SOCKS, relay and cores; a failing relay is counted
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_RELAY=ok run "$tmp/w1" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
-[[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s\) \| socks $srv \([0-9.]+s\) \| direct ok [0-9.]+s \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -qE 'Status: +FINISHED: 2 samples, 0 with a failure' "$tmp/w1" \
+[[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s ipify\) \| socks $srv \([0-9.]+s ipify\) \| direct Cloudflare ok [0-9.]+s, Google ok [0-9.]+s \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -qE 'Status: +FINISHED: 2 samples, 0 with a failure' "$tmp/w1" \
   && ok "watch: sample line with exit, SOCKS, relay and cores" || { bad "watch (exit $rc)"; tail -n 5 "$tmp/w1"; }
 rc=$(FAKE_EXIT=none FAKE_VIA=none FAKE_CORES="$core1" FAKE_RELAY=fail run "$tmp/w2" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
-grep -qE 'route FAIL \(timeout\) \| socks FAIL \(timeout\) \| direct ok [0-9.]+s \| C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
+grep -qE 'route FAIL \(timeout\) \| socks FAIL \(timeout\) \| direct Cloudflare ok [0-9.]+s, Google ok [0-9.]+s \| C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
   && ok "watch: failures shown and counted" || { bad "watch failures"; tail -n 5 "$tmp/w2"; }
 rc=$(run "$tmp/w3" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --relay 'C=bad')
 [[ "$rc" == 2 ]] && grep -q "is not like" "$tmp/w3" && ok "watch: a malformed --relay is refused" || bad "watch bad relay (exit $rc)"
@@ -164,6 +166,13 @@ rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail FAKE_TCP=fail run "$tmp/s4" "$ro
 grep -q 'new TCP connections are refused or dropped' "$tmp/s4" && ok "clean-state: ping answers, new TCP refused: named" || { bad "clean-state TCP refused"; sed -n '/Verdict/,$p' "$tmp/s4"; }
 rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail FAKE_TCP=fail FAKE_PING=fail FAKE_DIGFAIL=1 run "$tmp/s5" "$root/mac/clean-state.sh" --log-dir "$L")
 grep -q 'Beyond the router nothing answers' "$tmp/s5" && ok "clean-state: line down beyond the router: named" || { bad "clean-state line down"; sed -n '/direct path/,$p' "$tmp/s5"; }
+# 13c. Cloudflare blocked, the rest works: CLEAN with a note; the exit address comes from the second service
+rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_CF=fail FAKE_OWN_BOUND=$own run "$tmp/s6" "$root/mac/clean-state.sh" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'Cloudflare (1.1.1.1) answered 0/3 while Google answered' "$tmp/s6" && grep -q "the address websites see: $own ([0-9.]*s amazonaws)" "$tmp/s6" \
+  && ok "clean-state: Cloudflare blocked is named, not taken for no internet; address from Amazon" || { bad "clean-state Cloudflare (exit $rc)"; sed -n '/direct path/,$p' "$tmp/s6"; }
+rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_CF=fail run "$tmp/w5" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
+grep -qE "route $srv \([0-9.]+s amazonaws\)" "$tmp/w5" && grep -q 'direct Cloudflare FAIL, Google ok' "$tmp/w5" \
+  && ok "watch: Cloudflare blocked: exit from Amazon, direct column per network" || { bad "watch Cloudflare"; grep -m1 route "$tmp/w5"; }
 # 14. watch-vpn.sh shows the system proxy as apps see it
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_SYSPROXY=1 run "$tmp/w4" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
 grep -q '| proxy HTTPS ' "$tmp/w4" && ok "watch: system proxy column (set)" || { bad "watch proxy column"; grep -m1 'route' "$tmp/w4"; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2001  # parameters are set by p_def/p_complete (lib/params.sh); sed indents multi-line lists
-# clean-state.sh v1.1 - after quitting every VPN client: did anything stay behind, and does the Wi-Fi reach the internet
+# clean-state.sh v1.2 - after quitting every VPN client: did anything stay behind, and does the Wi-Fi reach the internet
 # directly? Read-only.
 #
 # Run it with every VPN client quit (v2rayN: menu bar icon -> Quit; Terminal sing-box: Ctrl+C), 10 seconds later.
@@ -11,6 +11,7 @@
 #   CLEAN             nothing left; the direct path works: the next client starts from a clean state;
 #   LEFTOVERS         a process, tunnel or route stayed: the fix is printed (or restart the Mac);
 #   NO DIRECT INTERNET  nothing left, but the Wi-Fi does not reach the internet: the network itself, not a VPN.
+# v1.2: direct to Cloudflare and Google (this network blocks Cloudflare at times), the address websites see.
 # v1.1: the direct path layer by layer (ping beyond the router, DNS through the router, new TCP connections, HTTPS):
 #       on 2026-12-05 the router answered while HTTPS failed with no VPN running.
 # Writes <log-dir>/EVIDENCE-clean-state-<time>.txt.
@@ -30,7 +31,7 @@ p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
 log="$out_dir/EVIDENCE-clean-state-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin clean-state.sh 1.1 "$log"
+f_begin clean-state.sh 1.2 "$log"
 echo "Expected time: about 20 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 left=""
@@ -87,11 +88,14 @@ echo "  DNS lookup through the router (UDP): ${dn:-no answer}"
 tcp=0
 for i in 1 2 3; do nc -z -G 5 1.1.1.1 443 2>/dev/null && tcp=$((tcp + 1)); done
 echo "  new TCP connections to 1.1.1.1:443: $tcp/3"
-direct=0
+direct=0; cfok=0
 for i in 1 2 3; do
-  out=$(curl -s -o /dev/null --interface "$ifc" --max-time 8 -w '%{http_code} %{time_total}' https://1.1.1.1/ 2>/dev/null) && direct=$((direct + 1))
-  echo "  HTTPS to 1.1.1.1 by address via $ifc, try $i: ${out:-no answer}"
+  out=$(f_direct "$ifc")
+  echo "  HTTPS by address via $ifc, try $i: $out"
+  case "$out" in *" ok "*) direct=$((direct + 1)) ;; esac
+  case "$out" in *"Cloudflare ok"*) cfok=$((cfok + 1)) ;; esac
 done
+echo "  the address websites see: $(f_public_ip_timed --interface "$ifc")"
 
 sec "Verdict"
 if [ -n "$left" ]; then
@@ -113,6 +117,7 @@ elif [ "$direct" -eq 0 ]; then
   verdict="NO DIRECT INTERNET"
 else
   echo "  CLEAN: no VPN process, tunnel or route left; the direct path works ($direct/3)."
+  [ "$cfok" -lt 3 ] && echo "  Note: Cloudflare (1.1.1.1) answered $cfok/3 while Google answered: this network blocks Cloudflare at times."
   verdict="CLEAN"
 fi
 echo

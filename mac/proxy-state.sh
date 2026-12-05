@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# proxy-state.sh v1.5 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# proxy-state.sh v1.6 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
 # Prints to the screen and to one log without secrets in --log-dir.
@@ -9,6 +9,7 @@
 # v1.2: parameters via lib/params.sh; --log-dir required (no default into .private/).
 # v1.3: one client's core pair (v2rayN: Xray + TUN helper) is normal; warns about cores of different programs,
 #       duplicates, leftovers without a parent, and a TUN helper older than the core.
+# v1.6: the address from a second service (Amazon) when Cloudflare's fails (this network blocks Cloudflare at times).
 # v1.5: finds cores whose path holds a space (v2rayN's Application Support folder): v1.4 missed them.
 # v1.4: clearer labels (own address, what browsers see); warns when the VPN works but browsers go direct (no
 #       system proxy, no TUN): the cause of v2rayN "showing my own address" in 13 snapshots on 2026-12-05.
@@ -16,6 +17,8 @@ set -u
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
+# shellcheck source=mac/lib-field.sh
+. "$root/mac/lib-field.sh"
 p_def out_dir --log-dir req logdir -       "folder for this run's log"
 p_def port    --port    opt int:1-65535 10808 "local proxy port of the VPN client (v2rayN: 10808)"
 p_parse "$@"
@@ -26,7 +29,7 @@ exec > >(tee "$log") 2>&1
 echo "$P_SUMMARY"
 sec() { printf '\n---- %s ----\n' "$1"; }
 
-echo "proxy-state.sh v1.5  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+echo "proxy-state.sh v1.6  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
 sec "System proxy as apps see it (scutil --proxy)"
 scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
 sec "Proxy settings per network service"
@@ -53,9 +56,9 @@ scutil --dns | awk '/resolver #/ {r=$0} /nameserver\[/ {print "  " r ": " $3}' |
 sec "What websites see"
 # "direct" must bypass a TUN route too: bind to the interface of the default route (e.g. en0, Wi-Fi)
 ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
-direct=$(curl -s --noproxy '*' --interface "${ifc:-en0}" --max-time 8 https://api.ipify.org || echo "no answer")
-via=$(curl -s --max-time 8 -x "socks5h://127.0.0.1:$port" https://api.ipify.org || echo "no answer")
-sys=$(curl -s --max-time 8 https://api.ipify.org || echo "no answer")
+direct=$(f_public_ip --noproxy '*' --interface "${ifc:-en0}")   # Cloudflare's service, then Amazon's (lib-field.sh)
+via=$(f_public_ip -x "socks5h://127.0.0.1:$port")
+sys=$(f_public_ip)
 echo "  your own address (via ${ifc:-en0}, bypassing the VPN on purpose): $direct"
 echo "  through 127.0.0.1:$port (SOCKS):     $via"
 echo "  what browsers see without a proxy setting (default route): $sys"

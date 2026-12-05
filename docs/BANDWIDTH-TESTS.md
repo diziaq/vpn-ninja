@@ -82,6 +82,21 @@ bash mac/test-singbox-config.sh .private/clients/C-sing-box.json
 converter prints a config with both outbounds (`vision` on 443, `xhttp` on 8443) and an automatic choice; the test
 runs each port separately. XHTTP works only with podkop-engine (the router kit's sing-box build).
 
+## Diagnose links from the network you are on (e.g. in Russia)
+
+```
+bash mac/diagnose-links.sh links.txt
+bash mac/diagnose-links.sh links.txt --fingerprints "chrome firefox safari random" --bytes 5M
+```
+
+For each non-empty line of `links.txt`: the link's settings with secrets masked, TCP reachability, whether a plain
+TLS visit through the address reaches the camouflage site (and stalls near 16 KB, the "freeze"), then a tunnel test
+for each client (Xray; sing-box for Vision links) and fingerprint, ending with a summary. Runs on any Mac with the
+built-in bash, curl, nc and openssl: no Docker, no Homebrew. The client programs come from
+`.private/downloads/macos/` (checksum-verified; fill it before travelling, GitHub may be blocked); on another Mac
+copy the repository's `mac/` folder and that folder, then use `--bin-dir`. `links.txt` holds secrets: keep it
+private and delete it afterwards; the log holds none of them.
+
 ## What the result means
 
 - `Status: PASS: ...`: every request succeeded and the amount arrived. `FAIL`: missing data or failed requests.

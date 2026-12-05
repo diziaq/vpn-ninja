@@ -112,7 +112,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
   expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, sing-box
-  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `run-on-server.sh` (run any `server/*.sh` on a server by
+  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `diagnose-links.sh`
+  (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
+  fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
 - `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,

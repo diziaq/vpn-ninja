@@ -35,6 +35,10 @@ Consequences:
 | 16:12 | `diagnose-links.sh`: TCP to C 3/3, then "the server took the connection but never answered the TLS handshake". | diagnose log |
 | 16:13 | `reality-check.sh` on C: C's internet fine over IPv4 and IPv6; the camouflage name resolves (IPv4 in C's /24, plus IPv6), but the site answers C over neither within 8 s; ping 100 % loss; ports 443 and 8443 do not relay. | reality-check log |
 | 16:24 | `change-camouflage.sh --dry-run`: 11 neighbour candidates; its result line was lost over SSH (fixed: change-camouflage v1.1, reality-check v1.2 wait for their log copy). | run log |
+| 16:30 | Moved to another neighbour (a VPS by its hoster default name). | change log |
+| 18:25-18:36 | That site failed in windows: C's relay down, the tunnel down exactly then; A's relay never failed. | watch-vpn log |
+| 18:56 | `find-camouflage.sh`: 12 candidates; the old site answered C again (a timed ban, HYPOTHESIS). | find log |
+| 19:24-20:02 | Moved to the first self-steal-like candidate; the SSH session (through v2rayN's tunnel to C) was cut by the Xray restart mid-change (L60); the re-run verified both ports and set the links' sni. | change logs |
 
 Cause, proven: C could no longer reach its camouflage site, so Xray stalled every handshake (mechanics above).
 Why the site became unreachable from C: not proven (see the next section).

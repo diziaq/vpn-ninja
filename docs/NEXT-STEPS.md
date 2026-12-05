@@ -16,8 +16,9 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 - OpenWrt 25.12.6's sing-box 1.13.21 cannot connect to our Xray 26.9.8+ servers (Reality). Upstream sing-box 1.14.7
   (`linux-arm64-musl`, in `.private/downloads/sing-box-1.14.7/`, digest checked) passes in Docker.
-- To decide and build: put 1.14.7 into the router kit and the setup guide (replace `/usr/bin/sing-box` after
-  installing Podkop), or another approach; then test from a Russian connection (one report of 1.14.5 failing there).
+- Done 2026-12-05: the offline kit carries **podkop-engine 1.14.6-r30** (Podkop's recommended build) instead of
+  sing-box 1.13; the router guide installs it. Still open: the test from a Russian connection (one report of
+  sing-box 1.14.5 failing on some Russian networks).
 
 ## 0c. Server C replaces A (D-23)
 

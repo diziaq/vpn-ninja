@@ -1,0 +1,54 @@
+push reset button on the side to set admin pwd.
+
+on the back label find WiFi password in the third line.
+
+password: see .passwords.txt <router_1_password>
+
+Connect to Wifi GL-MT3000 with this password.
+Open http://192.168.8.1/ in browser.
+
+Set admin password (for now it is the same as WiFi GL-MT3000).
+Set Repeater mode - connect it to any Wifi you have
+----
+
+Terminal
+
+root@192.168.8.1's password:
+
+
+BusyBox v1.33.2 (2026-09-24 07:46:22 UTC) built-in shell (ash)
+
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ OpenWrt 21.02-SNAPSHOT, r15812+926-46b6ee7ffc
+ -----------------------------------------------------
+root@GL-MT3000:~# ubus call system board
+{
+	"kernel": "5.4.211",
+	"hostname": "GL-MT3000",
+	"system": "ARMv8 Processor rev 4",
+	"model": "GL.iNet GL-MT3000",
+	"board_name": "glinet,mt3000-snand",
+	"release": {
+		"distribution": "OpenWrt",
+		"version": "21.02-SNAPSHOT",
+		"revision": "r15812+926-46b6ee7ffc",
+		"target": "mediatek/mt7981",
+		"description": "OpenWrt 21.02-SNAPSHOT r15812+926-46b6ee7ffc"
+	}
+}
+
+root@GL-MT3000:~# free -m
+              total        used        free      shared  buff/cache   available
+Mem:         491320      198044      200940        5408       92336      271612
+Swap:             0           0           0
+
+root@GL-MT3000:~# cat /proc/device-tree/compatible; echo
+glinet,mt3000-snandmediatek,mt7981
+
+root@GL-MT3000:~# cat /proc/gl-hw-info/country_code; echo
+CN

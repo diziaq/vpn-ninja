@@ -5,6 +5,8 @@ dist/
 *.zip
 *.exe
 **/runs/
+# Passwords kept next to notes (e.g. router/.passwords.txt): never in git, also without a global ignore
+**/.passwords.txt
 # Local noise
 .DS_Store
 .claude/settings.local.json

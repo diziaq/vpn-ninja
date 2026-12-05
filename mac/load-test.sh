@@ -92,7 +92,8 @@ elif [[ -n "$sbfile" ]]; then
   [[ -f "$sbfile" && "$sbfile" =~ \.(apk|tar\.gz)$ ]] || { echo "error: --sing-box '$sbfile' is not an existing .apk or .tar.gz" >&2; exit 2; }
   bin="$sbfile"
 else
-  bin=$(find "$VPN_ROOT/.private/downloads/router-kit/apk-$release" -maxdepth 1 -name 'sing-box-*.apk' 2>/dev/null | head -n 1)
+  # the kit carries podkop-engine (Podkop's sing-box build) since OpenWrt's sing-box 1.13 fails Reality (L50)
+  bin=$(find "$VPN_ROOT/.private/downloads/router-kit/apk-$release" -maxdepth 1 \( -name 'podkop-engine_*.apk' -o -name 'sing-box-*.apk' \) 2>/dev/null | sort | head -n 1)
   [[ -n "$bin" ]] || { echo "error: no sing-box in the router kit (run: bash tools/fetch-router-kit.sh)" >&2; exit 3; }
 fi
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running (open -a Docker)" >&2; exit 3; }

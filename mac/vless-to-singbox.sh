@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # engine, listen, image are set by p_def/p_complete (lib/params.sh)
-# vless-to-singbox.sh v2.0 - convert vless:// links into a sing-box config.json, printed to standard output.
+# vless-to-singbox.sh v2.1 - convert vless:// links into a sing-box config.json, printed to standard output.
 #
 # Input (mandatory): one or more links as arguments, or "-" to read them from standard input, one per line
 # (standard input keeps them out of the shell history). Output: a complete config on standard output, nothing else.
@@ -34,6 +34,8 @@
 #         VPN_SING_BOX and VPN_UPSTREAM also supply --sing-box and --upstream)
 # Test the result: bash mac/test-singbox-config.sh config.json --sing-box ENGINE.apk --log-dir DIR
 # Needs: Docker running.
+# v2.1: --fingerprint sets the TLS fingerprint of every link (C's links say chrome; firefox is the one that worked on
+#       2026-12-05, L59); the default keeps the link's.
 # v2.0: default is the safe TUN config (all traffic and DNS through the server, IPv6 caught, LAN direct);
 #       XHTTP links left out in tun mode (upstream sing-box has none); --upstream checks the tun config;
 #       --mode proxy keeps a proxy-only config, now with DNS through the tunnel too; --listen must be a loopback address.
@@ -47,6 +49,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 p_def engine --sing-box opt  file "-" "podkop-engine (the router kit's sing-box build), an OpenWrt .apk"
 p_def mode   --mode     opt  enum:tun\|proxy tun "tun: whole machine, DNS included, through the server (needs root); proxy: local proxy only"
 p_def upstream --upstream opt file - "upstream sing-box release for linux-arm64-musl (.tar.gz): checks the tun config"
+p_def fp     --fingerprint opt enum:link\|chrome\|firefox\|safari\|ios\|android\|edge\|360\|qq\|random\|randomized link "TLS fingerprint for every link (link: as the link says)"
 p_def listen --listen   opt  port 127.0.0.1:1080 "local proxy address in the config (loopback only)"
 p_def image  --image    opt  text openwrt/rootfs:aarch64_generic-25.12.6 "container image for the converter"
 p_rest
@@ -101,12 +104,14 @@ if [[ "$mode" == tun ]]; then   # unpack upstream sing-box: it checks the tun co
     || { echo "error: could not run $(basename "$upstream") (needs the linux-arm64-musl release)" >&2; exit 3; }
 fi
 
-python3 - "$work" "$i" "$listen" "$mode" > "$work/config.json" <<'PY' || exit 2
+python3 - "$work" "$i" "$listen" "$mode" "$fp" > "$work/config.json" <<'PY' || exit 2
 import json, os, sys
-work, n, listen, mode = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+work, n, listen, mode, fp = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 obs, seen = [], {}
 for k in range(1, n + 1):
     o = json.load(open(os.path.join(work, f"ob{k}.json")))
+    if fp != "link" and o.get("tls", {}).get("utls") is not None:
+        o["tls"]["utls"]["fingerprint"] = fp
     kind = "xhttp" if o.get("transport", {}).get("type") == "xhttp" else "vision"
     if mode == "tun" and kind == "xhttp":
         print(f"link {k}: XHTTP left out (upstream sing-box, which runs the tun config, has no XHTTP)", file=sys.stderr)

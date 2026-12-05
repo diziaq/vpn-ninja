@@ -45,7 +45,7 @@ case "$a" in
 esac'
 stub netstat 'echo "Routing tables"; echo "Destination Gateway Flags Netif"; echo "default 192.168.1.1 UGScg en0"
 [ -n "${FAKE_TUN:-}" ] && { echo "0/1 192.0.2.1 UGSc $FAKE_TUN"; echo "128.0/1 192.0.2.1 UGSc $FAKE_TUN"; }; true'
-stub route 'printf "   gateway: 192.168.1.1\n  interface: en0\n"'
+stub route 'case "$*" in *192.168.1.1*) printf "  interface: %s\n" "${FAKE_RES_IF:-en0}" ;; *) printf "   gateway: 192.168.1.1\n  interface: en0\n" ;; esac'
 stub lsof 'exit 1'
 stub ifconfig 'echo "en0: flags=8863"'
 export PATH="$tmp/bin:$PATH"
@@ -62,7 +62,7 @@ L="$tmp/logs"
 rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="" FAKE_TUN="" run "$tmp/b1" "$root/mac/field-baseline.sh" --log-dir "$L")
 [[ "$rc" == 0 ]] && grep -q "^BASE_OWN=$own$" "$L/baseline.env" && grep -q "^BASE_RESOLVER=$locres$" "$L/baseline.env" \
   && ok "baseline: own address and resolver saved" || { bad "baseline (exit $rc)"; tail -n 8 "$tmp/b1"; }
-grep -q 'Expected time: about 1 minute' "$tmp/b1" && grep -q 'www.youtube.com *ok' "$tmp/b1" && grep -q '10.0 MB in 2.0 s, 40.0 Mbit/s' "$tmp/b1" \
+grep -q 'Expected time: about 1 minute' "$tmp/b1" && grep -q 'www.instagram.com *ok' "$tmp/b1" && ! grep -q 'www.youtube.com' "$tmp/b1" && grep -q 'resolvers macOS uses now, and where lookups to each go: 192.168.1.1 via en0' "$tmp/b1" && grep -q '10.0 MB in 2.0 s, 40.0 Mbit/s' "$tmp/b1" \
   && ok "baseline: expected time, sites and speed lines" || bad "baseline lines"
 ls "$L"/EVIDENCE-field-1-baseline-*.txt >/dev/null 2>&1 && ok "baseline: evidence file written" || bad "baseline evidence"
 
@@ -73,7 +73,7 @@ rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tm
   && ok "baseline refused while a VPN runs, saved baseline kept" || { bad "baseline with VPN (exit $rc)"; tail -n 5 "$tmp/b2"; }
 
 # 3. VPN OK
-rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 FAKE_DNS=1.1.1.1 run "$tmp/c1" "$root/mac/field-client-check.sh" --log-dir "$L" --label v2rayN-C-443 --quick)
+rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 FAKE_DNS=1.1.1.1 run "$tmp/c1" "$root/mac/field-client-check.sh" --log-dir "$L" --label v2rayN-C-443 --quick)
 [[ "$rc" == 0 ]] && grep -q "VPN OK: websites see $srv" "$tmp/c1" && grep -q 'Result: VPN OK (v2rayN-C-443)' "$tmp/c1" \
   && ok "client check: VPN OK" || { bad "VPN OK (exit $rc)"; tail -n 8 "$tmp/c1"; }
 ls "$L"/EVIDENCE-field-check-v2rayN-C-443-*.txt >/dev/null 2>&1 && ok "client check: evidence file named after the label" || bad "client evidence name"
@@ -96,18 +96,23 @@ rc=$(FAKE_EXIT=none FAKE_RES=none FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c
   && ok "client check: NO INTERNET" || { bad "NO INTERNET (exit $rc)"; tail -n 8 "$tmp/c4"; }
 
 # 7. DNS LEAK: tunnelled traffic, resolver from the local network (same /16 as the baseline's)
-rc=$(FAKE_EXIT=$srv FAKE_RES=203.0.113.54 FAKE_RES8=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c5" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
-[[ "$rc" == 1 ]] && grep -q 'DNS LEAK' "$tmp/c5" && grep -q 'networksetup -setdnsservers Wi-Fi 1.1.1.1' "$tmp/c5" \
+rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=203.0.113.54 FAKE_RES8=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c5" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'DNS LEAK: traffic is tunnelled.*same resolver network' "$tmp/c5" \
   && ok "client check: DNS LEAK with the fix" || { bad "DNS LEAK (exit $rc)"; tail -n 8 "$tmp/c5"; }
 
+# 7b. DNS LEAK measured without step 1: a tunnel is up, but the route to the resolver in use is Wi-Fi
+rc=$(FAKE_RES_IF=en0 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c5b" "$root/mac/field-client-check.sh" --log-dir "$tmp/empty2" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'DNS LEAK (measured).*lookups go to 192.168.1.1 via en0' "$tmp/c5b" \
+  && ok "client check: DNS LEAK measured from the resolver route, without step 1" || { bad "measured DNS LEAK (exit $rc)"; tail -n 8 "$tmp/c5b"; }
+
 # 8. full mode: sites, DNS answers, speed, proxy-state snapshot
-rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c6" "$root/mac/field-client-check.sh" --log-dir "$L" --label full)
+rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c6" "$root/mac/field-client-check.sh" --log-dir "$L" --label full)
 [[ "$rc" == 0 ]] && grep -q 'Sites, through the VPN' "$tmp/c6" && grep -q 'DoH 1.1.1.1: 198.51.100.80' "$tmp/c6" \
   && grep -q 'Download speed through the VPN' "$tmp/c6" && grep -q -- '---- Reading ----' "$tmp/c6" && ls "$L"/EVIDENCE-proxy-state-*.txt >/dev/null 2>&1 \
   && ok "client check full mode: sites, DNS answers, speed, snapshot log" || { bad "full mode (exit $rc)"; tail -n 12 "$tmp/c6"; }
 
 # 9. no baseline in the folder: UNSURE, not a false OK
-rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c7" "$root/mac/field-client-check.sh" --log-dir "$tmp/empty" --label t --quick)
+rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c7" "$root/mac/field-client-check.sh" --log-dir "$tmp/empty" --label t --quick)
 [[ "$rc" == 1 ]] && grep -q 'UNSURE' "$tmp/c7" && ok "client check without a baseline: UNSURE" || { bad "UNSURE (exit $rc)"; tail -n 5 "$tmp/c7"; }
 
 # 10. a missing required parameter without a terminal: exit 2, named

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# field-client-check.sh v1.0 - is the VPN client that "shows connected" really carrying this Mac's traffic and DNS?
+# field-client-check.sh v1.1 - is the VPN client that "shows connected" really carrying this Mac's traffic and DNS?
 # Steps 3 and 4 of the field check (docs/FIELD-CHECK.md); also the quick check after every server switch.
 #
 # Run it while v2rayN (Tun on) or a Terminal sing-box is connected. Compares with the baseline of step 1
@@ -8,7 +8,9 @@
 #   VPN OK            traffic leaves from another address and DNS is answered through the tunnel;
 #   NOT VPN           websites see your own address although the client shows connected (cause and fix printed);
 #   NO INTERNET       nothing gets through: server unreachable from this network, or the client is stuck;
-#   DNS LEAK          traffic is tunnelled, but lookups still go to the local network's resolver.
+#   DNS LEAK          traffic is tunnelled, but lookups leave outside it: measured by the route to each resolver in
+#                     use (no DNS setting is assumed), and against step 1's resolver when step 1 ran.
+# v1.1: DNS leak measured from the route to each resolver in use, also without step 1.
 # Full mode adds the sites through the VPN, DNS answers, the download speed and a proxy-state.sh snapshot.
 # Writes <log-dir>/EVIDENCE-field-check-<label>-<time>.txt (and the proxy-state log in full mode). Changes nothing.
 #
@@ -38,7 +40,7 @@ log="$out_dir/EVIDENCE-field-check-$label-$stamp.txt"
 exec > >(tee "$log") 2>&1   # written line by line: Ctrl+C keeps everything so far
 sec() { printf '\n---- %s ----\n' "$1"; }
 echo "$P_SUMMARY"
-echo "field-client-check.sh v1.0  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null)  test: $label"
+echo "field-client-check.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null)  test: $label"
 [ "$quick" -eq 1 ] && echo "Expected time: about 15 seconds." || echo "Expected time: about 1 minute (at most about 4)."
 
 base_own=""; base_res=""
@@ -64,7 +66,10 @@ res=$(f_resolver_seen)
 res8=$(f_resolver_seen @8.8.8.8)
 echo "  without VPN (step 1): own address ${base_own:-unknown (step 1 not run)}, resolver ${base_res:-unknown}"
 echo "  now: websites see $exit_ip; resolver Google sees $res; a lookup sent to 8.8.8.8 is answered by $res8"
-echo "  DNS setting: $(f_dns_settings | tr '\n' ';' | sed 's/  */ /g')  resolvers in use: $(f_system_resolvers)"
+echo "  DNS setting: $(f_dns_settings | tr '\n' ';' | sed 's/  */ /g')"
+rroutes=$(f_resolver_routes)
+echo "  resolvers in use, and where lookups to each go (measured): $(tr '\n' ';' <<< "$rroutes" | sed 's/;$//; s/;/; /g')"
+outside=$(awk '$3 !~ /^utun/ {print $1 " via " $3}' <<< "$rroutes" | paste -sd ',' - | sed 's/,/, /g')   # lookups that leave outside any tunnel
 
 sec "Verdict"
 verdict=""
@@ -81,6 +86,11 @@ elif [ -n "$base_own" ] && [ "$exit_ip" = "$base_own" ]; then
   [ "${apps:-0}" -gt 1 ] && echo "  Cause: VPN cores of $apps different programs run at once. Fix: quit all but one (Terminal sing-box: Ctrl+C)."
   [ -n "$orphans" ] && echo "  Cause: a core left over from an earlier start (pid $orphans, parent gone). Fix: sudo kill $orphans"
   [ -n "$tunroute" ] && echo "  A tunnel route exists but traffic goes around it: quit v2rayN (Cmd+Q), Wi-Fi off and on, start again."
+elif [ -n "$tunroute" ] && [ -n "$outside" ]; then
+  verdict="DNS LEAK"
+  echo "  DNS LEAK (measured): a tunnel carries the traffic (websites see $exit_ip), but lookups go to $outside, outside the tunnel."
+  echo "  The local network and provider see every name and can fake answers. Fix (docs/MAC-SETTINGS.md):"
+  echo "  networksetup -setdnsservers Wi-Fi 1.1.1.1   then run this check again."
 elif [ -z "$base_own" ]; then
   verdict="UNSURE"
   echo "  UNSURE: websites see $exit_ip, but step 1 (the address without VPN) was not run in this log folder."
@@ -89,7 +99,7 @@ fi
 if [ -z "$verdict" ]; then
   if [ "$res" != "no answer" ] && [ -n "$base_res" ] && f_same16 "$res" "$base_res"; then
     verdict="DNS LEAK"
-    echo "  DNS LEAK: traffic is tunnelled (websites see $exit_ip), but lookups go to the local resolver ($res, like without VPN)."
+    echo "  DNS LEAK: traffic is tunnelled (websites see $exit_ip), but Google sees the same resolver network as without VPN ($res vs $base_res)."
     echo "  Fix: networksetup -setdnsservers Wi-Fi 1.1.1.1   (docs/MAC-SETTINGS.md), then run this check again."
   else
     verdict="VPN OK"

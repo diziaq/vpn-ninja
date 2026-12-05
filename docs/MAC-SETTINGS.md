@@ -70,6 +70,9 @@ from the router, and whether it catches lookups a device sends to its own resolv
 
 ## 3. The checks
 
+The full step-by-step check of every link, with all logs in one folder: [FIELD-CHECK.md](FIELD-CHECK.md).
+
+
 On the Mac, Terminal (`~]`):
 
 ```

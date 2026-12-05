@@ -55,7 +55,7 @@ echo "  default route via: $(route -n get default 2>/dev/null | awk '/interface:
 sec "DNS"
 echo "  manual DNS setting per network service (Empty = the network's own resolver):"
 f_dns_settings
-echo "  resolvers macOS uses now: $(f_system_resolvers)"
+echo "  resolvers macOS uses now, and where lookups to each go: $(f_resolver_routes | tr '\n' ';' | sed 's/;$//; s/;/; /g')"
 res=$(f_resolver_seen)
 echo "  resolver Google sees for this Mac's lookups: $res"
 echo "  resolver Akamai sees: $(f_resolver_akamai)"

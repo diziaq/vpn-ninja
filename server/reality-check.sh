@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154,SC2001  # params.sh is found at run time and sets config, tmo, P_SUMMARY_QUIET; sed indents lists
-# reality-check.sh v1.1 - read-only check of why a server's VPN handshake may hang although Xray "is active".
+# reality-check.sh v1.2 - read-only check of why a server's VPN handshake may hang although Xray "is active".
 # Changes nothing. Prints the report and saves it as /root/EVIDENCE-reality-check-<time>.txt.
 #
 # Xray's Reality contacts its camouflage site ("dest") for every incoming connection; when the server cannot
@@ -12,6 +12,7 @@
 #   server must be passed on to the camouflage site (what a censor's probe and every client handshake see).
 # Then the open and half-open connections per port, Xray's service state and its last log lines, and a verdict.
 #
+# v1.2: waits for its log copy before exiting (the verdict could be cut over SSH).
 # v1.1: the ping line no longer adds "no result" after a real result (100% loss exits non-zero).
 #
 # Usage (as root):  bash reality-check.sh [--config FILE] [--timeout SECONDS]
@@ -28,11 +29,12 @@ p_def tmo     --timeout opt int:2-30       8                               "seco
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-reality-check-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-reality-check-$STAMP.txt"
 exec > >(tee "$EVIDENCE") 2>&1   # written line by line: Ctrl+C keeps what was found
+TEE_PID=$!   # waited for at the end: over SSH the session closes when this script exits, cutting tee's last lines
 echo "==== EVIDENCE ===="
 echo "Script:     reality-check.sh v$SCRIPT_VERSION"
 echo "Run ID:     $STAMP"
@@ -148,4 +150,5 @@ echo
 echo "Status: $status"
 echo "==== END ===="
 echo "EVIDENCE FILE: $EVIDENCE"
+exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null
 exit "$rc"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154  # params.sh is found at run time and sets the parameters
-# change-camouflage.sh v1.0 - give a server a new Reality camouflage site, keeping its keys and client IDs.
+# change-camouflage.sh v1.1 - give a server a new Reality camouflage site, keeping its keys and client IDs.
 #
 # For a server whose camouflage site it can no longer reach: every client handshake then hangs (server C,
 # 2026-12-05, LESSONS L55; found by server/reality-check.sh). Steps:
@@ -14,6 +14,7 @@
 #      the password manager afterwards: read them in an SSH session with cat /root/vpn-links.txt.
 # Nothing secret is printed. Evidence: /root/EVIDENCE-camouflage-<time>.txt.
 #
+# v1.1: waits for its log copy before exiting (v1.0's last lines, the result, were lost over SSH on server C).
 # Usage (as root):  bash change-camouflage.sh [--camouflage NAME] [--yes] [--dry-run]
 # From the Mac:     bash mac/run-on-server.sh --name C --ip <ip> --script server/change-camouflage.sh [-- --dry-run]
 # Time: with --camouflage about 30 seconds; with the scan about 2 minutes more.
@@ -30,19 +31,20 @@ p_def links   --links      opt  text /root/vpn-links.txt "client links file (sni
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-camouflage-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-camouflage-$STAMP.txt"
 XRAY=$(command -v xray || echo /usr/local/bin/xray)
 exec > >(tee "$EVIDENCE") 2>&1
+TEE_PID=$!   # waited for at the end: over SSH the session closes when this script exits, cutting tee's last lines
 echo "==== EVIDENCE ===="
 echo "Script:     change-camouflage.sh v$SCRIPT_VERSION"
 echo "Run ID:     $STAMP"
 echo "Host:       $(hostname -s)"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
 echo "$P_SUMMARY"
-end() { echo; echo "Status: $1"; echo "==== END ===="; echo "EVIDENCE FILE: $EVIDENCE"; exit "$2"; }
+end() { echo; echo "Status: $1"; echo "==== END ===="; echo "EVIDENCE FILE: $EVIDENCE"; exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; exit "$2"; }
 [ "$(id -u)" -eq 0 ] || end "FAILED: run as root" 2
 [ -x "$XRAY" ] || end "FAILED: xray not found" 1
 

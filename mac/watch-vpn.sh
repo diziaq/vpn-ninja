@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# watch-vpn.sh v1.3 - watch a running VPN client over time and log every sample, to catch failures that come and go.
+# watch-vpn.sh v1.4 - watch a running VPN client over time and log every sample, to catch failures that come and go.
 #
 # Every --interval seconds, one line: UTC time; what websites see through the default route (exit address or FAIL,
 # with the time taken); through the client's local SOCKS port; for each --relay server, whether it passes a plain TLS
@@ -9,6 +9,8 @@
 # "<-- CHANGE" when any part differs from the previous sample, so a failure's start and end stand out.
 # Read-only. Writes <log-dir>/EVIDENCE-watch-<label>-<time>.txt line by line (Ctrl+C keeps it); ends after --duration.
 #
+# v1.4: the relay column says whether TCP to the server worked (server side) or not (path): C's relay failed in
+#       windows on 2026-12-05 18:25-18:36 while A's did not.
 # v1.3: the exit address from a second service (Amazon) when Cloudflare's fails, and direct to Cloudflare and Google:
 #       on 2026-12-05 this network blocked Cloudflare for minutes at a time while other sites worked.
 # v1.2: a system-proxy column (v2rayN's Set/Clear system proxy seemed delayed or ignored, 2026-12-05).
@@ -45,20 +47,26 @@ ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
 case "$ifc" in utun*|"") ifc=en0 ;; esac   # the physical interface, for the relay tests outside the tunnel
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-watch-$label-$stamp.txt"
-f_begin watch-vpn.sh 1.3 "$log" "watching: $label"
+f_begin watch-vpn.sh 1.4 "$log" "watching: $label"
 echo "Runs for $duration (until $(date -u -v+"${secs}"S +%H:%M:%S 2>/dev/null || echo '?') UTC), a sample every ${interval}s; Ctrl+C stops it, the log stays."
 echo "Columns: time UTC | default route: exit (seconds, which address service answered) or FAIL | SOCKS $port | direct via $ifc"
 echo "         (HTTPS by address to Cloudflare 1.1.1.1 and Google 8.8.8.8, outside the tunnel) | relays (outside the tunnel) | cores (pid). A relay FAIL counts as the server's only when"
 echo "         direct is ok: with direct FAIL the Mac or its network blocks the way around the tunnel (e.g. a Tun's strict route)."
+echo "         A relay \"tcp ok, no TLS answer\" = the server took the connection and its camouflage site did not answer it:"
+echo "         the server side. \"no TCP\" = the server or the path to it. Read the direct column only with every VPN quit:"
+echo "         a Tun client may treat those well-known addresses specially."
 echo "         Last column: the system proxy as apps see it (off, or which kinds are set), to time v2rayN's Set/Clear."
 echo "         With no VPN running the watcher still works: route and direct then show the bare network."
 
 timed() { f_public_ip_timed "$@"; }   # curl options... -> "ADDRESS (N.Ns service)" or "FAIL (reason)"
-relay() {   # NAME=ADDR:PORT:SNI -> "NAME ok 0.15s" or "NAME FAIL reason"
-  local name="${1%%=*}" rest="${1#*=}" addr port sni out rc=0
+relay() {   # NAME=ADDR:PORT:SNI -> "NAME ok 0.15s", "NAME FAIL tcp ok 0.07s, no TLS answer" (server side) or "NAME FAIL no TCP (reason)"
+  local name="${1%%=*}" rest="${1#*=}" addr port sni out rc=0 tc ta
   addr="${rest%%:*}"; rest="${rest#*:}"; port="${rest%%:*}"; sni="${rest#*:}"
-  out=$(curl -s -o /dev/null --interface "$ifc" --connect-timeout 6 --max-time 8 -w '%{time_appconnect}' --resolve "$sni:$port:$addr" "https://$sni:$port/" 2>/dev/null) || rc=$?
-  if [ "$rc" -eq 0 ]; then printf '%s ok %.2fs' "$name" "$out"; else printf '%s FAIL %s' "$name" "$(f_curl_reason "$rc")"; fi
+  out=$(curl -s -o /dev/null --interface "$ifc" --connect-timeout 6 --max-time 8 -w '%{time_connect} %{time_appconnect}' --resolve "$sni:$port:$addr" "https://$sni:$port/" 2>/dev/null) || rc=$?
+  tc="${out%% *}"; ta="${out##* }"
+  if [ "$rc" -eq 0 ]; then printf '%s ok %.2fs' "$name" "$ta"
+  elif awk -v t="${tc:-0}" 'BEGIN { exit !(t > 0) }'; then printf '%s FAIL tcp ok %.2fs, no TLS answer' "$name" "$tc"
+  else printf '%s FAIL no TCP (%s)' "$name" "$(f_curl_reason "$rc")"; fi
 }
 end=$(( $(date +%s) + secs )); prev=""; n=0; fails=0
 trap 'f_end "INCOMPLETE (stopped by Ctrl+C after $n samples, $fails with a failure)" interrupt' INT

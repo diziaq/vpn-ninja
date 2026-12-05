@@ -23,7 +23,7 @@ case "$a" in
                    [ "$v" = none ] && exit 28; printf %s "$v"; case "$a" in *time_total*) printf " 0.3" ;; esac ;;
   *--interface*https://8.8.8.8/*) [ "${FAKE_DIRECT:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "302 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] && [ "${FAKE_CF:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
-  *--interface*) [ "${FAKE_RELAY:-ok}" = ok ] || exit 28; printf 0.15 ;;
+  *--interface*) case "${FAKE_RELAY:-ok}" in ok) printf "0.07 0.15" ;; tcponly) printf "0.07 0.000000"; exit 28 ;; *) printf "0.000000 0.000000"; exit 28 ;; esac ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
   *-r\ 0-*) printf "206 10000000 2.0" ;;
   *http_code*) printf "200 0.05 0.20 0.30" ;;
@@ -136,7 +136,7 @@ rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_RELAY=ok run "$tmp/w1
 [[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s ipify\) \| socks $srv \([0-9.]+s ipify\) \| direct Cloudflare ok [0-9.]+s, Google ok [0-9.]+s \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -qE 'Status: +FINISHED: 2 samples, 0 with a failure' "$tmp/w1" \
   && ok "watch: sample line with exit, SOCKS, relay and cores" || { bad "watch (exit $rc)"; tail -n 5 "$tmp/w1"; }
 rc=$(FAKE_EXIT=none FAKE_VIA=none FAKE_CORES="$core1" FAKE_RELAY=fail run "$tmp/w2" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
-grep -qE 'route FAIL \(timeout\) \| socks FAIL \(timeout\) \| direct Cloudflare ok [0-9.]+s, Google ok [0-9.]+s \| C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
+grep -qE 'route FAIL \(timeout\) \| socks FAIL \(timeout\) \| direct Cloudflare ok [0-9.]+s, Google ok [0-9.]+s \| C FAIL no TCP \(timeout\)' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
   && ok "watch: failures shown and counted" || { bad "watch failures"; tail -n 5 "$tmp/w2"; }
 rc=$(run "$tmp/w3" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --relay 'C=bad')
 [[ "$rc" == 2 ]] && grep -q "is not like" "$tmp/w3" && ok "watch: a malformed --relay is refused" || bad "watch bad relay (exit $rc)"
@@ -173,6 +173,8 @@ rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_CF=fail FAKE_OWN_BOUND=$own run "$tmp/s6" "$
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_CF=fail run "$tmp/w5" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
 grep -qE "route $srv \([0-9.]+s amazonaws\)" "$tmp/w5" && grep -q 'direct Cloudflare FAIL, Google ok' "$tmp/w5" \
   && ok "watch: Cloudflare blocked: exit from Amazon, direct column per network" || { bad "watch Cloudflare"; grep -m1 route "$tmp/w5"; }
+rc=$(FAKE_EXIT=none FAKE_VIA=none FAKE_CORES="$core1" FAKE_RELAY=tcponly run "$tmp/w6" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s --relay C=203.0.113.10:443:site.example)
+grep -q 'C FAIL tcp ok 0.07s, no TLS answer' "$tmp/w6" && ok "watch: relay TCP ok but no TLS answer is told apart (server side)" || { bad "watch tcp-only relay"; grep -m1 route "$tmp/w6"; }
 # 14. watch-vpn.sh shows the system proxy as apps see it
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_SYSPROXY=1 run "$tmp/w4" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
 grep -q '| proxy HTTPS ' "$tmp/w4" && ok "watch: system proxy column (set)" || { bad "watch proxy column"; grep -m1 'route' "$tmp/w4"; }

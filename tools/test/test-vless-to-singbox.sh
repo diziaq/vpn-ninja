@@ -83,6 +83,10 @@ PY
 rc=0; v2s --mode proxy "$vision" > "$tmp/proxy.json" 2> "$tmp/proxy.err" || rc=$?
 [[ "$rc" -eq 0 ]] && python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); assert [i["type"] for i in c["inbounds"]]==["mixed"] and "auto_detect_interface" not in c["route"] and c["dns"]["servers"][0]["detour"]=="vision"' "$tmp/proxy.json" \
   && ok "--mode proxy: local proxy only, DNS still through the tunnel" || { bad "proxy mode (exit $rc)"; cat "$tmp/proxy.err"; }
+rc=0; v2s --fingerprint chrome "$vision" > "$tmp/fp.json" 2> /dev/null || rc=$?
+[[ "$rc" -eq 0 ]] && python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); assert [o["tls"]["utls"]["fingerprint"] for o in c["outbounds"] if o["type"]=="vless"]==["chrome"]' "$tmp/fp.json" \
+  && python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); assert [o["tls"]["utls"]["fingerprint"] for o in c["outbounds"] if o["type"]=="vless"]==["firefox"]' "$tmp/tun.json" \
+  && ok "--fingerprint overrides the link's (chrome), the default keeps it (firefox)" || bad "fingerprint (exit $rc)"
 rc=0; v2s --listen 0.0.0.0:1080 "$vision" > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "a non-loopback --listen is refused" || bad "non-loopback listen (exit $rc)"
 mac_sb=$(find "$root/.private/downloads/macos" -name 'sing-box-*-darwin-arm64.tar.gz' | sort | tail -n 1)

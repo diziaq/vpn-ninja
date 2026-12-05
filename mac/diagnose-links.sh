@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# diagnose-links.sh v1.3 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
+# diagnose-links.sh v1.4 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
 #
 # For each non-empty line of the input file:
 #   1. the link's settings, secrets masked (address, port, type, camouflage name, fingerprint);
@@ -21,6 +21,7 @@
 # Usage:  bash mac/diagnose-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--fingerprints "chrome firefox safari"]
 #                                    [--bytes 2M] [--clients "xray sing-box"] [--probe-url URL]
 #         (missing required values are asked; VPN_<FLAG> variables also supply them)
+# v1.4: the fingerprints android, 360 and qq too (all of v2rayN's list; 360, qq and random failed on 2026-12-05).
 # v1.3: a server that takes the connection and never answers no longer hangs the run (the certificate read had no
 #       time limit; server C, 2026-12-05); such a server gets one tunnel try per client; one parameter line.
 # v1.2: --bin-dir may be v2rayN's own program folder; the log is written on Ctrl+C, a closed window or kill too; runs with macOS bash 3.2.
@@ -29,7 +30,7 @@
 # Exit: 0 every link had at least one working tunnel, 1 at least one link had none, 2 wrong usage, 3 programs missing.
 set -u
 
-SCRIPT_VERSION="1.3"
+SCRIPT_VERSION="1.4"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
@@ -47,7 +48,7 @@ case "$bytes_arg" in
   *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${bytes_arg%M} * 1000000 )) ;;
   *) echo "error: --bytes '$bytes_arg' is not like 500K or 2M" >&2; exit 2 ;;
 esac
-for f in $fps; do case "$f" in chrome|firefox|safari|ios|edge|random|randomized) ;; *) echo "error: unknown fingerprint '$f'" >&2; exit 2 ;; esac; done
+for f in $fps; do case "$f" in chrome|firefox|safari|ios|android|edge|360|qq|random|randomized) ;; *) echo "error: unknown fingerprint '$f'" >&2; exit 2 ;; esac; done
 for c in $clients; do case "$c" in xray|sing-box) ;; *) echo "error: unknown client '$c' (xray, sing-box)" >&2; exit 2 ;; esac; done
 arch=$(uname -m)
 

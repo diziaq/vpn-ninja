@@ -1,0 +1,61 @@
+#!/bin/bash
+# proxy-state.sh v1.1 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
+# without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
+# Runs with macOS's own bash 3.2 and built-in tools. Prints to the screen and to one log without secrets
+# (.private/evidence-raw/ in the repository, else the current folder).
+#
+# Usage:  bash mac/proxy-state.sh [--port 10808]   (local proxy port of the client; v2rayN's default is 10808)
+set -u
+port=10808
+[ "${1:-}" = "--port" ] && [ -n "${2:-}" ] && port="$2"
+root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+out_dir="$root/.private/evidence-raw"; [ -d "$root/.private" ] || out_dir="$PWD"
+mkdir -p "$out_dir"
+log="$out_dir/EVIDENCE-proxy-state-$(date -u +%Y%m%d-%H%M%S).txt"
+exec > >(tee "$log") 2>&1
+sec() { printf '\n---- %s ----\n' "$1"; }
+
+echo "proxy-state.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+sec "System proxy as apps see it (scutil --proxy)"
+scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
+sec "Proxy settings per network service"
+networksetup -listallnetworkservices 2>/dev/null | tail -n +2 | grep -v '^\*' | while IFS= read -r svc; do
+  w=$(networksetup -getwebproxy "$svc" 2>/dev/null | awk -F': ' '/^Enabled/ {e=$2} /^Server/ {s=$2} /^Port/ {p=$2} END {print e" "s":"p}')
+  sw=$(networksetup -getsecurewebproxy "$svc" 2>/dev/null | awk -F': ' '/^Enabled/ {e=$2} /^Server/ {s=$2} /^Port/ {p=$2} END {print e" "s":"p}')
+  so=$(networksetup -getsocksfirewallproxy "$svc" 2>/dev/null | awk -F': ' '/^Enabled/ {e=$2} /^Server/ {s=$2} /^Port/ {p=$2} END {print e" "s":"p}')
+  echo "  $svc: http=[$w] https=[$sw] socks=[$so]"
+done
+sec "VPN client processes"
+# with the parent process: shows which app started each core, and leftovers whose parent is gone (parent 1 = launchd)
+ps -axo pid,ppid,etime,user,comm | awk 'NR == 1 || tolower($0) ~ /v2rayn|xray|sing-box|mihomo/' | grep -v awk | while read -r p pp et u c; do
+  [ "$p" = PID ] && { echo "  PID     PARENT   RUNNING  USER  PROGRAM"; continue; }
+  pc=$(ps -o comm= -p "$pp" 2>/dev/null | sed 's|.*/||'); echo "  $p  $pp(${pc:-gone})  $et  $u  $c"
+done
+sec "Listening local proxy ports"
+lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR == 1 || /xray|sing-box|v2rayN|mihomo/' || true
+lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 && echo "  port $port: listening" || echo "  port $port: NOT listening"
+sec "Tunnel interfaces and the default route"
+ifconfig | awk '/^utun[0-9]+:/ {u=$1} u && /inet / {print "  " u " " $2; u=""}'
+netstat -rn -f inet | awk 'NR <= 4 || /^default|^0\/1|^128\.0\/1/' | sed 's/^/  /'
+sec "DNS resolvers in use"
+scutil --dns | awk '/resolver #/ {r=$0} /nameserver\[/ {print "  " r ": " $3}' | head -n 8
+sec "What websites see"
+# "direct" must bypass a TUN route too: bind to the interface of the default route (e.g. en0, Wi-Fi)
+ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
+direct=$(curl -s --noproxy '*' --interface "${ifc:-en0}" --max-time 8 https://api.ipify.org || echo "no answer")
+via=$(curl -s --max-time 8 -x "socks5h://127.0.0.1:$port" https://api.ipify.org || echo "no answer")
+sys=$(curl -s --max-time 8 https://api.ipify.org || echo "no answer")
+echo "  direct (via ${ifc:-en0}, bypassing proxies and TUN): $direct"
+echo "  through 127.0.0.1:$port (SOCKS):     $via"
+echo "  plain curl (default route, no proxy settings): $sys"
+sec "Reading"
+if [ "$via" = "no answer" ]; then echo "  The local proxy does not answer: the client's core is not running or uses another port."
+elif [ "$via" = "$direct" ]; then echo "  Traffic through the local proxy leaves from your own address: the client is in direct mode or its tunnel is down."
+else echo "  The client's tunnel works (exit $via)."; fi
+scutil --proxy | grep -q 'HTTPSEnable : 1\|SOCKSEnable : 1' || echo "  No system proxy is set: browsers go direct unless the client uses TUN."
+[ "$sys" != "$direct" ] && [ "$sys" != "no answer" ] && echo "  Plain traffic leaves from $sys, not from your own address: a TUN route is active."
+n=$(ps -axo comm | grep -ciE '(^|/)(xray|sing-box|mihomo)$')
+[ "$n" -gt 1 ] && echo "  WARNING: $n VPN cores are running at once: they compete for routes, DNS and the system proxy. Run one."
+echo
+echo "LOG: $log"

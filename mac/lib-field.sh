@@ -5,12 +5,55 @@
 # no test of its own: covered by tools/test/test-field-scripts.sh (stubbed network tools).
 # shellcheck disable=SC2034,SC2086,SC2120  # defaults are read by the sourcing scripts; curl's fields split on purpose; options optional
 
+f_begin() {   # SCRIPT VERSION LOGFILE [NOTE] - the evidence header (CLAUDE.md convention 1); output also goes to LOGFILE
+  F_LOG="$3"; F_STATUS_SET=0
+  exec > >(tee "$F_LOG") 2>&1   # written line by line: whatever happens, the log keeps what was found
+  echo "==== EVIDENCE ===="
+  echo "Script:     mac/$1 v$2${4:+  ($4)}"
+  echo "Run ID:     $(basename "$F_LOG" .txt | grep -oE '[0-9]{8}-[0-9]{6}$')"
+  echo "Machine:    $(hostname -s | shasum -a 256 | cut -c1-12)"
+  echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  (macOS $(sw_vers -productVersion 2>/dev/null) $(uname -m))"
+  echo "$P_SUMMARY"
+  trap 'f_end "INCOMPLETE (interrupted)" interrupt' INT
+}
+f_end() {   # STATUS EXITCODE|interrupt - the closing lines, then exit (Ctrl+C ends with the signal, as a terminal expects)
+  echo
+  echo "Status:     $1"
+  echo "==== END ===="
+  echo "LOG: $F_LOG"
+  if [ "$2" = interrupt ]; then trap - INT; kill -INT $$; fi
+  exit "$2"
+}
 FIELD_SITES_DEFAULT="www.instagram.com"   # one site is enough to show the path works (user, 2026-12-05)
 FIELD_PROBE_DEFAULT="https://proof.ovh.net/files/1Gb.dat"
 
-f_public_ip() {   # [curl options...] -> the public address websites see, or "no answer"
-  local a; a=$(curl -s --max-time 8 "$@" https://api.ipify.org 2>/dev/null) || a=""
-  [[ "$a" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] && echo "$a" || echo "no answer"
+# Address services on different networks: some networks block Cloudflare at times (2026-12-05: ipify and 1.1.1.1
+# failed for minutes while other sites worked), so one Cloudflare-hosted service is no yardstick for "the internet".
+FIELD_IP_SERVICES="https://api.ipify.org https://checkip.amazonaws.com"   # Cloudflare, then Amazon
+FIELD_DIRECT_TARGETS="1.1.1.1=Cloudflare 8.8.8.8=Google"                  # HTTPS by address: no DNS involved
+f_public_ip_timed() {   # [curl options...] -> "ADDRESS (N.Ns ipify|amazonaws)" or "FAIL (reason)", first service that answers
+  local u out rc=0 last=0
+  for u in $FIELD_IP_SERVICES; do
+    rc=0; out=$(curl -s --max-time 6 -w ' %{time_total}' "$@" "$u" 2>/dev/null) || rc=$?
+    local ip="${out%% *}" t="${out##* }"
+    ip=$(printf '%s' "$ip" | tr -d '[:space:]')
+    if [ "$rc" -eq 0 ] && [[ "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+      u="${u#https://}"; u="${u#api.}"; u="${u#checkip.}"; printf '%s (%.1fs %s)' "$ip" "$t" "${u%%.*}"; return 0
+    fi
+    last=$rc
+  done
+  printf 'FAIL (%s)' "$(f_curl_reason "$last")"; return 1
+}
+f_public_ip() {   # [curl options...] -> the public address websites see (first service that answers), or "no answer"
+  local r; r=$(f_public_ip_timed "$@") && echo "${r%% *}" || echo "no answer"
+}
+f_direct() {   # INTERFACE -> "Cloudflare ok 0.2s, Google FAIL": HTTPS by address over the physical interface
+  local x out sep=""
+  for x in $FIELD_DIRECT_TARGETS; do
+    if out=$(curl -s -o /dev/null --interface "$1" --max-time 6 -w '%{time_total}' "https://${x%%=*}/" 2>/dev/null); then printf '%s%s ok %.1fs' "$sep" "${x#*=}" "$out"
+    else printf '%s%s FAIL' "$sep" "${x#*=}"; fi
+    sep=", "
+  done
 }
 f_resolver_seen() {   # [@server] -> the address of the resolver that asked Google on our behalf, or "no answer"
   local a; a=$(dig +short +time=4 +tries=1 TXT o-o.myaddr.l.google.com ${1:+"$1"} 2>/dev/null | tr -d '"' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | head -n 1)
@@ -72,6 +115,16 @@ f_resolver_routes() {   # each resolver macOS uses now -> "address via interface
       *) ifc=$(route -n get "$r" 2>/dev/null | awk '/interface:/ {print $2}') ;; esac
     echo "$r via ${ifc:-unknown}"
   done
+}
+f_dns_paths() {   # one line per way a lookup can travel; through a Tun each goes into the tunnel
+  local u t h
+  u=$(dig +short +time=4 +tries=1 A example.com @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1)
+  t=$(dig +tcp +short +time=4 +tries=1 A example.com @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1)
+  h=$(curl -s --max-time 8 -H 'accept: application/dns-json' 'https://1.1.1.1/dns-query?name=example.com&type=A' 2>/dev/null | grep -oE '"data":"[0-9.]+"' | head -n 1 | sed 's/"data":"//; s/"//')
+  echo "  UDP to 1.1.1.1: ${u:-NO ANSWER}"
+  echo "  TCP to 1.1.1.1: ${t:-NO ANSWER}"
+  echo "  HTTPS (DoH) to 1.1.1.1: ${h:-NO ANSWER}"
+  echo "  the system resolver: $(dig +short +time=4 +tries=1 A example.com 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1 || true)"
 }
 f_same16() {   # a b -> true when both addresses share the first two numbers (same provider network, roughly)
   [ "${1%.*.*}" = "${2%.*.*}" ]

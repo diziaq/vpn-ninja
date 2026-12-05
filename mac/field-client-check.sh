@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# field-client-check.sh v1.1 - is the VPN client that "shows connected" really carrying this Mac's traffic and DNS?
+# field-client-check.sh v1.3 - is the VPN client that "shows connected" really carrying this Mac's traffic and DNS?
 # Steps 3 and 4 of the field check (docs/FIELD-CHECK.md); also the quick check after every server switch.
 #
 # Run it while v2rayN (Tun on) or a Terminal sing-box is connected. Compares with the baseline of step 1
@@ -10,6 +10,9 @@
 #   NO INTERNET       nothing gets through: server unreachable from this network, or the client is stuck;
 #   DNS LEAK          traffic is tunnelled, but lookups leave outside it: measured by the route to each resolver in
 #                     use (no DNS setting is assumed), and against step 1's resolver when step 1 ran.
+# v1.3: the evidence header and Status line of the other scripts (shared f_begin/f_end in lib-field.sh).
+# v1.2: full mode tests DNS by each path (UDP, TCP, DoH to 1.1.1.1, the system resolver): v2rayN on port 443
+#       was reported to lose the internet while traffic still showed (2026-12-05).
 # v1.1: DNS leak measured from the route to each resolver in use, also without step 1.
 # Full mode adds the sites through the VPN, DNS answers, the download speed and a proxy-state.sh snapshot.
 # Writes <log-dir>/EVIDENCE-field-check-<label>-<time>.txt (and the proxy-state log in full mode). Changes nothing.
@@ -37,10 +40,8 @@ case "$bytes_arg" in *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${b
   *) echo "error: --bytes '$bytes_arg' is not like 500K or 10M" >&2; exit 2 ;; esac
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-field-check-$label-$stamp.txt"
-exec > >(tee "$log") 2>&1   # written line by line: Ctrl+C keeps everything so far
 sec() { printf '\n---- %s ----\n' "$1"; }
-echo "$P_SUMMARY"
-echo "field-client-check.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null)  test: $label"
+f_begin field-client-check.sh 1.3 "$log" "test: $label"
 [ "$quick" -eq 1 ] && echo "Expected time: about 15 seconds." || echo "Expected time: about 1 minute (at most about 4)."
 
 base_own=""; base_res=""
@@ -110,6 +111,8 @@ fi
 if [ "$quick" -eq 0 ]; then
   sec "Sites, through the VPN"
   for s in $sites; do f_site "$s"; done
+  sec "DNS lookups by each path (a NO ANSWER here with websites working = names fail once they enter the tunnel)"
+  f_dns_paths
   sec "DNS answers: system resolver vs DNS over HTTPS"
   for s in $sites; do f_dns_compare "$s"; done
   sec "Download speed through the VPN"
@@ -119,5 +122,4 @@ if [ "$quick" -eq 0 ]; then
 fi
 echo
 echo "Result: $verdict ($label)"
-echo "LOG: $log"
-[ "$verdict" = "VPN OK" ]
+f_end "$verdict" "$([ "$verdict" = "VPN OK" ] && echo 0 || echo 1)"

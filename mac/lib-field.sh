@@ -73,6 +73,16 @@ f_resolver_routes() {   # each resolver macOS uses now -> "address via interface
     echo "$r via ${ifc:-unknown}"
   done
 }
+f_dns_paths() {   # one line per way a lookup can travel; through a Tun each goes into the tunnel
+  local u t h
+  u=$(dig +short +time=4 +tries=1 A example.com @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1)
+  t=$(dig +tcp +short +time=4 +tries=1 A example.com @1.1.1.1 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1)
+  h=$(curl -s --max-time 8 -H 'accept: application/dns-json' 'https://1.1.1.1/dns-query?name=example.com&type=A' 2>/dev/null | grep -oE '"data":"[0-9.]+"' | head -n 1 | sed 's/"data":"//; s/"//')
+  echo "  UDP to 1.1.1.1: ${u:-NO ANSWER}"
+  echo "  TCP to 1.1.1.1: ${t:-NO ANSWER}"
+  echo "  HTTPS (DoH) to 1.1.1.1: ${h:-NO ANSWER}"
+  echo "  the system resolver: $(dig +short +time=4 +tries=1 A example.com 2>/dev/null | grep -E '^[0-9.]+$' | head -n 1 || true)"
+}
 f_same16() {   # a b -> true when both addresses share the first two numbers (same provider network, roughly)
   [ "${1%.*.*}" = "${2%.*.*}" ]
 }

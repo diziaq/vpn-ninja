@@ -66,6 +66,10 @@ grep -q 'Expected time: about 1 minute' "$tmp/b1" && grep -q 'www.instagram.com 
   && ok "baseline: expected time, sites and speed lines" || bad "baseline lines"
 ls "$L"/EVIDENCE-field-1-baseline-*.txt >/dev/null 2>&1 && ok "baseline: evidence file written" || bad "baseline evidence"
 
+# 1b. the network does not answer: no baseline saved
+rc=$(FAKE_EXIT=none FAKE_RES=$locres FAKE_CORES="" FAKE_TUN="" run "$tmp/b0" "$root/mac/field-baseline.sh" --log-dir "$tmp/nonet")
+[[ "$rc" == 1 ]] && grep -q 'did not answer' "$tmp/b0" && [[ ! -f "$tmp/nonet/baseline.env" ]] && ok "baseline: network silent, nothing saved" || { bad "baseline without network (exit $rc)"; tail -n 4 "$tmp/b0"; }
+
 # 2. baseline refused while a VPN runs; baseline.env untouched
 cp "$L/baseline.env" "$tmp/env.before"
 rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/b2" "$root/mac/field-baseline.sh" --log-dir "$L")
@@ -108,7 +112,7 @@ rc=$(FAKE_RES_IF=en0 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TU
 # 8. full mode: sites, DNS answers, speed, proxy-state snapshot
 rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c6" "$root/mac/field-client-check.sh" --log-dir "$L" --label full)
 [[ "$rc" == 0 ]] && grep -q 'Sites, through the VPN' "$tmp/c6" && grep -q 'DoH 1.1.1.1: 198.51.100.80' "$tmp/c6" \
-  && grep -q 'Download speed through the VPN' "$tmp/c6" && grep -q -- '---- Reading ----' "$tmp/c6" && ls "$L"/EVIDENCE-proxy-state-*.txt >/dev/null 2>&1 \
+  && grep -q 'Download speed through the VPN' "$tmp/c6" && grep -q 'UDP to 1.1.1.1: 198.51.100.80' "$tmp/c6" && grep -q 'HTTPS (DoH) to 1.1.1.1: 198.51.100.80' "$tmp/c6" && grep -q -- '---- Reading ----' "$tmp/c6" && ls "$L"/EVIDENCE-proxy-state-*.txt >/dev/null 2>&1 \
   && ok "client check full mode: sites, DNS answers, speed, snapshot log" || { bad "full mode (exit $rc)"; tail -n 12 "$tmp/c6"; }
 
 # 9. no baseline in the folder: UNSURE, not a false OK

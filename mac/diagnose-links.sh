@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# diagnose-links.sh v1.2 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
+# diagnose-links.sh v1.3 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
 #
 # For each non-empty line of the input file:
 #   1. the link's settings, secrets masked (address, port, type, camouflage name, fingerprint);
@@ -21,13 +21,15 @@
 # Usage:  bash mac/diagnose-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--fingerprints "chrome firefox safari"]
 #                                    [--bytes 2M] [--clients "xray sing-box"] [--probe-url URL]
 #         (missing required values are asked; VPN_<FLAG> variables also supply them)
+# v1.3: a server that takes the connection and never answers no longer hangs the run (the certificate read had no
+#       time limit; server C, 2026-12-05); such a server gets one tunnel try per client; one parameter line.
 # v1.2: --bin-dir may be v2rayN's own program folder; the log is written on Ctrl+C, a closed window or kill too; runs with macOS bash 3.2.
 # v1.1: parameters via lib/params.sh; --bin-dir and --log-dir required (no defaults into .private/).
 # Keep links.txt private (it holds the links); the log holds none of their secrets.
 # Exit: 0 every link had at least one working tunnel, 1 at least one link had none, 2 wrong usage, 3 programs missing.
 set -u
 
-SCRIPT_VERSION="1.2"
+SCRIPT_VERSION="1.3"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
@@ -39,6 +41,7 @@ p_def bytes_arg --bytes        opt  size   2M  "download per tunnel test (K or M
 p_def clients   --clients      opt  text   "xray sing-box" "clients to try (space-separated: xray, sing-box)"
 p_def probe_url --probe-url    opt  url    https://proof.ovh.net/files/1Gb.dat "file to download a range of"
 p_parse "$@"
+P_SUMMARY_QUIET=1   # printed once below, into the log too
 p_complete
 case "$bytes_arg" in
   *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${bytes_arg%M} * 1000000 )) ;;
@@ -88,6 +91,9 @@ case " $clients " in *" sing-box "*)
 for b in $xray $singbox; do xattr -d com.apple.quarantine "$b" 2>/dev/null; chmod 755 "$b"; done   # own copies; Gatekeeper would block
 
 # --- helpers ---
+limited() {   # SECONDS COMMAND... - run with a time limit (macOS has no timeout command; perl is built in)
+  perl -e 'alarm shift; exec @ARGV' "$@"
+}
 urldecode() { local s="${1//+/ }"; printf '%b' "${s//%/\\x}"; }
 mask() { local v="$1"; [ ${#v} -le 4 ] && echo "****" || echo "${v:0:4}..."; }
 free_port() { local p; for p in $(seq 21080 21180); do nc -z 127.0.0.1 "$p" 2>/dev/null || { echo "$p"; return; }; done; echo 21181; }
@@ -192,22 +198,28 @@ while IFS= read -r line || [ -n "$line" ]; do
   if [ "$ok" -eq 0 ]; then say "   no TCP connection: address or port blocked from this network"; bad=$((bad + 1)); summary="$summary
 link $n ${lname:-unnamed}: TCP blocked"; continue; fi
 
-  tls=$(curl -s --resolve "$lsni:$lport:$lhostaddr" --max-time 20 -o "$work/page" -w '%{http_code} %{time_appconnect} %{size_download} %{ssl_verify_result}' "https://$lsni:$lport/" 2>/dev/null || echo "000 0 0 1")
+  tls=$(curl -s --resolve "$lsni:$lport:$lhostaddr" --connect-timeout 10 --max-time 20 -o "$work/page" -w '%{http_code} %{time_appconnect} %{size_download} %{ssl_verify_result}' "https://$lsni:$lport/" 2>/dev/null || echo "000 0 0 1")
   # shellcheck disable=SC2086  # split curl's four fields on purpose
   set -- $tls
-  cert=$(echo | openssl s_client -connect "$lhostaddr:$lport" -servername "$lsni" 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed 's/^subject=//')
+  hang=0; cert=""
+  if awk -v t="$2" 'BEGIN { exit !(t > 0) }'; then   # a handshake happened: read the certificate, 10 s at most
+    cert=$(echo | limited 10 openssl s_client -connect "$lhostaddr:$lport" -servername "$lsni" 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed 's/^subject=//')
+  elif [ "$1" = 000 ] && [ "${3%.*}" -eq 0 ]; then hang=1; fi
   if [ "$1" != 000 ] && [ "$4" = 0 ]; then
     say "   TLS via the address: camouflage answers (HTTP $1, handshake ${2} s, certificate valid for $lsni: ${cert:-?}), page ${3} bytes"
   else
     say "   TLS via the address: no valid answer (HTTP $1, ${3} bytes, verify result $4${cert:+, certificate: $cert})"
   fi
+  [ "$hang" -eq 1 ] && say "   the server took the connection but never answered the TLS handshake: every client times out too (server side: server/reality-check.sh)"
   sz=${3%.*}
   if [ "$1" = 000 ] && [ "$sz" -ge 12000 ] && [ "$sz" -le 20000 ]; then say "   WARNING: transfer stopped at $sz bytes: looks like the ~16 KB freeze"; fi
 
   best=""
   for c in $clients; do
     if [ "$c" = sing-box ] && [ "$ltype" = xhttp ]; then say "     skip  sing-box: no XHTTP in upstream sing-box (the router's podkop-engine has it)"; continue; fi
-    for f in $fps; do tunnel_test "$c" "$f" && best="$best $c/$f"; done
+    tfps="$fps"; [ "$hang" -eq 1 ] && tfps="${fps%% *}"   # a silent server: one try per client is proof enough
+    for f in $tfps; do tunnel_test "$c" "$f" && best="$best $c/$f"; done
+    [ "$tfps" != "$fps" ] && say "     skip  $c: other fingerprints (the server does not answer handshakes)"
   done
   if [ -n "$best" ]; then summary="$summary
 link $n ${lname:-unnamed}: TCP $ok/3, tunnel works with:$best"

@@ -86,4 +86,17 @@ ilog=$(find "$tmp/out5" -name 'EVIDENCE-diagnose-links-*.txt' | head -n 1)
   && ok "Ctrl+C: log written, marked INCOMPLETE, no secrets" || { bad "interrupted run log"; ls "$tmp/out5"; tail -n 5 "$tmp/int.out"; }
 pgrep -f "$tmp/" >/dev/null && bad "a client process survived Ctrl+C" || ok "no client process left after Ctrl+C"
 
+# v1.3: a server that takes the connection and never answers (server C, 2026-12-05) must not hang the run
+python3 -c 'import socket; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", 20999)); s.listen(50); c=[]; [c.append(s.accept()) for _ in iter(int, 1)]' &
+silent=$!
+echo "vless://$uuid@127.0.0.1:20999?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.microsoft.com&fp=chrome&pbk=$pub&sid=ab12&type=tcp#silent" > "$tmp/silent.txt"
+t0=$(date +%s); rc=0
+/bin/bash "$root/mac/diagnose-links.sh" "$tmp/silent.txt" --fingerprints "chrome firefox safari" --bin-dir "$tmp/v2bin" --log-dir "$tmp/out7" > "$tmp/silent.out" 2>&1 || rc=$?
+el=$(( $(date +%s) - t0 )); kill "$silent" 2>/dev/null || true
+[[ "$rc" -eq 1 ]] && grep -q 'never answered the TLS handshake' "$tmp/silent.out" && grep -q 'skip  xray: other fingerprints' "$tmp/silent.out" \
+  && grep -q 'NO working tunnel' "$tmp/silent.out" && [[ "$el" -lt 240 ]] \
+  && ok "silent server: run ends by itself in ${el} s, says the handshake is never answered, one try per client" \
+  || { bad "silent server (exit $rc, ${el} s)"; tail -n 12 "$tmp/silent.out"; }
+[[ "$(grep -c '^Parameters:' "$tmp/silent.out")" -eq 1 ]] && ok "one parameter line" || bad "parameter line printed $(grep -c '^Parameters:' "$tmp/silent.out") times"
+
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

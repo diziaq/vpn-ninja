@@ -58,9 +58,11 @@ with DNS over HTTPS (substituted answers show), the direct speed. Saves `baselin
 ```
 bash mac/diagnose-links.sh ~/vpn-field/links.txt
 ```
-Time: about 10 seconds per working test; a test that fails waits up to about 3 minutes. Four links with the default
-three fingerprints: typically 3-6 minutes; when everything fails, up to about 40 minutes. To shorten:
-add `--fingerprints firefox`.
+Time: about 10 seconds per working test, about 1 minute per test that fails. A server that takes the connection but
+never answers the handshake (as C on 2026-12-05) gets one try per client: about 2-3 minutes for that link. Four links
+with the default three fingerprints: typically 3-6 minutes, at most about 25. To shorten: add `--fingerprints firefox`.
+`PART ... download HTTP 429` means the tunnel works and the download source refused more requests from that server's
+address (rate limit, L51): count it as working.
 Per link: the port reachable (TCP), **a plain TLS visit passed on to the camouflage site** (if not: the server side
 hangs, step 3), and a real tunnel per client and fingerprint with the exit address and speed.
 

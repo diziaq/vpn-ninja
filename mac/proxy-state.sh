@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# proxy-state.sh v1.3 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# proxy-state.sh v1.4 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
 # Prints to the screen and to one log without secrets in --log-dir.
@@ -9,6 +9,8 @@
 # v1.2: parameters via lib/params.sh; --log-dir required (no default into .private/).
 # v1.3: one client's core pair (v2rayN: Xray + TUN helper) is normal; warns about cores of different programs,
 #       duplicates, leftovers without a parent, and a TUN helper older than the core.
+# v1.4: clearer labels (own address, what browsers see); warns when the VPN works but browsers go direct (no
+#       system proxy, no TUN): the cause of v2rayN "showing my own address" in 13 snapshots on 2026-12-05.
 set -u
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
@@ -23,7 +25,7 @@ exec > >(tee "$log") 2>&1
 echo "$P_SUMMARY"
 sec() { printf '\n---- %s ----\n' "$1"; }
 
-echo "proxy-state.sh v1.3  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+echo "proxy-state.sh v1.4  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
 sec "System proxy as apps see it (scutil --proxy)"
 scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
 sec "Proxy settings per network service"
@@ -53,14 +55,18 @@ ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
 direct=$(curl -s --noproxy '*' --interface "${ifc:-en0}" --max-time 8 https://api.ipify.org || echo "no answer")
 via=$(curl -s --max-time 8 -x "socks5h://127.0.0.1:$port" https://api.ipify.org || echo "no answer")
 sys=$(curl -s --max-time 8 https://api.ipify.org || echo "no answer")
-echo "  direct (via ${ifc:-en0}, bypassing proxies and TUN): $direct"
+echo "  your own address (via ${ifc:-en0}, bypassing the VPN on purpose): $direct"
 echo "  through 127.0.0.1:$port (SOCKS):     $via"
-echo "  plain curl (default route, no proxy settings): $sys"
+echo "  what browsers see without a proxy setting (default route): $sys"
 sec "Reading"
 if [ "$via" = "no answer" ]; then echo "  The local proxy does not answer: the client's core is not running or uses another port."
 elif [ "$via" = "$direct" ]; then echo "  Traffic through the local proxy leaves from your own address: the client is in direct mode or its tunnel is down."
 else echo "  The client's tunnel works (exit $via)."; fi
-scutil --proxy | grep -q 'HTTPSEnable : 1\|SOCKSEnable : 1' || echo "  No system proxy is set: browsers go direct unless the client uses TUN."
+sysproxy=1; scutil --proxy | grep -q 'HTTPSEnable : 1\|SOCKSEnable : 1' || sysproxy=0
+if [ "$sysproxy" -eq 0 ] && [ "$sys" = "$direct" ] && [ "$via" != "no answer" ] && [ "$via" != "$direct" ]; then
+  echo "  WARNING: the VPN works (exit $via) but browsers go direct (your own address): no system proxy and no TUN."
+  echo "           In v2rayN: System proxy -> Set system proxy, or turn Tun on."
+elif [ "$sysproxy" -eq 0 ]; then echo "  No system proxy is set: browsers use the TUN if one is up, else go direct."; fi
 [ "$sys" != "$direct" ] && [ "$sys" != "no answer" ] && echo "  Plain traffic leaves from $sys, not from your own address: a TUN route is active."
 # Cores: one app may run a pair (v2rayN in TUN mode: Xray plus a root sing-box helper from its own folder).
 # Warn about cores from different programs, two copies of one core, a core left over after its app quit, and a

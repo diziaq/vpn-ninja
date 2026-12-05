@@ -145,6 +145,18 @@ bash mac/field-client-check.sh --label singbox-C-443
 ```
 Then stop sing-box in window 1 with Ctrl+C. Repeat for other config files with their labels.
 
+## 6b. A failure that comes and goes: watch while you use the VPN
+
+**Prepare: VPN ON** with the client and link being watched (as in 4a or 6a). A second Terminal window, step 0b there.
+**Run** and leave it open while you browse normally (30 minutes; Ctrl+C ends it earlier, the log stays):
+```
+bash mac/watch-vpn.sh --label v2rayN-C-443 --relay C=<server C address>:443:<C's camouflage name> --relay A=<server A address>:443:<A's camouflage name>
+```
+Every 10 seconds one line: what websites see, the client's local port, each server's relay tested outside the tunnel,
+and the client's process ids; "<-- CHANGE" marks where a failure starts and ends. When the internet stops, note the
+time. A `C FAIL` in the relay column means the server side (step 3); `route FAIL` with the relays ok means the client
+or the path to the server.
+
 ## 7. Send the logs
 
 **7a. Prepare:** VPN either way. Delete `~/vpn-field/links.txt` (it holds the links).

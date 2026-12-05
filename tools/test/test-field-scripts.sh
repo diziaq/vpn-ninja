@@ -9,7 +9,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d) || exit 2
-trap 'rm -rf -- "$tmp"' EXIT
+trap '[ -n "${KEEPTMP:-}" ] || rm -rf -- "$tmp"' EXIT
 fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
@@ -19,7 +19,8 @@ stub() { printf '#!/bin/bash\n%s\n' "$2" > "$tmp/bin/$1"; chmod +x "$tmp/bin/$1"
 stub curl 'a="$*"
 case "$a" in
   *api.ipify.org*) case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
-                   [ "$v" = none ] && exit 28; printf %s "$v" ;;
+                   [ "$v" = none ] && exit 28; printf %s "$v"; case "$a" in *time_total*) printf " 0.3" ;; esac ;;
+  *--interface*) [ "${FAKE_RELAY:-ok}" = ok ] || exit 28; printf 0.15 ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
   *-r\ 0-*) printf "206 10000000 2.0" ;;
   *http_code*) printf "200 0.05 0.20 0.30" ;;
@@ -38,7 +39,7 @@ esac'
 stub scutil 'case "$1" in --proxy) echo "  HTTPSEnable : ${FAKE_SYSPROXY:-0}" ;; --dns) echo "  nameserver[0] : 192.168.1.1" ;; esac'
 stub ps 'a="$*"
 case "$a" in
-  *"pid=,comm="*) printf "%s" "${FAKE_CORES:-}" | awk "NF {print \$1, \$4}" ;;
+  *"pid=,comm="*) printf "%s" "${FAKE_CORES:-}" | awk "NF {p = \$1; \$1 = \$2 = \$3 = \"\"; sub(/^ +/, \"\"); print p, \$0}" ;;
   *"pid=,ppid=,etime=,comm="*) printf "%s" "${FAKE_CORES:-}" ;;
   *"-o comm= -p"*) echo "/Applications/v2rayN.app/Contents/MacOS/v2rayN" ;;
   *) echo "  PID  PPID ELAPSED USER COMM"; printf "%s" "${FAKE_CORES:-}" | awk "NF {print \$1, \$2, \$3, \"user\", \$4}" ;;
@@ -122,5 +123,15 @@ rc=$(FAKE_RES_IF=utun4 FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_
 # 10. a missing required parameter without a terminal: exit 2, named
 rc=$(run "$tmp/c8" "$root/mac/field-client-check.sh" --log-dir "$L")
 [[ "$rc" == 2 ]] && grep -q -- '--label' "$tmp/c8" && ok "missing --label without a terminal: exit 2, named" || { bad "missing label (exit $rc)"; cat "$tmp/c8"; }
+
+# 11. watch-vpn.sh: samples with exit, SOCKS, relay and cores; a failing relay is counted
+rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_RELAY=ok run "$tmp/w1" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
+[[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s\) \| socks $srv \([0-9.]+s\) \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -q 'finished: 2 samples, 0 with a failure' "$tmp/w1" \
+  && ok "watch: sample line with exit, SOCKS, relay and cores" || { bad "watch (exit $rc)"; tail -n 5 "$tmp/w1"; }
+rc=$(FAKE_EXIT=none FAKE_VIA=none FAKE_CORES="$core1" FAKE_RELAY=fail run "$tmp/w2" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
+grep -q 'route FAIL (timeout) | socks FAIL (timeout) | C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
+  && ok "watch: failures shown and counted" || { bad "watch failures"; tail -n 5 "$tmp/w2"; }
+rc=$(run "$tmp/w3" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --relay 'C=bad')
+[[ "$rc" == 2 ]] && grep -q "is not like" "$tmp/w3" && ok "watch: a malformed --relay is refused" || bad "watch bad relay (exit $rc)"
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

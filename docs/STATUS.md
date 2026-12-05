@@ -69,7 +69,10 @@ not guaranteed), so CN units are accepted as MAIN after Wi-Fi checks W1-W3 (D-22
 ordered** from two sellers via Avito Delivery to a pickup point, expected in the first week of December: MAIN
 (cable only: needs a 5 V / 3 A USB-C charger; the seller may preinstall OpenWrt, which we replace through recovery
 mode) and SPARE (adapter included, 3-month Avito Guarantee: test on stock firmware within the guarantee, flash later).
-Both label photos genuine-looking (GL-MT3000, CN, MAC prefix 94:83:C4). No hardware test before departure. Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
+Both label photos genuine-looking (GL-MT3000, CN, MAC prefix 94:83:C4). **First unit inspected 2026-12-05**
+(`router/router_1_inspection.txt`): stock GL.iNet firmware (OpenWrt 21.02-SNAPSHOT, kernel 5.4), board
+`glinet,mt3000-snand`, country code CN, 491 MB RAM, admin page at 192.168.8.1. OpenWrt 25.12.6's image lists
+`glinet,mt3000-snand` among its supported devices, so the stock Local Upgrade (path A) should accept it. No hardware test before departure. Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
 packages cached in `.private/downloads/router-kit/`). Arrival check: Router arrival check tab.
 
 ## Known issues and lessons

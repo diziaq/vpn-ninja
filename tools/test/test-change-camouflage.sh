@@ -113,7 +113,22 @@ inct "python3 -c 'import json; c=json.load(open(\"/usr/local/etc/xray/config.jso
   && ok "config: dest and serverNames new, private key unchanged" || bad "config content"
 ! grep -q "$uuid\|$priv\|vless://" "$tmp"/*.out && ok "no client id, key or link printed in any run" || bad "a secret was printed"
 inct 'ls /root/EVIDENCE-camouflage-*.txt >/dev/null' && ok "evidence files in /root" || bad "no evidence"
+# the same site again, with the links file out of line (as after the cut session on C): verified and brought in line
+inct "sed -i 's/sni=$camo/sni=silent.invalid/' /root/vpn-links.txt"
+before2=$(inct 'sha256sum /usr/local/etc/xray/config.json' | awk '{print $1}')
 run again --camouflage "$camo" --yes
-[[ "$(cat "$tmp/again.rc")" -eq 1 ]] && has again "NO CHANGE: $camo is already the camouflage site" && ok "same site again: no change" || bad "second run (exit $(cat "$tmp/again.rc"))"
+[[ "$(cat "$tmp/again.rc")" -eq 0 ]] && has again "ALREADY SET: $camo \(ports 443 8443 relay; links in line\)" && [[ "$(inct "grep -c 'sni=$camo&' /root/vpn-links.txt")" -eq 2 ]] \
+  && [[ "$(inct 'sha256sum /usr/local/etc/xray/config.json' | awk '{print $1}')" == "$before2" ]] \
+  && ok "same site again: relays verified, links brought in line, config untouched" || { bad "second run (exit $(cat "$tmp/again.rc"))"; tail -n 8 "$tmp/again.out"; }
+
+# a hang-up during the change (the SSH session cut by the Xray restart, server C 2026-12-05) must not stop it half-way
+inct 'cp "$(ls /usr/local/etc/xray/config.json.bak-* | head -n 1)" /usr/local/etc/xray/config.json && systemctl restart xray; sed -i "s/sni=[^&]*/sni=silent.invalid/" /root/vpn-links.txt; rm -f /root/EVIDENCE-camouflage-*.txt'
+docker exec -d "$cid" bash -c "bash /root/change-camouflage.sh --camouflage $camo --yes > /tmp/hup.out 2>&1"
+for _ in $(seq 1 40); do inct 'grep -q "xray run -test: OK" /root/EVIDENCE-camouflage-*.txt' 2>/dev/null && break; sleep 0.5; done
+inct 'pkill -HUP -f "bash /root/change-camouflage.sh"' || true   # the script may already be past the restart
+for _ in $(seq 1 60); do inct 'pgrep -f "bash /root/change-camouflage.sh" >/dev/null' || break; sleep 0.5; done
+ev=$(inct 'cat /root/EVIDENCE-camouflage-*.txt')
+grep -q "Status: CHANGED: silent.invalid -> $camo" <<< "$ev" && grep -q 'SSH session closed; going on' <<< "$ev" && [[ "$(inct "grep -c 'sni=$camo&' /root/vpn-links.txt")" -eq 2 ]] \
+  && ok "hang-up during the change: it finished, proved the ports, updated the links, logged the hang-up" || { bad "hang-up"; tail -n 12 <<< "$ev"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

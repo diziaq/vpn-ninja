@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154  # params.sh is found at run time and sets the parameters
-# change-camouflage.sh v1.2 - give a server a new Reality camouflage site, keeping its keys and client IDs.
+# change-camouflage.sh v1.3 - give a server a new Reality camouflage site, keeping its keys and client IDs.
 #
 # For a server whose camouflage site it can no longer reach: every client handshake then hangs (server C,
 # 2026-12-05, LESSONS L55; found by server/reality-check.sh). Steps:
@@ -14,6 +14,8 @@
 #      the password manager afterwards: read them in an SSH session with cat /root/vpn-links.txt.
 # Nothing secret is printed. Evidence: /root/EVIDENCE-camouflage-<time>.txt.
 #
+# v1.3: a closed SSH session no longer stops the change half-way (on C the restart cut the session before the proof
+#       and the links update); the site already set: verifies the relays and brings the links' sni in line.
 # v1.2: without --camouflage it tries find-camouflage.sh's stored ranked list first (fast swap to a healthy site,
 #       user's idea, 2026-12-05); the /24 scan only when no list is younger than --max-age days.
 # v1.1: waits for its log copy before exiting (v1.0's last lines, the result, were lost over SSH on server C).
@@ -36,7 +38,7 @@ p_def maxage  --max-age    opt  int:0-365 7 "days a stored ranked list is used (
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.2"
+SCRIPT_VERSION="1.3"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-camouflage-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-camouflage-$STAMP.txt"
@@ -66,6 +68,11 @@ steady() {   # NAME -> answers 3 times in a row, and a page comes back over HTTP
 relay_ok() {   # PORT NAME -> a TLS visit to this server's port is passed on to NAME
   curl -s -o /dev/null --connect-timeout 8 --max-time 10 --resolve "$2:$1:127.0.0.1" "https://$2:$1/"
 }
+sync_links() {   # NAME -> every link's sni= set to NAME (the links belong to this server); prints the count
+  [ -f "$links" ] || { echo "  links file $links: not found"; return 0; }
+  sed -i "s/sni=[^&#]*/sni=$1/g" "$links"
+  echo "  links file: sni = $1 in $(grep -c "sni=$1" "$links") link(s) (not printed)"
+}
 
 old=$(python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); print(sorted({(i["streamSettings"]["realitySettings"].get("dest") or i["streamSettings"]["realitySettings"]["target"]).rsplit(":",1)[0] for i in c["inbounds"] if i.get("streamSettings",{}).get("realitySettings")})[0])' "$conf" 2>/dev/null)
 ports=$(python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); print(" ".join(str(i["port"]) for i in c["inbounds"] if i.get("streamSettings",{}).get("realitySettings")))' "$conf" 2>/dev/null)
@@ -77,7 +84,14 @@ echo
 echo "---- 1. The new camouflage site ----"
 new=""
 if [ -n "$camo" ]; then
-  [ "$camo" != "$old" ] || end "NO CHANGE: $camo is already the camouflage site" 1
+  if [ "$camo" = "$old" ]; then   # idempotent: verify the effective state and bring the links in line
+    echo "  $camo is already the camouflage site: checking Xray, the relay per port and the links file"
+    [ "$(systemctl is-active xray)" = active ] || end "ALREADY SET, BUT Xray is not active" 1
+    for p in $ports; do relay_ok "$p" "$camo" || end "ALREADY SET, BUT port $p does not pass a TLS visit on to $camo" 1
+      echo "  port $p: a TLS visit is passed on to $camo"; done
+    sync_links "$camo"
+    end "ALREADY SET: $camo (ports $ports relay; links in line)" 0
+  fi
   if steady "$camo"; then new="$camo"; echo "  $camo answers TLS 1.3 + h2 from this server, 3 of 3, and serves a page"
   else end "NO CHANGE: $camo does not answer TLS 1.3 + h2 steadily from this server" 1; fi
 else
@@ -123,6 +137,10 @@ fi
 
 echo
 echo "---- 2. Change, test, restart, prove ----"
+# Restarting Xray can cut this very SSH session (when the operator's VPN runs through this server, as on C
+# 2026-12-05). From here on a hang-up must not stop the job half-way: keep going, write to the evidence file only.
+trap '' PIPE
+trap 'exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; exec >>"$EVIDENCE" 2>&1; echo "  (the SSH session closed; going on, the result is in $EVIDENCE)"' HUP
 cp -p "$conf" "$conf.bak-$STAMP" && echo "  backup: $conf.bak-$STAMP"
 [ -f "$links" ] && cp -p "$links" "$links.bak-$STAMP" && echo "  backup: $links.bak-$STAMP"
 rollback() {
@@ -156,10 +174,7 @@ for p in $ports; do
   relay_ok "$p" "$new" || rollback "port $p does not pass a TLS visit on to $new"
   echo "  port $p: a TLS visit is passed on to $new"
 done
-if [ -f "$links" ]; then
-  sed -i "s/sni=$(printf '%s' "$old" | sed 's/[.]/\\./g')&/sni=$new\&/g" "$links"
-  echo "  links file: sni changed in $(grep -c "sni=$new&" "$links") link(s) (not printed)"
-fi
+sync_links "$new"
 echo
 echo "Next: in an SSH session, cat $links; replace the links in the password manager and in every client"
 echo "(in v2rayN: edit the server, SNI = $new; or delete and re-import the link)."

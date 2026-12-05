@@ -83,7 +83,8 @@ bash mac/check-server.sh --name C --ip <server C address>
 ```
 Time: about 1 minute (Xray state and restarts, memory, disk, traffic, logins, firewall, updates).
 
-**3c. Only if reality-check says the camouflage target cannot be reached** (server C, 2026-12-05): give the server a
+**3c. Only if reality-check says the camouflage target cannot be reached** (server C, 2026-12-05; why this breaks the
+VPN and how to guard against it: [CAMOUFLAGE.md](CAMOUFLAGE.md)): give the server a
 new camouflage site. Keys and client IDs stay; only the `sni` of its links changes. First see what it would pick
 (about 2 minutes, changes nothing):
 ```

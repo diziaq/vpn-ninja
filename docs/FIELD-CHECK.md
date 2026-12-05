@@ -83,6 +83,16 @@ bash mac/check-server.sh --name C --ip <server C address>
 ```
 Time: about 1 minute (Xray state and restarts, memory, disk, traffic, logins, firewall, updates).
 
+**3c. Only if reality-check says the camouflage target cannot be reached** (server C, 2026-12-05): give the server a
+new camouflage site. Keys and client IDs stay; only the `sni` of its links changes. First see what it would pick
+(about 2 minutes, changes nothing):
+```
+bash mac/run-on-server.sh --name C --ip <server C address> --script server/change-camouflage.sh -- --dry-run
+```
+Then the same command without `-- --dry-run`: it asks before changing, rolls back by itself if a port does not relay
+afterwards. Then in an SSH session `cat /root/vpn-links.txt`, update the password manager and every client (v2rayN:
+edit the server, SNI = the new name), and run 3b again: the verdict must be OK.
+
 ## 4. v2rayN, one server and port at a time
 
 **4a. Prepare: VPN ON with v2rayN only.**

@@ -13,6 +13,8 @@
 #   - private and local addresses (router page, printers, Remote Desktop on the LAN) go direct;
 #   - outbounds bind to the real interface (auto_detect_interface), so the tunnel never loops into itself;
 #   - a local proxy on 127.0.0.1 only (mixed SOCKS/HTTP, default port 1080) for apps that want one.
+#   macOS sends lookups to a resolver on the local subnet (the home router) around any TUN: while using this config,
+#   set a resolver off the subnet: networksetup -setdnsservers Wi-Fi 1.1.1.1 (undo: ... Wi-Fi Empty).
 #   It is for upstream sing-box (the macOS release; podkop-engine has no TUN), which has no XHTTP: XHTTP links are
 #   left out with a note. Checked with --upstream (the upstream sing-box linux-arm64-musl release, in the container).
 #   Run it as root (sudo sing-box run -c config.json). Do NOT use it on the employer's laptop next to GlobalProtect

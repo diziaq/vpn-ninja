@@ -32,6 +32,7 @@ TABS = [
     ("plan", "Plan", "guide.html", "The whole path, step by step: status, results, lessons."),
     ("explained", "VPN explained", "vpn-explained.html", "Concepts: the chain, the filter, Reality, risks."),
     ("arrival", "Router arrival check", "router-arrival-check.html", "Checking a GL-MT3000 at pickup and at home."),
+    ("adapter", "Adapter check", "adapter-check.html", "USB-C network adapter + cable + router, checked in 7 steps."),
     ("setup", "Router setup", "router-setup.html", "OpenWrt and Podkop on a GL-MT3000, Global or CN."),
     ("v1", "Plan v1 (history)", "plan-v1-gated-rollout.html", "The original gated plan of 2026-11-05; superseded by the Plan tab."),
 ]

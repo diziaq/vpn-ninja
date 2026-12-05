@@ -106,11 +106,11 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 ## Folder map
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
-  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MAC-SETTINGS.md` (Mac DNS and client settings, with and without the router); `FIELD-CHECK.md` (step-by-step check of every link on a Mac on plain Wi-Fi, logs into one folder); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
+  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MAC-SETTINGS.md` (Mac DNS and client settings, with and without the router); `FIELD-CHECK.md` (step-by-step check of every link on a Mac on plain Wi-Fi, logs into one folder); `CAMOUFLAGE.md` (how Reality depends on the camouflage site, the server C incident, mitigation and detection); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
   `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `reality-check.sh` v1.0 (read-only: does each port pass a TLS visit on to its camouflage site, and why not), `journal-report.sh` v1.2 (read-only:
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `reality-check.sh` v1.1 (read-only: does each port pass a TLS visit on to its camouflage site, and why not), `change-camouflage.sh` v1.0 (new camouflage site, keys and IDs kept, rollback), `journal-report.sh` v1.2 (read-only:
   journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), `test-web-start.sh`/`test-web-stop.sh` v2.0 (Phase 2a
   test web server, systemd services, firewall undone), SSH fix;
   `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none

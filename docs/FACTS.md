@@ -24,6 +24,11 @@ Terms: [glossary](GLOSSARY.md).
 
 ## Protocols and software
 
+- REALITY server (https://github.com/XTLS/REALITY, `tls.go`, read 2026-12-05): dials `dest` at the start of
+  `Server()` for every incoming connection, before reading or authenticating the ClientHello, and mirrors the client's
+  bytes to it; unauthenticated visitors are relayed to the real site; for authenticated clients it reads the shape of
+  the site's answer (TLS 1.3, X25519 or X25519MLKEM768, record lengths) and runs its own handshake; no handshake or
+  read time limit in `Server()` ("TODO: Probe some time-outs"); a failed dial closes the client connection.
 - Xray-core current release seen: 26.10.31. `xray x25519` prints `PrivateKey:` and
   `Password (PublicKey):`. Reality on non-443 ports triggers a warning.
 - AmneziaWG 1.5 and 2.0 are vulnerable to blocking; Amnezia recommends 3.1 for self-hosted; 2.0 and 3.1

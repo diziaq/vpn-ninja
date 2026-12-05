@@ -4,8 +4,9 @@ For the user setting up a VPN client on a **personal** Mac (never on the employe
 covers that). Terms: [glossary](GLOSSARY.md). Why v2rayN: it runs Xray, the same engine as our servers, so both
 [link types](GLOSSARY.md#g-variants) (Vision on 443, XHTTP on 8443), every fingerprint and the key exchange Xray
 26.9.8+ requires work (LESSONS L50, L52); it installs from GitHub, not from the Russian App Store, which has removed
-many VPN clients. Tested release: **7.25.6** (2026-10-11, Xray 26.10.10 inside). Menu names below follow v2rayN's
-wording as far as documented; where they differ on your screen, the agent corrects this page.
+many VPN clients. Tested release: **7.25.6** (2026-10-11, Xray 26.10.10 inside), installed and connected on
+macOS 26 on 2026-12-05 (server C, Vision link: the browser showed the server's address). Where a menu name differs
+on your screen, the agent corrects this page.
 
 ## 1. Get the installer (checked copy)
 
@@ -48,7 +49,9 @@ The links stay inside v2rayN's settings on this Mac; do not paste them anywhere 
 
 ## 4. Check the core and the fingerprint
 
-- **Core:** Settings → Core type settings: VLESS uses **Xray** (the default).
+- **Core:** Settings → **Option settings**: the core choices are all **Xray** by default; nothing to change.
+  (The Settings menu of 7.25.6 on macOS lists: Option settings, Routing settings, DNS settings, Full config template
+  setting.)
 - **Fingerprint:** double-click a server: **Fingerprint** shows `chrome` (from the link). If a network blocks it
   (reported on MTS), set `firefox` or `safari`: all three work with our servers (L52).
 

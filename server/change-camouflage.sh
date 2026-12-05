@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154  # params.sh is found at run time and sets the parameters
-# change-camouflage.sh v1.1 - give a server a new Reality camouflage site, keeping its keys and client IDs.
+# change-camouflage.sh v1.2 - give a server a new Reality camouflage site, keeping its keys and client IDs.
 #
 # For a server whose camouflage site it can no longer reach: every client handshake then hangs (server C,
 # 2026-12-05, LESSONS L55; found by server/reality-check.sh). Steps:
@@ -14,10 +14,12 @@
 #      the password manager afterwards: read them in an SSH session with cat /root/vpn-links.txt.
 # Nothing secret is printed. Evidence: /root/EVIDENCE-camouflage-<time>.txt.
 #
+# v1.2: without --camouflage it tries find-camouflage.sh's stored ranked list first (fast swap to a healthy site,
+#       user's idea, 2026-12-05); the /24 scan only when no list is younger than --max-age days.
 # v1.1: waits for its log copy before exiting (v1.0's last lines, the result, were lost over SSH on server C).
 # Usage (as root):  bash change-camouflage.sh [--camouflage NAME] [--yes] [--dry-run]
 # From the Mac:     bash mac/run-on-server.sh --name C --ip <ip> --script server/change-camouflage.sh [-- --dry-run]
-# Time: with --camouflage about 30 seconds; with the scan about 2 minutes more.
+# Time: with --camouflage or a stored ranked list about 30 seconds; with the scan about 2 minutes more.
 # Exit: 0 changed (or, with --dry-run, a site found), 1 no change made (reason printed), 2 wrong usage.
 set -uo pipefail
 
@@ -28,10 +30,13 @@ p_def yes     --yes        bool -    - "apply without asking"
 p_def dry     --dry-run    bool -    - "only find and check a site; change nothing"
 p_def conf    --config     opt  file /usr/local/etc/xray/config.json "Xray config"
 p_def links   --links      opt  text /root/vpn-links.txt "client links file (sni= is updated)"
+p_def net     --net        opt  text - "the /24 whose ranked list or scan is used, as A.B.C (default: this server's own)"
+p_def cachedir --cache-dir opt  text /var/lib/vpn-ninja "where find-camouflage.sh stores its ranked list"
+p_def maxage  --max-age    opt  int:0-365 7 "days a stored ranked list is used (0 = always scan)"
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-camouflage-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-camouflage-$STAMP.txt"
@@ -76,8 +81,17 @@ if [ -n "$camo" ]; then
   if steady "$camo"; then new="$camo"; echo "  $camo answers TLS 1.3 + h2 from this server, 3 of 3, and serves a page"
   else end "NO CHANGE: $camo does not answer TLS 1.3 + h2 steadily from this server" 1; fi
 else
-  pub=$(curl -s -4 --max-time 8 https://api.ipify.org || ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
-  net=${pub%.*}
+  pub=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -v '^10\.\|^172\.\(1[6-9]\|2[0-9]\|3[01]\)\.\|^192\.168\.' | head -n 1)
+  [ -n "$pub" ] || pub=$(curl -s -4 --max-time 8 https://checkip.amazonaws.com | tr -d '[:space:]')
+  [ -n "$net" ] || net=${pub%.*}
+  rankfile="$cachedir/camouflage-ranked-$net.tsv"
+  cands=""
+  if [ "$maxage" -gt 0 ] && [ -s "$rankfile" ] && [ -n "$(find "$rankfile" -mtime "-$maxage" 2>/dev/null)" ]; then
+    cands=$(awk '!/^#/ && NF >= 2 {print $2, $1}' "$rankfile")   # "address name", best first
+    echo "  using the ranked list of find-camouflage.sh from $(date -u -r "$rankfile" +%Y-%m-%dT%H:%MZ) ($rankfile): $(grep -c . <<< "$cands") candidate(s), best first"
+  fi
+fi
+if [ -z "$camo" ] && [ -z "$cands" ]; then
   echo "  scanning $net.0/24 for TLS 1.3 sites hosted next to this server (about 1 minute)..."
   # shellcheck disable=SC2016  # the scan body runs in its own shell per address
   cands=$(for i in $(seq 1 254); do [ "$net.$i" != "$pub" ] && echo "$net.$i"; done | xargs -P 8 -I{} sh -c '
@@ -88,6 +102,8 @@ else
     echo "$cn" | grep -q "\." || exit 0
     getent ahostsv4 "$cn" | awk "{print \$1}" | grep -qx "{}" && echo "{} $cn"' 2>/dev/null)
   echo "  candidates (address and name whose name points back to it): $(grep -c . <<< "$cands")"
+fi
+if [ -z "$camo" ]; then
   while read -r ip cn; do
     [ -n "${cn:-}" ] && [ "$cn" != "$old" ] || continue
     if steady "$cn"; then new="$cn"; echo "  chosen: $cn ($ip): TLS 1.3 + h2 from this server, 3 of 3, serves a page"; break

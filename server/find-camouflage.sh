@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154  # params.sh is found at run time and sets the parameters
-# find-camouflage.sh v1.0 - list and rank camouflage-site candidates next to this server. Read-only.
+# find-camouflage.sh v1.1 - list and rank camouflage-site candidates next to this server. Read-only.
 #
 # Why: Reality contacts its camouflage site for every client connection (CAMOUFLAGE.md). A small real website can
 # ban the server for that load (server C's first site, 2026-12-05) or vanish (another customer's VPS, C's second
@@ -14,9 +14,12 @@
 # Apply a pick with server/change-camouflage.sh --camouflage NAME (it re-checks the site 3 times before changing).
 # Evidence: /root/EVIDENCE-find-camouflage-<time>.txt.
 #
-# Usage (as root):  bash find-camouflage.sh [--net A.B.C] [--top N]
+# v1.1: also stores the ranked list in /var/lib/vpn-ninja for change-camouflage.sh's fast swap (user's idea);
+#       self-steal-like needs HTTP 200 and a trusted certificate (v1.0 also marked 301/401/403 pages and a self-signed
+#       OpenVPN page on server C); the scan is stored in /var/lib/vpn-ninja and reused for --max-age days (user's idea).
+# Usage (as root):  bash find-camouflage.sh [--net A.B.C] [--top N] [--rescan] [--max-age DAYS]
 # From the Mac:     bash mac/run-on-server.sh --name C --ip <ip> --script server/find-camouflage.sh
-# Time: about 2 minutes (the scan about 1, then a few seconds per candidate).
+# Time: about 2 minutes (the scan about 1, skipped when a stored scan is reused; then a few seconds per candidate).
 # Exit: 0 at least one candidate, 1 none, 2 wrong usage.
 set -uo pipefail
 
@@ -24,10 +27,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [ -f "$here/params.sh" ]; then . "$here/params.sh"; else . "$here/../lib/params.sh"; fi
 p_def net  --net opt text -  "the /24 to scan as A.B.C (default: this server's own)"
 p_def top  --top opt int:1-254 15 "how many ranked candidates to show in detail"
+p_def rescan  --rescan  bool -  -  "scan the /24 again even when a recent scan is stored"
+p_def maxage  --max-age opt int:0-365 7 "days a stored scan is reused (0 = always scan)"
+p_def cachedir --cache-dir opt text /var/lib/vpn-ninja "where the scan result is stored on this server"
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-find-camouflage-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-find-camouflage-$STAMP.txt"
@@ -51,6 +57,13 @@ echo "This server: ${me:-unknown}; scanning $net.0/24; current camouflage: ${cur
 
 echo
 echo "---- 1. Scan: TLS 1.3 + HTTP/2 sites whose name points back to their address ----"
+cache="$cachedir/camouflage-scan-$net.tsv"   # lines "address name"; the details below are always checked fresh
+cands=""
+if [ "$rescan" -eq 0 ] && [ "$maxage" -gt 0 ] && [ -s "$cache" ] && [ -n "$(find "$cache" -mtime "-$maxage" 2>/dev/null)" ]; then
+  cands=$(grep -E '^[0-9.]+ [^ ]+$' "$cache")
+  echo "  reused the scan stored on $(date -u -r "$cache" +%Y-%m-%dT%H:%MZ) ($cache; younger than $maxage days; --rescan scans again)"
+fi
+if [ -z "$cands" ]; then
 # shellcheck disable=SC2016  # the scan body runs in its own shell per address
 cands=$(for i in $(seq 1 254); do [ "$net.$i" != "$me" ] && echo "$net.$i"; done | xargs -P 8 -I{} sh -c '
   out=$(echo | timeout 4 openssl s_client -connect "{}:443" -tls1_3 -alpn h2 2>/dev/null) || exit 0
@@ -59,6 +72,10 @@ cands=$(for i in $(seq 1 254); do [ "$net.$i" != "$me" ] && echo "$net.$i"; done
   case "$cn" in ""|\**|*" "*|localhost*) exit 0;; esac
   echo "$cn" | grep -q "\." || exit 0
   getent ahostsv4 "$cn" | awk "{print \$1}" | grep -qx "{}" && echo "{} $cn"' 2>/dev/null | sort -t. -k4,4n)
+  if [ -n "$cands" ] && mkdir -p "$cachedir" 2>/dev/null; then
+    t=$(mktemp "$cachedir/.scan.XXXXXX") && printf '%s\n' "$cands" > "$t" && mv -f "$t" "$cache" && echo "  scan stored in $cache (reused for $maxage days)"
+  fi
+fi
 n=$(grep -c . <<< "$cands")
 echo "  candidates: $n"
 [ "$n" -gt 0 ] || end "NONE: no TLS 1.3 + h2 site in $net.0/24 whose name points back to it" 1
@@ -86,7 +103,8 @@ while read -r ip cn; do
   rm -f "$page" "$page.h"
   names=$(getent ahostsv4 "$cn" | awk '{print $1}' | sort -u | wc -l | tr -d ' ')
   selfsteal=no
-  if [ "${size%.*}" -gt 0 ] && [ "${size%.*}" -lt 20000 ] && [ "$links" -le 2 ] && [ "$names" -eq 1 ]; then selfsteal=yes; fi
+  # a real self-steal page answers 200 with a trusted certificate (a 301, 401 or 403 page, or a self-signed one, is not)
+  if [ "$code" = 200 ] && [ "$trusted" = yes ] && [ "${size%.*}" -gt 0 ] && [ "${size%.*}" -lt 20000 ] && [ "$links" -le 2 ] && [ "$names" -eq 1 ]; then selfsteal=yes; fi
   mark=""; [ "$cn" = "$current" ] && mark=" (current)"
   printf '  %-15s %s%s\n    TLS 1.3+h2 yes; X25519 %s; X25519MLKEM768 %s; certificate trusted %s, %s days left (%s)\n    page: HTTP %s, %s bytes, %s links, server "%s", TLS %.2fs, total %.2fs; name has %s address(es); self-steal-like: %s\n' \
     "$ip" "$cn" "$mark" "$x25519" "$mlkem" "$trusted" "$days" "${issuer:-?}" "$code" "${size%.*}" "$links" "${server:-none}" "$tls" "$total" "$names" "$selfsteal"
@@ -107,6 +125,13 @@ while read -r score cn ip rest; do
   printf '  %2d. %-40s %-15s %s%s\n' "$i" "$cn" "$ip" "$rest" "$([ "$cn" = "$current" ] && echo '  (current)')"
 done <<< "$ranked"
 best=$(awk '$1 >= 0 {print $2; exit}' <<< "$ranked")
+# the ranked list, for change-camouflage.sh: it tries these in order for a fast swap (one line per usable candidate)
+rankfile="$cachedir/camouflage-ranked-$net.tsv"
+if mkdir -p "$cachedir" 2>/dev/null && t=$(mktemp "$cachedir/.rank.XXXXXX"); then
+  { echo "# name address selfsteal trusted days - written by find-camouflage.sh $STAMP, read by change-camouflage.sh"
+    sort -rn <<< "$rows" | awk '$1 >= 0 { for (i = 4; i <= 6; i++) sub(/^[a-z]+=/, "", $i); print $2, $3, $4, $5, $6 }'; } > "$t" && mv -f "$t" "$rankfile"
+  echo "Ranked list stored in $rankfile (change-camouflage.sh uses it for $maxage days)."
+fi
 echo
 if [ -n "$best" ]; then
   echo "To apply the first one (it is checked 3 times again before anything changes):"

@@ -92,11 +92,15 @@ new camouflage site. Keys and client IDs stay; only the `sni` of its links chang
 ```
 bash mac/run-on-server.sh --name C --ip <server C address> --script server/find-camouflage.sh
 ```
-Then apply the chosen one (it prints the command for its first pick):
+It stores the scan and the ranked list on the server (`/var/lib/vpn-ninja/`, reused for 7 days). Then apply the
+chosen one (it prints the command for its first pick):
 ```
 bash mac/run-on-server.sh --name C --ip <server C address> --script server/change-camouflage.sh -- --camouflage <name>
-``` it asks before changing, rolls back by itself if a port does not relay
-afterwards. Then in an SSH session `cat /root/vpn-links.txt`, update the password manager and every client (v2rayN:
+```
+It asks before changing and rolls back by itself if a port does not relay afterwards.
+**Fast swap** when the site fails again later: the same command without `-- --camouflage <name>` goes down the stored
+ranked list (best first), skips the current site and any that does not answer 3 times in a row, and applies the first
+healthy one: about 30 seconds, no scan. Then in an SSH session `cat /root/vpn-links.txt`, update the password manager and every client (v2rayN:
 edit the server, SNI = the new name), and run 3b again: the verdict must be OK.
 
 ## 4. v2rayN, one server and port at a time

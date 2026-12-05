@@ -15,15 +15,20 @@ Terms in links are defined in the shared [glossary](GLOSSARY.md).
 
 ```
 cd ~/FT/project/public/vpn-ninja    # the repository folder
-N=B; IP=203.0.113.10
-ssh-add --apple-use-keychain .private/secrets/vpn_servers
+source .private/paths.env
+export VPN_NAME=B VPN_IP=203.0.113.10
+ssh-add --apple-use-keychain "$VPN_KEY"
 ```
 
-`N` is a short name for the server (A, B, C...), `IP` its IPv4 from the hoster panel; all later commands use them.
-The last line loads the [SSH key](GLOSSARY.md#g-key) once (asks for its passphrase only the first time; the Keychain keeps it).
+Every script takes its values as parameters (`--name`, `--ip`, `--key`, ...); missing ones are asked one by one
+before anything runs, and each script first prints one line with every value it will use. The first two lines set
+them for this window: `.private/paths.env` holds the paths (SSH key, known hosts, log folder, programs; created once
+from `tools/templates/paths.env.example`), `VPN_NAME`/`VPN_IP` name the server (from the hoster panel). The last line
+loads the [SSH key](GLOSSARY.md#g-key) once (asks for its passphrase only the first time; the Keychain keeps it).
 
-- Success: `Identity added: .private/secrets/vpn_servers`.
-- Failure: "Bad passphrase": take it from the [password manager](GLOSSARY.md#g-pm).
+- Success: `Identity added: ...vpn_servers`.
+- Failure: "Bad passphrase": take it from the [password manager](GLOSSARY.md#g-pm). "No such file": create
+  `.private/paths.env` with `cp tools/templates/paths.env.example .private/paths.env`.
 
 ## 1. Install the OS ([hoster panel](GLOSSARY.md#g-panel))
 
@@ -44,7 +49,7 @@ Tell the agent: "new server `<N>`, IP, hostname". It adds them to [`.private/`](
 ## 3. Put the SSH key on the server
 
 ```
-ssh-copy-id -i .private/secrets/vpn_servers.pub -o UserKnownHostsFile=.private/known_hosts -o StrictHostKeyChecking=accept-new root@$IP
+ssh-copy-id -i "$VPN_KEY.pub" -o UserKnownHostsFile="$VPN_KNOWN_HOSTS" -o StrictHostKeyChecking=accept-new root@$VPN_IP
 ```
 
 Asks for the **root password** once (from step 1) and copies only the public key to the server. It also records the
@@ -52,12 +57,12 @@ server's fingerprint in [`.private/known_hosts`](GLOSSARY.md#g-known), so a late
 
 - Success: `Number of key(s) added: 1`.
 - Failure: `REMOTE HOST IDENTIFICATION HAS CHANGED` (the OS was reinstalled): run
-  `ssh-keygen -R $IP -f .private/known_hosts`, then repeat. `Permission denied`: wrong password, copy it again from the panel.
+  `ssh-keygen -R $VPN_IP -f "$VPN_KNOWN_HOSTS"`, then repeat. `Permission denied`: wrong password, copy it again from the panel.
 
 ## 4. Replace the root password
 
 ```
-ssh -t -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts root@$IP passwd
+ssh -t -i "$VPN_KEY" -o UserKnownHostsFile="$VPN_KNOWN_HOSTS" root@$VPN_IP passwd
 ```
 
 Type a new long random password from the password manager twice (nothing shows while typing); save it as this
@@ -69,7 +74,7 @@ emergency console, because step 7 turns password login over SSH off.
 ## 5. Prove both logins work
 
 ```
-bash mac/login-test.sh $N $IP --password on
+bash mac/login-test.sh --password on
 ```
 
 Checks that the key logs in without questions, then asks for the **new** root password once and logs in with it,
@@ -81,7 +86,7 @@ with the key and every other way in removed. It is the last chance to prove the 
 ## 6. First check (untouched system)
 
 ```
-bash mac/check-server.sh $N $IP
+bash mac/check-server.sh
 ```
 
 Tests ports 22, 443 and 8443 from your network and takes a read-only health snapshot: the "before" picture.
@@ -93,7 +98,7 @@ Tests ports 22, 443 and 8443 from your network and takes a read-only health snap
 ## 7. Baseline: updates and security
 
 ```
-bash mac/run-on-server.sh $N $IP server/harden-server.sh
+bash mac/run-on-server.sh --script server/harden-server.sh
 ```
 
 Installs all updates and sets up what keeps the server safe without attention: key-only SSH, firewall (SSH only
@@ -109,7 +114,7 @@ traffic statistics. It asks before each risky change: **answer `y`** each time (
 Wait 2 minutes after step 7, then:
 
 ```
-bash mac/login-test.sh $N $IP --password off
+bash mac/login-test.sh --password off
 ```
 
 Asks the server which login methods it offers, without typing anything.
@@ -120,7 +125,7 @@ Asks the server which login methods it offers, without typing anything.
 ## 9. Check after the reboot
 
 ```
-bash mac/check-server.sh $N $IP
+bash mac/check-server.sh
 ```
 
 - Success: `Status: OK: ports open 1/3, health snapshot taken, server warnings: 0`; the new kernel is running.
@@ -131,14 +136,14 @@ Do it for a server at a **new hoster** (it found throttled addresses before); sk
 hoster whose address already passed (C was skipped: A at the same hoster passed). It needs a [Russian-PC](GLOSSARY.md#g-rupc) session.
 
 ```
-bash mac/run-on-server.sh $N $IP server/test-web-start.sh
+bash mac/run-on-server.sh --script server/test-web-start.sh
 ```
 
 Starts a temporary web server with an 8 MB file and opens ports 80 and 443. Then the agent builds the Russian-PC
 package (`windows/phase2a-...`); run it there and send back its evidence file. Afterwards:
 
 ```
-bash mac/run-on-server.sh $N $IP server/test-web-stop.sh
+bash mac/run-on-server.sh --script server/test-web-stop.sh
 ```
 
 - Success: start prints `TEST SERVER RUNNING`; the Russian PC reports `PASS`; stop prints `TEST SERVER STOPPED`
@@ -149,7 +154,7 @@ bash mac/run-on-server.sh $N $IP server/test-web-stop.sh
 ## 11. Install the VPN (Xray)
 
 ```
-bash mac/run-on-server.sh $N $IP server/setup-server.sh
+bash mac/run-on-server.sh --script server/setup-server.sh
 ```
 
 Installs Xray with two entry points (Vision on 443, XHTTP on 8443), picks a [camouflage site](GLOSSARY.md#g-camo) among the server's
@@ -164,7 +169,7 @@ the server only, never printed.
 ## 12. Save the links
 
 ```
-ssh -t -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts root@$IP cat /root/vpn-links.txt
+ssh -t -i "$VPN_KEY" -o UserKnownHostsFile="$VPN_KNOWN_HOSTS" root@$VPN_IP cat /root/vpn-links.txt
 ```
 
 Shows the two `vless://` lines on screen only (this session is not logged). Copy each into the password manager
@@ -173,7 +178,7 @@ under this server: Vision (443) is the main one, XHTTP (8443) the backup.
 ## 13. Final check
 
 ```
-bash mac/check-server.sh $N $IP
+bash mac/check-server.sh
 ```
 
 - Success: `Status: OK: ports open 3/3, health snapshot taken, server warnings: 0`.
@@ -181,7 +186,7 @@ bash mac/check-server.sh $N $IP
 ## 14. Load test (optional)
 
 ```
-bash mac/load-test.sh $N $IP --bytes 1G --direct
+bash mac/load-test.sh --bytes 1G --direct
 ```
 
 Downloads 1 GB through the server from a container with the router's system, then the same without the VPN to
@@ -193,7 +198,7 @@ compare. Needs Docker running. More options and examples: [BANDWIDTH-TESTS.md](B
 ## 15. Next day
 
 ```
-bash mac/check-server.sh $N $IP
+bash mac/check-server.sh
 ```
 
 - Success: `Last install run` shows a result from that morning, `Pending (full upgrade): 0 packages`, warnings 0.

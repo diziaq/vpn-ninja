@@ -1,27 +1,34 @@
 #!/usr/bin/env bash
-# lib-ssh.sh v1.0 - shared SSH settings for the Mac scripts (sourced, not run).
-# One place for the key path, the known-hosts file and the connection options, so every script
-# reaches servers the same way. Keys stay in the repository's git-ignored .private/secrets/;
-# nothing is copied or linked into HOME. Override the key with SSH_KEY=<path>.
-# shellcheck disable=SC2034  # variables are used by the scripts that source this file
-# no test of its own: covered by tools/test/test-check-server.sh and test-run-on-server.sh.
+# lib-ssh.sh v2.0 - shared SSH parameters and settings for the Mac scripts (sourced, not run).
+# Declares the parameters every SSH-using script needs (with lib/params.sh): --name, --ip (also as the first two
+# plain arguments), --key, --known-hosts, --log-dir. Nothing has a default: values come from the command line,
+# from VPN_<FLAG> environment variables (e.g. after "source .private/paths.env"), or from pre-flight questions.
+# After p_complete, vpn_ssh_setup builds VPN_SSH_OPTS and VPN_LOG_DIR from them.
+# shellcheck disable=SC2034,SC2154  # variables are used by the sourcing scripts; parameters are set by lib/params.sh
+# no test of its own: covered by tools/test/test-check-server.sh, test-run-on-server.sh, test-login-test.sh.
+# v2.0: no defaults into .private/ (the key, known_hosts and log folder are required parameters).
 
 VPN_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-VPN_KEY="${SSH_KEY:-$VPN_ROOT/.private/secrets/vpn_servers}"
-VPN_KNOWN_HOSTS="$VPN_ROOT/.private/known_hosts"
-VPN_LOG_DIR="${CHECK_LOG_DIR:-$VPN_ROOT/.private/evidence-raw}"   # override only for tests
-# accept-new: trust a server's key on first contact only; a changed key still fails.
-VPN_SSH_OPTS=(-i "$VPN_KEY" -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new
-              -o UserKnownHostsFile="$VPN_KNOWN_HOSTS" -o ServerAliveInterval=15)
+# shellcheck source=lib/params.sh
+. "$VPN_ROOT/lib/params.sh"
 
-vpn_check_ip() {   # $1 = address; exits 2 when it is not an IPv4 address
-  if [[ ! "$1" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-    echo "error: '$1' is not an IPv4 address" >&2; exit 2
-  fi
+vpn_ssh_params() {   # declare the shared parameters (call before the script's own p_def lines)
+  p_def name        --name        pos1 name    - "short server name used in log names (A, B, C)"
+  p_def ip          --ip          pos2 ip      - "server IPv4 address"
+  p_def key         --key         req  file    - "SSH private key for the servers"
+  p_def known_hosts --known-hosts req  newfile - "known-hosts file (server fingerprints; created on first contact)"
+  p_def log_dir     --log-dir     req  logdir  - "folder for this run's log"
 }
 
-vpn_check_name() {   # $1 = short server name used in log file names
-  if [[ ! "$1" =~ ^[A-Za-z0-9_-]{1,32}$ ]]; then
-    echo "error: name '$1' must be 1-32 letters, digits, '-' or '_'" >&2; exit 2
+vpn_ssh_setup() {   # after p_complete: SSH options and the log folder from the parameters
+  VPN_LOG_DIR="$log_dir"
+  # accept-new: trust a server's key on first contact only; a changed key still fails.
+  VPN_SSH_OPTS=(-i "$key" -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new
+                -o UserKnownHostsFile="$known_hosts" -o ServerAliveInterval=15)
+}
+
+vpn_check_ip() {   # $1 = address; exits 2 when it is not an IPv4 address (for addresses that are not parameters)
+  if [[ ! "$1" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+    echo "error: '$1' is not an IPv4 address" >&2; exit 2
   fi
 }

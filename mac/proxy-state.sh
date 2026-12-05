@@ -1,22 +1,27 @@
-#!/bin/bash
-# proxy-state.sh v1.1 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+#!/usr/bin/env bash
+# shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
+# proxy-state.sh v1.2 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
-# Runs with macOS's own bash 3.2 and built-in tools. Prints to the screen and to one log without secrets
-# (.private/evidence-raw/ in the repository, else the current folder).
+# Prints to the screen and to one log without secrets in --log-dir.
 #
-# Usage:  bash mac/proxy-state.sh [--port 10808]   (local proxy port of the client; v2rayN's default is 10808)
+# Usage:  bash mac/proxy-state.sh --log-dir DIR [--port 10808]   (missing values are asked; VPN_LOG_DIR also works)
+# v1.2: parameters via lib/params.sh; --log-dir required (no default into .private/).
 set -u
-port=10808
-[ "${1:-}" = "--port" ] && [ -n "${2:-}" ] && port="$2"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
-out_dir="$root/.private/evidence-raw"; [ -d "$root/.private" ] || out_dir="$PWD"
-mkdir -p "$out_dir"
+# shellcheck source=lib/params.sh
+. "$root/lib/params.sh"
+p_def out_dir --log-dir req logdir -       "folder for this run's log"
+p_def port    --port    opt int:1-65535 10808 "local proxy port of the VPN client (v2rayN: 10808)"
+p_parse "$@"
+P_SUMMARY_QUIET=1   # printed below, once, into the log as well
+p_complete
 log="$out_dir/EVIDENCE-proxy-state-$(date -u +%Y%m%d-%H%M%S).txt"
 exec > >(tee "$log") 2>&1
+echo "$P_SUMMARY"
 sec() { printf '\n---- %s ----\n' "$1"; }
 
-echo "proxy-state.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+echo "proxy-state.sh v1.2  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
 sec "System proxy as apps see it (scutil --proxy)"
 scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
 sec "Proxy settings per network service"

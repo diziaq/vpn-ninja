@@ -1,41 +1,37 @@
 #!/usr/bin/env bash
-# test-singbox-config.sh v1.0 - test every vless outbound of a sing-box config.json separately.
+# shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
+# test-singbox-config.sh v1.1 - test every vless outbound of a sing-box config.json separately.
 #
 # Runs podkop-engine (the router kit's sing-box build) in an OpenWrt container with a test config made from the given
 # one: one local port per vless outbound, each routed to that outbound only. Through each port: a connection, the exit
 # address websites see, and a download of --bytes (a range of a public test file). Reads the config, never prints it.
-# Writes one log: .private/evidence-raw/EVIDENCE-singbox-test-<time>.txt (no secrets).
+# Writes one log: <log-dir>/EVIDENCE-singbox-test-<time>.txt (no secrets).
 #
-# Usage:  bash mac/test-singbox-config.sh <config.json> [--bytes 2M] [--server IP] [--sing-box FILE.apk]
-#   --server IP   connect to this address instead of the one in each outbound (e.g. a test server)
-# Make a config: bash mac/vless-to-singbox.sh - < links.txt > config.json
+# Usage:  bash mac/test-singbox-config.sh [--config] config.json --sing-box ENGINE.apk --log-dir DIR
+#                                         [--bytes 2M] [--server IP] [--probe-url URL] [--image IMAGE]
+#         (missing required values are asked; VPN_<FLAG> variables also supply them)
+# Make a config: bash mac/vless-to-singbox.sh --sing-box ENGINE.apk - < links.txt > config.json
+# v1.1: parameters via lib/params.sh; --sing-box and --log-dir required (no lookup in .private/).
 # Exit: 0 every outbound passed, 1 at least one failed, 2 wrong usage, 3 Docker/kit problem.
 set -euo pipefail
 if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then echo "error: needs bash 4 or newer (brew install bash)" >&2; exit 2; fi
 
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 # shellcheck source=mac/lib-ssh.sh
 . "$(dirname "$0")/lib-ssh.sh"
-usage="usage: bash mac/test-singbox-config.sh <config.json> [--bytes 2M] [--server IP] [--sing-box FILE.apk]"
-config="${1:?$usage}"; shift
-[[ -f "$config" ]] || { echo "error: no such file: $config" >&2; exit 2; }
-bytes_arg=2M; server=""; engine=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --bytes) bytes_arg="${2:?--bytes needs a size like 2M}"; shift ;;
-    --server) server="${2:?--server needs an IPv4 address}"; vpn_check_ip "$server"; shift ;;
-    --sing-box) engine="${2:?--sing-box needs an .apk}"; shift ;;
-    *) echo "error: unknown option '$1'" >&2; echo "$usage" >&2; exit 2 ;;
-  esac
-  shift
-done
+p_def config    --config    pos1 file -   "sing-box config.json to test (from mac/vless-to-singbox.sh)"
+p_def engine    --sing-box  req  file -   "podkop-engine (the router kit's sing-box build), an OpenWrt .apk"
+p_def log_dir   --log-dir   req  logdir - "folder for this run's log"
+p_def bytes_arg --bytes     opt  size 2M  "download per outbound (K or M)"
+p_def server    --server    opt  ip   -   "connect to this address instead of the one in each outbound (e.g. a test server)"
+p_def probe_url --probe-url opt  url  https://proof.ovh.net/files/1Gb.dat "file to download a range of"
+p_def image     --image     opt  text openwrt/rootfs:aarch64_generic-25.12.6 "container image for the test"
+p_parse "$@"
+p_complete
+VPN_LOG_DIR="$log_dir"
 [[ "$bytes_arg" =~ ^([0-9]+)([KM])$ ]] || { echo "error: --bytes '$bytes_arg' is not like 500K or 2M" >&2; exit 2; }
 bytes=$(( BASH_REMATCH[1] * $([[ "${BASH_REMATCH[2]}" == M ]] && echo 1000000 || echo 1000) ))
-[[ -n "$engine" ]] || engine=$(find "$VPN_ROOT/.private/downloads/router-kit" -name 'podkop-engine_*_aarch64_cortex-a53.apk' 2>/dev/null | sort | tail -n 1)
-[[ -n "$engine" && -f "$engine" ]] || { echo "error: no podkop-engine package (run: bash tools/fetch-router-kit.sh)" >&2; exit 3; }
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running (open -a Docker)" >&2; exit 3; }
-image="${LOAD_IMAGE:-openwrt/rootfs:aarch64_generic-25.12.6}"
-probe_url="${PROBE_URL:-https://proof.ovh.net/files/1Gb.dat}"
 
 stamp=$(date -u +%Y%m%d-%H%M%S)
 mkdir -p -- "$VPN_LOG_DIR"
@@ -50,7 +46,7 @@ finish() {
     echo "Run ID:     $stamp"
     echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
     echo "Status:     $status"
-    echo "Parameters: config=$(basename "$config") bytes=$bytes_arg server=${server:-from config} engine=$(basename "$engine")"
+    echo "$P_SUMMARY"
     echo
     for l in "${lines[@]}"; do echo "$l"; done
     echo "==== END ===="

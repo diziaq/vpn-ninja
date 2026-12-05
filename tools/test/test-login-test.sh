@@ -10,6 +10,7 @@ tmp=$(mktemp -d) || { echo "error: mktemp failed" >&2; exit 2; }
 trap 'rm -rf -- "$tmp"' EXIT
 fails=0
 mkdir -p "$tmp/bin"
+touch "$tmp/key"   # stand-in key file
 
 stub() {   # $1 = methods the server offers, $2 = key login exit code
   cat > "$tmp/bin/ssh" <<EOF
@@ -29,7 +30,7 @@ run_case() {   # $1 = label, $2 = expected exit, $3 = expected text in the log, 
   local label="$1" want_rc="$2" want_text="$3" rc=0 logf
   shift 3
   rm -rf -- "$tmp/logs"
-  PATH="$tmp/bin:$PATH" CHECK_LOG_DIR="$tmp/logs" bash "$script" "$@" > "$tmp/out" 2>&1 || rc=$?
+  PATH="$tmp/bin:$PATH" P_NONINTERACTIVE=1 bash "$script" --key "$tmp/key" --known-hosts "$tmp/kh" --log-dir "$tmp/logs" "$@" > "$tmp/out" 2>&1 || rc=$?
   if [[ "$rc" -ne "$want_rc" ]]; then echo "FAIL $label: exit $rc, want $want_rc"; cat "$tmp/out"; fails=$((fails + 1)); return 0; fi
   if [[ -n "$want_text" ]]; then
     logf=$(find "$tmp/logs" -name 'EVIDENCE-login-*.txt' | head -n 1)

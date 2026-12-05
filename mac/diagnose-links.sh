@@ -1,5 +1,6 @@
-#!/bin/bash
-# diagnose-links.sh v1.0 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
+#!/usr/bin/env bash
+# shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
+# diagnose-links.sh v1.1 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
 #
 # For each non-empty line of the input file:
 #   1. the link's settings, secrets masked (address, port, type, camouflage name, fingerprint);
@@ -8,47 +9,38 @@
 #      against the camouflage name), and does a download stall near 16 KB (the "freeze" of Russian filtering);
 #   4. the tunnel, for each client and fingerprint: Xray (Vision and XHTTP links) and sing-box (Vision links only;
 #      the engine the router runs): connection, exit address, download of --bytes with time and speed.
-# Ends with a summary per link. Writes one log without secrets (default: .private/evidence-raw/ in the repository,
-# else the current folder). Client programs come from --bin-dir (default .private/downloads/macos/ in the repository):
-# Xray-macos-arm64-v8a.zip or Xray-macos-64.zip, sing-box-<v>-darwin-arm64.tar.gz or -darwin-amd64.tar.gz. Fill that
-# folder before travelling (GitHub may be unreachable): the files and their SHA256SUMS are checked.
+# Ends with a summary per link. Writes one log without secrets to --log-dir. Client programs come from --bin-dir:
+# Xray-macos-arm64-v8a.zip or Xray-macos-64.zip, sing-box-<v>-darwin-arm64.tar.gz or -darwin-amd64.tar.gz, checked
+# against the folder's SHA256SUMS. Fill that folder before travelling (GitHub may be unreachable).
 #
-# Runs with macOS's own bash 3.2 and tools every Mac has (curl, nc, openssl, unzip, tar); no Docker, no Python.
-# Usage:  bash mac/diagnose-links.sh <links.txt> [--fingerprints "chrome firefox safari"] [--bytes 2M]
-#                                                [--clients "xray sing-box"] [--bin-dir DIR] [--out DIR]
+# Needs bash from Homebrew (brew install bash) and built-in tools (curl, nc, openssl, unzip, tar); no Docker.
+# Usage:  bash mac/diagnose-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--fingerprints "chrome firefox safari"]
+#                                    [--bytes 2M] [--clients "xray sing-box"] [--probe-url URL]
+#         (missing required values are asked; VPN_<FLAG> variables also supply them)
+# v1.1: parameters via lib/params.sh; --bin-dir and --log-dir required (no defaults into .private/).
 # Keep links.txt private (it holds the links); the log holds none of their secrets.
 # Exit: 0 every link had at least one working tunnel, 1 at least one link had none, 2 wrong usage, 3 programs missing.
 set -u
 
-SCRIPT_VERSION="1.0"
-usage='usage: bash mac/diagnose-links.sh <links.txt> [--fingerprints "chrome firefox safari"] [--bytes 2M] [--clients "xray sing-box"] [--bin-dir DIR] [--out DIR]'
-[ $# -ge 1 ] || { echo "$usage" >&2; exit 2; }
-input="$1"; shift
-[ -f "$input" ] || { echo "error: no such file: $input" >&2; exit 2; }
-fps="chrome firefox safari"; bytes_arg=2M; clients="xray sing-box"; bin_dir=""; out_dir=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --fingerprints) fps="${2:?--fingerprints needs a list}"; shift ;;
-    --bytes) bytes_arg="${2:?--bytes needs a size like 2M}"; shift ;;
-    --clients) clients="${2:?--clients needs a list}"; shift ;;
-    --bin-dir) bin_dir="${2:?--bin-dir needs a folder}"; shift ;;
-    --out) out_dir="${2:?--out needs a folder}"; shift ;;
-    *) echo "error: unknown option '$1'" >&2; echo "$usage" >&2; exit 2 ;;
-  esac
-  shift
-done
+SCRIPT_VERSION="1.1"
+root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+# shellcheck source=lib/params.sh
+. "$root/lib/params.sh"
+p_def input     --links        pos1 file   -   "file with vless:// links, one per line (empty lines skipped)"
+p_def bin_dir   --bin-dir      req  dir    -   "folder with the macOS client programs (Xray-macos-*.zip, sing-box-*-darwin-*.tar.gz, SHA256SUMS)"
+p_def out_dir   --log-dir      req  logdir -   "folder for this run's log"
+p_def fps       --fingerprints opt  text   "chrome firefox safari" "fingerprints to try (space-separated)"
+p_def bytes_arg --bytes        opt  size   2M  "download per tunnel test (K or M)"
+p_def clients   --clients      opt  text   "xray sing-box" "clients to try (space-separated: xray, sing-box)"
+p_def probe_url --probe-url    opt  url    https://proof.ovh.net/files/1Gb.dat "file to download a range of"
+p_parse "$@"
+p_complete
 case "$bytes_arg" in
   *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${bytes_arg%M} * 1000000 )) ;;
   *) echo "error: --bytes '$bytes_arg' is not like 500K or 2M" >&2; exit 2 ;;
 esac
 for f in $fps; do case "$f" in chrome|firefox|safari|ios|edge|random|randomized) ;; *) echo "error: unknown fingerprint '$f'" >&2; exit 2 ;; esac; done
 for c in $clients; do case "$c" in xray|sing-box) ;; *) echo "error: unknown client '$c' (xray, sing-box)" >&2; exit 2 ;; esac; done
-
-root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
-[ -n "$bin_dir" ] || bin_dir="$root/.private/downloads/macos"
-if [ -z "$out_dir" ]; then if [ -d "$root/.private" ]; then out_dir="$root/.private/evidence-raw"; else out_dir="$PWD"; fi; fi
-mkdir -p "$out_dir" || exit 2
-probe_url="${PROBE_URL:-https://proof.ovh.net/files/1Gb.dat}"   # --bytes of it per tunnel test, by a range request
 arch=$(uname -m)
 
 stamp=$(date -u +%Y%m%d-%H%M%S)
@@ -142,6 +134,7 @@ tunnel_test() {   # $1 client kind, $2 fingerprint -> one result line; returns 0
 
 # --- main ---
 : > "$log.tmp"
+say "$P_SUMMARY"
 say "diagnose-links.sh v$SCRIPT_VERSION  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null) $arch"
 say "network: $(curl -s --max-time 8 https://api.ipify.org || echo 'public address unknown') (this Mac's public address)"
 say "clients: ${xray:+$("$xray" version | head -n 1 | cut -d' ' -f1-2)} ${singbox:+$("$singbox" version | head -n 1)}; fingerprints: $fps; download $bytes_arg"

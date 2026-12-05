@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# vless-to-singbox.sh v1.0 - convert vless:// links into a sing-box config.json, printed to standard output.
+# shellcheck disable=SC2154  # engine, listen, image are set by p_def/p_complete (lib/params.sh)
+# vless-to-singbox.sh v1.1 - convert vless:// links into a sing-box config.json, printed to standard output.
 #
 # Input (mandatory): one or more links as arguments, or "-" to read them from standard input, one per line
 # (standard input keeps them out of the shell history). Output: a complete config on standard output, nothing else:
@@ -10,35 +11,45 @@
 # XHTTP needs podkop-engine to run (upstream sing-box has no XHTTP). The output holds the server's keys: redirect
 # it to a private file (chmod 600), never into git or a chat. Messages go to standard error.
 #
-# Usage:  bash mac/vless-to-singbox.sh - [--listen HOST:PORT] < links.txt > config.json
-#         bash mac/vless-to-singbox.sh 'vless://...' ['vless://...'] [--listen HOST:PORT] > config.json
-# Test the result: bash mac/test-singbox-config.sh config.json
-# Needs: Docker running, the router kit (bash tools/fetch-router-kit.sh), or --sing-box FILE.apk.
+# Usage:  bash mac/vless-to-singbox.sh --sing-box ENGINE.apk - [--listen HOST:PORT] < links.txt > config.json
+#         bash mac/vless-to-singbox.sh --sing-box ENGINE.apk 'vless://...' ['vless://...'] > config.json
+#         (no link given on a terminal: asked one by one, hidden; VPN_SING_BOX also supplies --sing-box)
+# Test the result: bash mac/test-singbox-config.sh config.json --sing-box ENGINE.apk --log-dir DIR
+# Needs: Docker running.
+# v1.1: parameters via lib/params.sh: --sing-box is required (no lookup in .private/); links asked when missing.
 # Exit: 0 config printed, 2 wrong usage or a link that cannot be used, 3 Docker/kit problem.
 set -euo pipefail
 
-links=(); listen="127.0.0.1:1080"; engine=""; from_stdin=0
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --listen) listen="${2:?--listen needs HOST:PORT}"; shift ;;
-    --sing-box) engine="${2:?--sing-box needs an .apk}"; shift ;;
-    -) from_stdin=1 ;;
-    vless://*) links+=("$1") ;;
-    *) echo "error: '$1' is neither a vless:// link, '-' nor an option (--listen, --sing-box)" >&2; exit 2 ;;
-  esac
-  shift
+root=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck source=lib/params.sh
+. "$root/lib/params.sh"
+p_def engine --sing-box opt  file "-" "podkop-engine (the router kit's sing-box build), an OpenWrt .apk"
+p_def listen --listen   opt  port 127.0.0.1:1080 "local proxy address in the config"
+p_def image  --image    opt  text openwrt/rootfs:aarch64_generic-25.12.6 "container image for the converter"
+p_rest
+P_USAGE_EXTRA="Links: one or more vless:// arguments, or - to read them from standard input (one per line); asked (hidden) when none is given."
+p_kind --sing-box req
+p_parse "$@"
+links=(); from_stdin=0
+for a in "${P_REST[@]+"${P_REST[@]}"}"; do
+  case "$a" in -) from_stdin=1 ;; vless://*) links+=("$a") ;; *) echo "error: '$a' is neither a vless:// link nor '-'" >&2; exit 2 ;; esac
 done
+P_REST=()   # the links are secrets: keep them out of the summary line
+p_complete
 if [[ "$from_stdin" -eq 1 ]]; then
   while IFS= read -r l; do l="${l%$'\r'}"; [[ -n "$l" ]] && links+=("$l"); done
 fi
-[[ "${#links[@]}" -gt 0 ]] || { echo "usage: bash mac/vless-to-singbox.sh 'vless://...' [...] | - < links.txt  [--listen HOST:PORT]" >&2; exit 2; }
+if [[ "${#links[@]}" -eq 0 ]] && p_interactive; then   # pre-flight question for the link, hidden like a password
+  while :; do
+    printf '  vless:// link (input hidden; Enter on an empty line ends): ' >&2; IFS= read -rs l < /dev/tty || l=""; echo >&2
+    [[ -z "$l" ]] && break
+    [[ "$l" == vless://* ]] && links+=("$l") || echo "  not a vless:// link" >&2
+  done
+fi
+[[ "${#links[@]}" -gt 0 ]] || { echo "error: no link given (arguments, - with standard input, or the question on a terminal)" >&2; exit 2; }
 for l in "${links[@]}"; do [[ "$l" == vless://* ]] || { echo "error: not a vless:// link on standard input" >&2; exit 2; }; done
-[[ "$listen" =~ ^([0-9.]+|\[[0-9a-fA-F:]+\]|localhost):([0-9]{1,5})$ ]] || { echo "error: --listen '$listen' is not HOST:PORT" >&2; exit 2; }
-root=$(cd "$(dirname "$0")/.." && pwd)
-[[ -n "$engine" ]] || engine=$(find "$root/.private/downloads/router-kit" -name 'podkop-engine_*_aarch64_cortex-a53.apk' 2>/dev/null | sort | tail -n 1)
-[[ -n "$engine" && -f "$engine" ]] || { echo "error: no podkop-engine package (run: bash tools/fetch-router-kit.sh)" >&2; exit 3; }
+echo "Links: ${#links[@]} (not shown)" >&2
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running (open -a Docker)" >&2; exit 3; }
-image="${LOAD_IMAGE:-openwrt/rootfs:aarch64_generic-25.12.6}"
 
 work=$(mktemp -d) || exit 3
 cid=""

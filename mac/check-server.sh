@@ -1,28 +1,32 @@
 #!/usr/bin/env bash
-# check-server.sh v1.3 - connection and health check of one VPN server, run on the Mac.
+# shellcheck disable=SC2154  # name, ip, key, ... are set by p_def/p_complete (lib/params.sh)
+# check-server.sh v1.4 - connection and health check of one VPN server, run on the Mac.
 # 1) Route (LESSONS L14): records the interface to the server; warns if it is a tunnel (utun*).
 # 2) TCP reachability of ports 22, 443 and 8443 from this network, 3 tries each.
 # 3) Runs server/health-check.sh on the server over SSH (read-only; options passed through).
-# Writes one log: .private/evidence-raw/EVIDENCE-check-<name>-<time>.txt (contains login
-# addresses: redact before committing).
+# Writes one log: <log-dir>/EVIDENCE-check-<name>-<time>.txt (contains login addresses: redact before committing).
 #
-# Usage (from the repository root):
-#   bash mac/check-server.sh <name> <server-ip> [health-check options, e.g. --expect-ports "22 443"]
-# Needs the key in the agent:  ssh-add --apple-use-keychain .private/secrets/vpn_servers
+# Usage (from the repository root; missing values are asked, VPN_<FLAG> variables also supply them):
+#   bash mac/check-server.sh --name C --ip 203.0.113.10 --key KEY --known-hosts FILE --log-dir DIR [-- health options]
+# Load the key once per login (it has a passphrase):  ssh-add --apple-use-keychain <key>
 # v1.1: tunnel route only warns (no GlobalProtect on this Mac); first-contact host keys accepted;
 #       key and known_hosts in .private/, not in HOME.
 # v1.2: SSH settings shared with run-on-server.sh (mac/lib-ssh.sh); health-check options pass through.
 # v1.3: server warnings counted from the report's status line (each warning appears twice in the report).
+# v1.4: parameters via lib/params.sh: --name --ip (or the first two arguments) --key --known-hosts --log-dir are
+#       required (asked when missing), health-check options after --; one summary line in the log.
 set -euo pipefail
 
-SCRIPT_VERSION="1.3"
+SCRIPT_VERSION="1.4"
 # shellcheck source=mac/lib-ssh.sh
 . "$(dirname "$0")/lib-ssh.sh"
-name="${1:?usage: bash mac/check-server.sh <name> <server-ip> [health-check options]}"
-ip="${2:?usage: bash mac/check-server.sh <name> <server-ip> [health-check options]}"
-shift 2
-vpn_check_name "$name"
-vpn_check_ip "$ip"
+vpn_ssh_params
+p_rest
+P_USAGE_EXTRA="Arguments after -- go to server/health-check.sh (e.g. -- --expect-ports \"22 443\")."
+p_parse "$@"
+p_complete
+vpn_ssh_setup
+set -- "${P_REST[@]+"${P_REST[@]}"}"
 health="$VPN_ROOT/server/health-check.sh"
 [[ -f "$health" ]] || { echo "error: $health not found" >&2; exit 2; }
 stamp=$(date -u +%Y%m%d-%H%M%S)
@@ -42,7 +46,7 @@ finish() {
     echo "Machine:    $(hostname -s | shasum -a 256 | cut -c1-12)"
     echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
     echo "Status:     $status"
-    echo "Parameters: name=$name ip=$ip health options:$health_args"
+    echo "$P_SUMMARY"
     echo
     cat "$body"
     echo "==== END ===="
@@ -91,7 +95,7 @@ ssh_rc=0
 remote='f=$(mktemp) && cat > "$f" && bash "$f"'"$health_args"' < /dev/null; rc=$?; rm -f -- "$f"; exit $rc'
 ssh "${VPN_SSH_OPTS[@]}" -o BatchMode=yes "root@$ip" "$remote" < "$health" >> "$body" 2>&1 || ssh_rc=$?
 if [[ "$ssh_rc" -ne 0 ]]; then
-  say "SSH/health step exit code: $ssh_rc (255 = SSH failed: see the message above; key $VPN_KEY in the agent?)"
+  say "SSH/health step exit code: $ssh_rc (255 = SSH failed: see the message above; key $key loaded with ssh-add?)"
   status="PARTIAL: ports open $open/3$note, health check failed (exit $ssh_rc)"
   exit 4
 fi

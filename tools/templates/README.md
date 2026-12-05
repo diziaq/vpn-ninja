@@ -6,6 +6,7 @@ These templates are committed; the files made from them are not. Nothing here ho
 |---|---|---|---|
 | `redact-map.tsv.example` | `.private/redact-map.tsv` | real value -> placeholder rules; the pre-commit guard blocks every one of them | no (`.private/` is ignored) |
 | `servers.md.example` | `.private/servers.md` | the real values behind each placeholder, for the person running commands | no |
+| `paths.env.example` | `.private/paths.env` | the paths the scripts take as parameters (key, known hosts, log folder, programs); loaded with `source` | no |
 | `settings.local.json.example` | `.claude/settings.local.json` | this machine's Claude Code permissions (paths to local tools, Docker, extra folders) | no (ignored) |
 
 The shared Claude Code settings are `.claude/settings.json` (committed): read-only git and lint commands are

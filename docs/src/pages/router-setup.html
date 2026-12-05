@@ -144,7 +144,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
   <div class="strip">
     <div><div class="big">~60 min</div><div class="big-label">first unit, with internet available</div></div>
     <div><div class="big">25.12.6</div><div class="big-label">official OpenWrt, sysupgrade image (checksum below)</div></div>
-    <div><div class="big">0.7.24</div><div class="big-label">Podkop release (2026-10-11), sing-box 1.13 from OpenWrt</div></div>
+    <div><div class="big">0.7.24</div><div class="big-label">Podkop release (2026-10-11), podkop-engine (sing-box 1.14.6)</div></div>
   </div>
   <div class="callout">
     <p><b>Before step 1:</b> the unit has passed the <a href="router-arrival-check.html#counter">arrival check</a> (A1&ndash;A8 and B1&ndash;B7). Flash only a unit you are keeping. Secrets (VLESS links, Wi-Fi and admin passwords) come from the password manager and never go into files or chat.</p>
@@ -286,12 +286,12 @@ iwinfo</code></pre>
 <pre><code>cd /tmp/kit &amp;&amp; sha256sum -c SHA256SUMS | grep -v ': OK$'
 apk add --allow-untrusted /tmp/kit/*.apk
 sing-box version | head -n 1</code></pre>
-  <p>Expected: the checksum line prints nothing (every file OK); apk installs about 50 packages without downloading; <code>sing-box version 1.13.21</code>. <span class="small"><code>--allow-untrusted</code> is needed for Podkop's own two files (not signed by OpenWrt). <code>/tmp</code> is memory: the files disappear at reboot, the installed packages stay. Tested in Docker with the network switched off (2026-12-03), not yet on the router.</span></p>
+  <p>Expected: the checksum line prints nothing (every file OK); apk installs about 50 packages without downloading; <code>sing-box version 1.14.6-pdk-r30</code>. The kit carries <b>podkop-engine</b>, the sing-box build Podkop's README recommends, instead of OpenWrt's own sing-box 1.13: that one cannot connect to our servers (Xray 26.9.8+ requires a newer key exchange; LESSONS L50). <span class="small"><code>--allow-untrusted</code> is needed for Podkop's own two files (not signed by OpenWrt). <code>/tmp</code> is memory: the files disappear at reboot, the installed packages stay. Tested in Docker with the network switched off (2026-12-03), not yet on the router.</span></p>
   <h3>Or: install from the internet</h3>
   <p>Requires internet in the router (step 3). On the <b>router</b>, set the clock (certificate checks fail without it), then install Podkop with its official script:</p>
 <pre><code>ntpd -q -p 0.openwrt.pool.ntp.org
 sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/main/install.sh)</code></pre>
-  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and <code>sing-box</code> (1.13.x from OpenWrt; Podkop needs 1.12.4 or newer).</p>
+  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the Mac, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
   <p class="small">If the install script or the package server is unreachable, use the offline kit above instead.</p>
 
   <p><b>Browser:</b> reload, then <b>Services &rarr; Podkop</b>. In the main section:</p>
@@ -364,7 +364,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
     <dl>
       <dt>Verified</dt><dd>Image name, size and SHA-256 from downloads.openwrt.org 25.12.6 (<code>sha256sums</code>, <code>profiles.json</code>: sysupgrade and initramfs images only, no factory image); downloaded copy matches. sing-box 1.13.21 and luci-app-travelmate in the 25.12.6 package feed. Podkop 0.7.24 release assets (apk).</dd>
       <dt>Documented</dt><dd>GL.iNet: Local Upgrade, "Keep Settings", U-Boot recovery steps and the MT3000 LED pattern (docs.gl-inet.com, upgrade and debrick pages). Podkop: install script, option names, diagnostics, sing-box &ge; 1.12.4 (github.com/itdoginfo/podkop, podkop.net).</dd>
-      <dt>Tested in Docker (2026-12-03)</dt><dd>The offline kit installs on OpenWrt 25.12.6 with the network off (50 packages, sing-box 1.13.21 runs); the address check works with curl and with OpenWrt's wget.</dd>
+      <dt>Tested in Docker (2026-12-03)</dt><dd>The offline kit installs on OpenWrt 25.12.6 with the network off (50 packages, podkop-engine 1.14.6-r30 in place of sing-box); OpenWrt's sing-box 1.13.21 fails Reality against our Xray versions, podkop-engine and upstream sing-box 1.14.7 pass; the address check works with curl and with OpenWrt's wget.</dd>
       <dt>Not verified</dt><dd>That the stock page and the U-Boot page accept the official OpenWrt image (user reports only); CN-unit behaviour; default Wi-Fi state; Vision link parsing and multi-link URLTest in Podkop on the standard sing-box; Podkop's DNS path with Fully Routed IPs. To be replaced by tested steps after the Georgia unit is set up.</dd>
       <dt>Render</dt><dd id="render-status">offline-check.sh 2026-11-09: no external loads, headless render with network blocked; screenshot looked at. Not checked: phone width, dark mode, print.</dd>
     </dl>

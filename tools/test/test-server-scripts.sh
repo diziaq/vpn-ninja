@@ -169,13 +169,26 @@ else
   [[ -z "$(docker ps -aq --filter label=vpn-ninja-test=1 --filter ancestor=openwrt/rootfs:aarch64_generic-25.12.6)" ]] \
     && ok "load test: router container removed" || bad "load test left its container"
   # sing-box 1.13.21 (OpenWrt 25.12.6) cannot pass Reality on Xray 26.9.8+ (L50): expect the failure, so a fix shows up
-  lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 1M --chunk 1M --client sing-box > "$tmp/load-sb.out" 2>&1 || lrc=$?
-  [[ "$lrc" -eq 3 ]] && grep -q 'reality verification failed' "$tmp/load-sb.out" && ok "load test: kit sing-box 1.13.21 fails Reality as known (L50)" \
-    || { bad "load test: kit sing-box result changed (exit $lrc): re-check L50"; tail -n 5 "$tmp/load-sb.out"; }
+  sb13=$(find "$root/.private/downloads/router-kit" -name 'sing-box-1.13*.apk' 2>/dev/null | sort | tail -n 1)
+  if [[ -n "$sb13" ]]; then
+    lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 1M --chunk 1M --client sing-box --sing-box "$sb13" > "$tmp/load-sb.out" 2>&1 || lrc=$?
+    [[ "$lrc" -eq 3 ]] && grep -q 'reality verification failed' "$tmp/load-sb.out" && ok "load test: OpenWrt's sing-box 1.13 fails Reality as known (L50)" \
+      || { bad "load test: sing-box 1.13 result changed (exit $lrc): re-check L50"; tail -n 5 "$tmp/load-sb.out"; }
+  fi
+  # the kit's default sing-box (podkop-engine) must pass
+  lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box > "$tmp/load-kit.out" 2>&1 || lrc=$?
+  [[ "$lrc" -eq 0 ]] && ok "load test: the kit's sing-box ($(grep -o 'sing-box version [^ ]*' "$tmp/load-kit.out" | head -n 1)) passes" \
+    || { bad "load test: the kit's sing-box (exit $lrc)"; grep -E 'FAILED|version|Status' "$tmp/load-kit.out" | head -6; }
   sb14=$(ls "$root"/.private/downloads/sing-box-1.14.*/sing-box-*-linux-arm64-musl.tar.gz 2>/dev/null | tail -n 1 || true)
   if [[ -n "$sb14" ]]; then
     lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$sb14" > "$tmp/load-sb14.out" 2>&1 || lrc=$?
-    [[ "$lrc" -eq 0 ]] && ok "load test: upstream $(basename "$sb14" .tar.gz) passes" || { bad "load test: upstream sing-box (exit $lrc)"; tail -n 5 "$tmp/load-sb14.out"; }
+    [[ "$lrc" -eq 0 ]] && ok "load test: upstream $(basename "$sb14" .tar.gz) passes" || { bad "load test: upstream sing-box (exit $lrc)"; grep -E 'FAILED|Status' "$tmp/load-sb14.out" | head -6; }
+  fi
+  pe=$(ls "$root"/.private/downloads/router-kit/podkop-engine/podkop-engine_*_aarch64_cortex-a53.apk 2>/dev/null | tail -n 1 || true)
+  if [[ -n "$pe" ]]; then   # the build Podkop recommends; it must pass where OpenWrt's sing-box fails (L50)
+    lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$pe" > "$tmp/load-pe.out" 2>&1 || lrc=$?
+    [[ "$lrc" -eq 0 ]] && grep -q 'sing-box version 1.14.6-pdk' "$tmp/load-pe.out" && ok "load test: podkop-engine $(basename "$pe" | cut -d_ -f2) passes" \
+      || { bad "load test: podkop-engine (exit $lrc)"; grep -E 'FAILED|Status' "$tmp/load-pe.out" | head -6; }
   fi
   # a site that refuses (here: a Cloudflare size it does not serve) must stop the run early, not try every request
   lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 20M --chunk 1M \

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015  # "check && ok || bad": ok never fails
 # Test for mac/diagnose-links.sh (bash from Homebrew, as the script requires).
 # A throwaway Xray server (Vision on 443, XHTTP on 8443, Reality with www.microsoft.com as camouflage) runs in a
 # container with both ports published on 127.0.0.1; its links are generated here (no real secrets). Needs Docker,
@@ -61,5 +62,28 @@ rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/bad.txt" --bin-dir "$root/.privat
 [[ "$rc" -eq 1 ]] && grep -q 'not a vless:// link, skipped' "$tmp/bad.out" && ok "a non-link line is reported and fails the run" || bad "non-link line (exit $rc)"
 rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints opera --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out3" > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "unknown fingerprint rejected" || bad "unknown fingerprint (exit $rc)"
+
+# v1.2: the programs as v2rayN keeps them (bin/xray/xray, bin/sing_box/sing-box), run by the bash macOS ships
+mkdir -p "$tmp/v2bin/xray" "$tmp/v2bin/sing_box"
+mz=$(find "$root/.private/downloads/macos" -name "Xray-macos-$([[ "$(uname -m)" == arm64 ]] && echo arm64-v8a || echo 64).zip" | head -n 1)
+mt=$(find "$root/.private/downloads/macos" -name "sing-box-*-darwin-$([[ "$(uname -m)" == arm64 ]] && echo arm64 || echo amd64).tar.gz" | head -n 1)
+unzip -q -o "$mz" xray -d "$tmp/v2bin/xray"; tar -xzf "$mt" -C "$tmp/v2bin/sing_box"; mv "$tmp"/v2bin/sing_box/*/sing-box "$tmp/v2bin/sing_box/sing-box"
+rc=0; /bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints firefox --bytes 500K --bin-dir "$tmp/v2bin" --log-dir "$tmp/out4" > "$tmp/v2.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'PASS  sing-box fp=firefox' "$tmp/v2.out" && [[ "$(grep -c 'PASS  xray fp=firefox' "$tmp/v2.out")" -eq 2 ]] \
+  && ok "v2rayN-style program folder, macOS bash $(/bin/bash -c 'echo $BASH_VERSION'): Vision and XHTTP pass" || { bad "v2rayN folder (exit $rc)"; tail -n 15 "$tmp/v2.out"; }
+# Ctrl+C mid-run: the log is still written, marked INCOMPLETE, without secrets
+set -m   # job control: a background job keeps Ctrl+C (INT) as a terminal would deliver it; without it bash ignores INT there
+/bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome firefox safari" --bin-dir "$tmp/v2bin" --log-dir "$tmp/out5" > "$tmp/int.out" 2>&1 &
+dpid=$!; sleep 6; kill -INT "$dpid" 2>/dev/null; wait "$dpid" 2>/dev/null || true
+set +m
+# a closed Terminal window (HUP) or kill (TERM): the log is written too
+/bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome firefox safari" --bin-dir "$tmp/v2bin" --log-dir "$tmp/out6" > "$tmp/term.out" 2>&1 &
+tpid=$!; sleep 6; kill -TERM "$tpid" 2>/dev/null; wait "$tpid" 2>/dev/null || true
+tlog=$(find "$tmp/out6" -name 'EVIDENCE-diagnose-links-*.txt' | head -n 1)
+[[ -n "$tlog" ]] && grep -q '^Status:     INCOMPLETE (stopped' "$tlog" && ok "kill/closed window: log written, marked INCOMPLETE" || { bad "TERM run log"; ls "$tmp/out6"; tail -n 5 "$tmp/term.out"; }
+ilog=$(find "$tmp/out5" -name 'EVIDENCE-diagnose-links-*.txt' | head -n 1)
+[[ -n "$ilog" ]] && grep -q '^Status:     INCOMPLETE (interrupted)' "$ilog" && grep -q '== link 1' "$ilog" && ! grep -q "$uuid\|$pub" "$ilog" \
+  && ok "Ctrl+C: log written, marked INCOMPLETE, no secrets" || { bad "interrupted run log"; ls "$tmp/out5"; tail -n 5 "$tmp/int.out"; }
+pgrep -f "$tmp/" >/dev/null && bad "a client process survived Ctrl+C" || ok "no client process left after Ctrl+C"
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

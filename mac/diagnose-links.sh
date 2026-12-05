@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# diagnose-links.sh v1.1 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
+# diagnose-links.sh v1.2 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
 #
 # For each non-empty line of the input file:
 #   1. the link's settings, secrets masked (address, port, type, camouflage name, fingerprint);
@@ -9,25 +9,30 @@
 #      against the camouflage name), and does a download stall near 16 KB (the "freeze" of Russian filtering);
 #   4. the tunnel, for each client and fingerprint: Xray (Vision and XHTTP links) and sing-box (Vision links only;
 #      the engine the router runs): connection, exit address, download of --bytes with time and speed.
-# Ends with a summary per link. Writes one log without secrets to --log-dir. Client programs come from --bin-dir:
-# Xray-macos-arm64-v8a.zip or Xray-macos-64.zip, sing-box-<v>-darwin-arm64.tar.gz or -darwin-amd64.tar.gz, checked
-# against the folder's SHA256SUMS. Fill that folder before travelling (GitHub may be unreachable).
+# Ends with a summary per link. Writes one log without secrets to --log-dir (also on Ctrl+C, marked INCOMPLETE).
+# Client programs come from --bin-dir, either release archives (Xray-macos-arm64-v8a.zip or Xray-macos-64.zip,
+# sing-box-<v>-darwin-arm64.tar.gz or -darwin-amd64.tar.gz, checked against the folder's SHA256SUMS), or the programs
+# v2rayN ships: --bin-dir "$HOME/Library/Application Support/v2rayN/bin" (xray/xray, sing_box/sing-box; copied, never
+# changed). sing-box older than 1.14.5 cannot pass our servers' Reality (L50): its lines then fail by design.
 #
-# Needs bash from Homebrew (brew install bash) and built-in tools (curl, nc, openssl, unzip, tar); no Docker.
+# Works with the bash macOS ships (3.2) and built-in tools (curl, nc, openssl, unzip, tar); no Docker.
+# Time: about 10 seconds per working tunnel test, up to about 3 minutes for a test that fails (timeouts); with 2 links
+# and the defaults (2 links x 3 fingerprints, Xray and sing-box for Vision) typically 2-4 minutes.
 # Usage:  bash mac/diagnose-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--fingerprints "chrome firefox safari"]
 #                                    [--bytes 2M] [--clients "xray sing-box"] [--probe-url URL]
 #         (missing required values are asked; VPN_<FLAG> variables also supply them)
+# v1.2: --bin-dir may be v2rayN's own program folder; the log is written on Ctrl+C, a closed window or kill too; runs with macOS bash 3.2.
 # v1.1: parameters via lib/params.sh; --bin-dir and --log-dir required (no defaults into .private/).
 # Keep links.txt private (it holds the links); the log holds none of their secrets.
 # Exit: 0 every link had at least one working tunnel, 1 at least one link had none, 2 wrong usage, 3 programs missing.
 set -u
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
 p_def input     --links        pos1 file   -   "file with vless:// links, one per line (empty lines skipped)"
-p_def bin_dir   --bin-dir      req  dir    -   "folder with the macOS client programs (Xray-macos-*.zip, sing-box-*-darwin-*.tar.gz, SHA256SUMS)"
+p_def bin_dir   --bin-dir      req  dir    -   "folder with the client programs: release archives with SHA256SUMS, or v2rayN's bin folder"
 p_def out_dir   --log-dir      req  logdir -   "folder for this run's log"
 p_def fps       --fingerprints opt  text   "chrome firefox safari" "fingerprints to try (space-separated)"
 p_def bytes_arg --bytes        opt  size   2M  "download per tunnel test (K or M)"
@@ -49,8 +54,15 @@ work=$(mktemp -d /tmp/diag.XXXXXX) || exit 3
 chmod 700 "$work"
 pid=""
 cleanup() { [ -n "$pid" ] && kill "$pid" 2>/dev/null; rm -rf "$work"; }   # work holds client configs (secrets)
+finish() {   # $1 status: the evidence file from what was said so far
+  { echo "==== EVIDENCE ===="; echo "Script:     mac/diagnose-links.sh v$SCRIPT_VERSION"; echo "Run ID:     $stamp"; echo "Status:     $1"; echo
+    cat "$log.tmp" 2>/dev/null; echo "==== END ===="; } > "$log"
+  rm -f "$log.tmp"
+  echo "LOG: $log"
+}
 trap cleanup EXIT
-trap 'cleanup; trap - INT EXIT; kill -INT $$' INT
+trap 'cleanup; finish "INCOMPLETE (interrupted)"; trap - INT EXIT; kill -INT $$' INT
+trap 'cleanup; finish "INCOMPLETE (stopped: terminal closed or killed)"; trap - TERM HUP EXIT; exit 143' TERM HUP
 say() { echo "$*" | tee -a "$log.tmp"; }
 
 # --- client programs (checked against SHA256SUMS, unpacked into the work folder) ---
@@ -61,13 +73,18 @@ else xzip=$(pick 'Xray-macos-64.zip'); sbtgz=$(pick 'sing-box-*-darwin-amd64.tar
 if [ -f "$bin_dir/SHA256SUMS" ]; then
   (cd "$bin_dir" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1) || { echo "error: files in $bin_dir do not match SHA256SUMS" >&2; exit 3; }
 fi
+plain() {   # $1 subfolder, $2 program -> path of a program as v2rayN keeps it (bin/xray/xray, bin/sing_box/sing-box)
+  local c; for c in "$bin_dir/$1/$2" "$bin_dir/$2"; do [ -f "$c" ] && [ -x "$c" ] && { echo "$c"; return 0; }; done; return 1
+}
 xray=""; singbox=""
 case " $clients " in *" xray "*)
-  [ -n "$xzip" ] || { echo "error: no Xray for macOS ($arch) in $bin_dir" >&2; exit 3; }
-  unzip -q -o "$xzip" xray -d "$work/xray" && xray="$work/xray/xray" ;; esac
+  if [ -n "$xzip" ]; then unzip -q -o "$xzip" xray -d "$work/xray" && xray="$work/xray/xray"
+  elif p=$(plain xray xray); then mkdir -p "$work/xray" && cp "$p" "$work/xray/xray" && xray="$work/xray/xray"
+  else echo "error: no Xray for macOS ($arch) in $bin_dir" >&2; exit 3; fi ;; esac
 case " $clients " in *" sing-box "*)
-  [ -n "$sbtgz" ] || { echo "error: no sing-box for macOS ($arch) in $bin_dir" >&2; exit 3; }
-  mkdir -p "$work/sb" && tar -C "$work/sb" -xzf "$sbtgz" && for b in "$work"/sb/*/sing-box; do singbox="$b"; done ;; esac
+  if [ -n "$sbtgz" ]; then mkdir -p "$work/sb" && tar -C "$work/sb" -xzf "$sbtgz" && for b in "$work"/sb/*/sing-box; do singbox="$b"; done
+  elif p=$(plain sing_box sing-box); then mkdir -p "$work/sb" && cp "$p" "$work/sb/sing-box" && singbox="$work/sb/sing-box"
+  else echo "error: no sing-box for macOS ($arch) in $bin_dir" >&2; exit 3; fi ;; esac
 for b in $xray $singbox; do xattr -d com.apple.quarantine "$b" 2>/dev/null; chmod 755 "$b"; done   # own copies; Gatekeeper would block
 
 # --- helpers ---
@@ -138,6 +155,14 @@ say "$P_SUMMARY"
 say "diagnose-links.sh v$SCRIPT_VERSION  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null) $arch"
 say "network: $(curl -s --max-time 8 https://api.ipify.org || echo 'public address unknown') (this Mac's public address)"
 say "clients: ${xray:+$("$xray" version | head -n 1 | cut -d' ' -f1-2)} ${singbox:+$("$singbox" version | head -n 1)}; fingerprints: $fps; download $bytes_arg"
+if [ -n "$singbox" ]; then
+  sbv=$("$singbox" version | head -n 1 | sed -n 's/.*version \([0-9]*\)\.\([0-9]*\)\.\([0-9]*\).*/\1 \2 \3/p')
+  # shellcheck disable=SC2086  # three numbers
+  set -- $sbv
+  if [ -n "$sbv" ] && [ $(( $1 * 10000 + $2 * 100 + $3 )) -lt 11405 ]; then
+    say "WARNING: sing-box $1.$2.$3 is older than 1.14.5: it cannot pass our servers' Reality (L50); its tests fail by design."
+  fi
+fi
 n=0; bad=0; summary=""
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%$'\r'}"; line="$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
@@ -194,8 +219,5 @@ say ""
 say "== summary ($n links)$summary"
 status=$([ "$bad" -eq 0 ] && [ "$n" -gt 0 ] && echo "PASS: every link has a working tunnel" || echo "FAIL: $bad of $n link(s) without a working tunnel")
 say "Status: $status"
-{ echo "==== EVIDENCE ===="; echo "Script:     mac/diagnose-links.sh v$SCRIPT_VERSION"; echo "Run ID:     $stamp"; echo "Status:     $status"; echo
-  cat "$log.tmp"; echo "==== END ===="; } > "$log"
-rm -f "$log.tmp"
-echo "LOG: $log"
+finish "$status"
 [ "$bad" -eq 0 ] && [ "$n" -gt 0 ]

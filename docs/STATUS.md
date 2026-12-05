@@ -58,6 +58,12 @@ manager, load test. Record: `server/EXECUTION-RECORD.md` (Server C).
 **Client on the personal Mac (2026-12-05):** v2rayN 7.25.6 (Xray 26.10.10) on macOS 26 connects to C over the
 Vision link; websites see C's address (`docs/V2RAYN-MACOS.md`).
 
+**C stopped serving (2026-12-05, about 14:37 UTC; L55):** every client and port times out ("context deadline
+exceeded"), while ports are open, Xray is active with no restarts or errors, and the health check is clean. A plain
+TLS visit to port 443 is never answered; from C, its camouflage site cannot be reached (lookup gives its IPv6 and
+IPv4 addresses; nothing answers within 10 s), while the same site answers the Mac in 0.15 s. A works at the same
+time. Open: run `server/reality-check.sh` on C (FIELD-CHECK step 3) to name the cause before any change.
+
 ## Server B
 
 Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.

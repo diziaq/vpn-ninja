@@ -25,6 +25,11 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   sing-box 1.13; the router guide installs it. Still open: the test from a Russian connection (one report of
   sing-box 1.14.5 failing on some Russian networks).
 
+## 0. Field check of every link (FIELD-CHECK.md), and server C's stall (L55)
+
+- Run `docs/FIELD-CHECK.md` steps 0-7 on this Mac; step 3 (`server/reality-check.sh`) on C first, to name why C
+  stopped serving before anything on C is changed.
+
 ## 0c. Server C replaces A (D-23)
 
 - Clients (phone apps, later the router) switch to C's links from the password manager before about 2026-12-05.

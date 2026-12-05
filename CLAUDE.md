@@ -106,11 +106,11 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 ## Folder map
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
-  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MAC-SETTINGS.md` (Mac DNS and client settings, with and without the router); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
+  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MAC-SETTINGS.md` (Mac DNS and client settings, with and without the router); `FIELD-CHECK.md` (step-by-step check of every link on a Mac on plain Wi-Fi, logs into one folder); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
   `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `reality-check.sh` v1.0 (read-only: does each port pass a TLS visit on to its camouflage site, and why not), `journal-report.sh` v1.2 (read-only:
   journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), `test-web-start.sh`/`test-web-stop.sh` v2.0 (Phase 2a
   test web server, systemd services, firewall undone), SSH fix;
   `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none
@@ -118,7 +118,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
   expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, safe sing-box TUN config
-  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `proxy-state.sh` (read-only: system proxy,
+  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `field-baseline.sh`, `field-client-check.sh` (FIELD-CHECK steps 1 and 4-6: network without VPN, then a verdict per connected client; macOS bash 3.2), `proxy-state.sh` (read-only: system proxy,
   running VPN cores, TUN routes, the address websites see), `diagnose-links.sh`
   (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
   fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by

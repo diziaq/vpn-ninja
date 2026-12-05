@@ -305,7 +305,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
       <tr><td>Link(s)</td><td>The <b>Vision</b> link of server A (port 443) from the password manager; with URLTest also server B's Vision link</td><td>Only Vision links; the XHTTP link (port 8443) is a test variant and needs a special sing-box build.</td></tr>
       <tr><td>Fully Routed IPs</td><td><code>10.77.0.0/24</code> (the router's LAN range, see <a href="#lan-range">own address range</a>)</td><td>Sends <b>all</b> traffic of every device on WORK through the tunnel, not only listed sites.</td></tr>
       <tr><td>Source Network Interface</td><td><code>br-lan</code> (default)</td><td>The bridge that WORK belongs to.</td></tr>
-      <tr><td>DNS</td><td>leave the defaults</td><td>Checked in step 6; tuned later by the setup script.</td></tr>
+      <tr><td>DNS Protocol Type, DNS Server, Bootstrap DNS Server</td><td><b>DoT</b>, <code>1.1.1.1</code>, <code>77.88.8.8</code></td><td>The router's own lookups encrypted, so the provider can neither read nor fake them. Podkop's guide calls foreign DoT &ldquo;unstable recently&rdquo;: if names stop resolving, use UDP <code>77.88.8.8</code>. Checked by V7. The Mac side: <code>docs/MAC-SETTINGS.md</code>.</td></tr>
       <tr><td>Community lists, domain lists</td><td>none</td><td>Not needed when everything is routed.</td></tr>
     </tbody>
   </table>
@@ -329,6 +329,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
       <tr><td class="ck"><input type="checkbox" aria-label="V4 done"></td><td>V4</td><td>Router</td><td><code>reboot</code>, wait 2 minutes, repeat V2</td><td>Works again without touching anything.</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="V5 done"></td><td>V5</td><td>Router</td><td>Unplug WAN for 1 minute, plug back, repeat V2 after 1 minute</td><td>Recovers by itself.</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="V6 done"></td><td>V6</td><td>Phone</td><td>Leave connected overnight</td><td>Still works in the morning.</td></tr>
+      <tr><td class="ck"><input type="checkbox" aria-label="V7 done"></td><td>V7</td><td>Mac on WORK, v2rayN quit</td><td>In Terminal: <code>dig +short TXT o-o.myaddr.l.google.com</code> (the resolver Google sees); compare with the same command on the provider's network without VPN</td><td>A different address from the provider's resolver: DNS goes through the server, not the local provider.</td></tr>
     </tbody>
   </table>
   </div>

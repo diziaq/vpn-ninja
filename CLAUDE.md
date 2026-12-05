@@ -106,7 +106,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 ## Folder map
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
-  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
+  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MAC-SETTINGS.md` (Mac DNS and client settings, with and without the router); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
   `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),

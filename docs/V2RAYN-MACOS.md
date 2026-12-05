@@ -1,5 +1,7 @@
 # v2rayN on macOS: install and connect to our server
 
+All Mac network settings for the VPN (DNS, one client at a time, the router case): [MAC-SETTINGS.md](MAC-SETTINGS.md).
+
 For the user setting up a VPN client on a **personal** Mac (never on the employer-managed work Mac: D-16; the router
 covers that). Terms: [glossary](GLOSSARY.md). Why v2rayN: it runs Xray, the same engine as our servers, so both
 [link types](GLOSSARY.md#g-variants) (Vision on 443, XHTTP on 8443), every fingerprint and the key exchange Xray

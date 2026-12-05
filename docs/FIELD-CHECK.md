@@ -40,6 +40,8 @@ On the Mac with the SSH key, load the key settings first, then the same line aga
 - Terminal sing-box: none running (a window running it: Ctrl+C there).
 - Wait 10 seconds after quitting: routes and DNS settle (a check right after quitting once found no internet at all).
 - DNS: leave as it is; the script records it.
+- Then confirm nothing stayed behind (about 20 seconds); it must say CLEAN, else follow what it prints:
+  `bash mac/clean-state.sh`
 
 **1b. Run:**
 ```
@@ -134,7 +136,8 @@ The verdict must now be VPN OK. To undo later (e.g. for a hotel login page): `ne
 ## 6. sing-box in Terminal (optional)
 
 **6a. Prepare: VPN ON with Terminal sing-box only.**
-- v2rayN: **quit** (as in 1a); wait 10 seconds.
+- v2rayN: **quit** (as in 1a); wait 10 seconds; `bash mac/clean-state.sh` must say CLEAN (a Tun left by v2rayN
+  blocks the Terminal sing-box's own connection to the server).
 - Terminal window 1, in the folder `~/vpn-field`: `sudo sing-box run -c singbox-C-443.json` (password asked); it keeps
   printing lines while it runs. Leave it open.
 - Terminal window 2: in the repository folder, step 0b again.
@@ -178,6 +181,7 @@ its maximum time. Ctrl+C is safe at any point: the log keeps everything found so
 | 2 diagnose-links | 10 s per test | 4 minutes | Ctrl+C (log written, marked INCOMPLETE); run again with `--fingerprints firefox`. |
 | 3 server checks | 20 s / 1 min | 3 minutes | Ctrl+C; if SSH itself does not connect: the server or port 22 is unreachable from here (step 2 shows TCP). |
 | 4, 5, 6 client check | 15 s / 1 min | 2 minutes | Ctrl+C; quit v2rayN (Cmd+Q), Wi-Fi off and on, start again from 4a. |
+| switching clients | the new one works | everything times out after another client ran | Quit all clients, `bash mac/clean-state.sh`: it names leftovers and their fix. |
 | v2rayN itself | connects in seconds | a selected server shows no traffic | Quit v2rayN, wait 10 s, start it again; still nothing: step 3 for that server. |
 | Terminal sing-box | prints INFO lines | `context deadline exceeded` on every line | The server does not complete handshakes: step 3 (`reality-check.sh`) for that server. |
 

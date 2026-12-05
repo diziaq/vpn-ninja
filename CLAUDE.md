@@ -91,7 +91,12 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    a terminal), `VPN_<FLAG>` environment variables also supply them (`source .private/paths.env`, template in
    `tools/templates/paths.env.example`), and the script prints one line with every parameter as used. No script
    reads `.private/` by default; outputs go to stdout or to a path given as a parameter (`--log-dir`, `--out`).
-7. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
+7. **Checks only through committed scripts** (user, 2026-12-05): the agent runs no ad-hoc probes (no inline curl, dig,
+   route, ps or server commands to find something out). Every check is a script in this repository, consistent with the
+   others (`lib/params.sh`, one evidence log with the shared header and a `Status:` line, read-only unless it says so,
+   generic: nothing instance-specific built in), tested and committed first; the user runs it and shares the log path.
+   Running the repository's own tests is fine.
+8. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
    change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
    at once without asking; never let a large uncommitted pile build up.
@@ -118,7 +123,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
   expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, safe sing-box TUN config
-  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `watch-vpn.sh` (a sample every 10 s: exit, local port, server relays outside the tunnel, client restarts), `field-baseline.sh`, `field-client-check.sh` (FIELD-CHECK steps 1 and 4-6: network without VPN, then a verdict per connected client; macOS bash 3.2), `proxy-state.sh` (read-only: system proxy,
+  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `clean-state.sh` (after quitting VPN clients: leftover processes, tunnels, routes, proxy; the direct path), `watch-vpn.sh` (a sample every 10 s: exit, local port, server relays outside the tunnel, client restarts), `field-baseline.sh`, `field-client-check.sh` (FIELD-CHECK steps 1 and 4-6: network without VPN, then a verdict per connected client; macOS bash 3.2), `proxy-state.sh` (read-only: system proxy,
   running VPN cores, TUN routes, the address websites see), `diagnose-links.sh`
   (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
   fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by

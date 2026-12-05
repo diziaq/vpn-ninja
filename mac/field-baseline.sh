@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# field-baseline.sh v1.1 - step 1 of the field check (docs/FIELD-CHECK.md): this network WITHOUT any VPN.
+# field-baseline.sh v1.2 - step 1 of the field check (docs/FIELD-CHECK.md): this network WITHOUT any VPN.
 #
 # Records what the later steps compare against: the Mac's own public address, the DNS resolver websites see, the DNS
 # settings, which sites open directly (and how), whether DNS answers look substituted (system resolver vs DNS over
@@ -11,6 +11,7 @@
 # Usage:  bash mac/field-baseline.sh --log-dir DIR [--sites "a.com b.com"] [--bytes 10M] [--probe-url URL]
 # Time:   about 1 minute; at most about 4 minutes on a network where everything times out.
 # Works with the bash macOS ships (3.2); needs only built-in tools (curl, dig, networksetup, scutil).
+# v1.2: the evidence header and Status line of the other scripts (shared f_begin/f_end in lib-field.sh).
 # v1.1: no baseline saved when the network does not answer (v1.0 saved "no answer" as the own address).
 # Exit: 0 baseline written, 1 a VPN client is running (quit it, run again), 2 wrong usage.
 set -u
@@ -30,10 +31,8 @@ case "$bytes_arg" in *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${b
   *) echo "error: --bytes '$bytes_arg' is not like 500K or 10M" >&2; exit 2 ;; esac
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-field-1-baseline-$stamp.txt"
-exec > >(tee "$log") 2>&1   # written line by line: Ctrl+C keeps everything so far
 sec() { printf '\n---- %s ----\n' "$1"; }
-echo "$P_SUMMARY"
-echo "field-baseline.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null) $(uname -m)"
+f_begin field-baseline.sh 1.2 "$log"
 echo "Expected time: about 1 minute (at most about 4)."
 
 sec "Is any VPN running? (must not be, for a baseline)"
@@ -44,8 +43,8 @@ vpn=0
 [ -n "$tunroute" ] && { echo "  a tunnel holds the default route: $tunroute"; vpn=1; }
 [ "$vpn" -eq 0 ] && echo "  none: good"
 if [ "$vpn" -ne 0 ]; then
-  echo "  NOT A BASELINE: a VPN is running. Quit v2rayN (Cmd+Q) and any Terminal sing-box (Ctrl+C), then run this again."
-  echo "LOG: $log"; exit 1
+  echo "  Quit v2rayN (Cmd+Q) and any Terminal sing-box (Ctrl+C), wait 10 seconds, then run this again."
+  f_end "NOT A BASELINE: a VPN is running" 1
 fi
 
 sec "This network"
@@ -73,11 +72,11 @@ echo "  $bytes_arg from the probe file: $(f_speed "$probe_url" "$bytes")"
 
 sec "Result"
 if [ "$own" = "no answer" ]; then
-  echo "  NOT A BASELINE: this network did not answer (own address unknown). Wait 10 seconds, check Wi-Fi, run again."
-  echo "LOG: $log"; exit 1
+  echo "  Wait 10 seconds, check Wi-Fi, run again."
+  f_end "NOT A BASELINE: this network did not answer (own address unknown)" 1
 fi
 umask 077
 { echo "# written by field-baseline.sh $stamp; read by field-client-check.sh"
   echo "BASE_OWN=$own"; echo "BASE_RESOLVER=$res"; echo "BASE_TIME=$stamp"; } > "$out_dir/baseline.env"
 echo "  baseline saved: own address $own, resolver $res -> $out_dir/baseline.env"
-echo "LOG: $log"
+f_end "BASELINE SAVED" 0

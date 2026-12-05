@@ -5,6 +5,25 @@
 # no test of its own: covered by tools/test/test-field-scripts.sh (stubbed network tools).
 # shellcheck disable=SC2034,SC2086,SC2120  # defaults are read by the sourcing scripts; curl's fields split on purpose; options optional
 
+f_begin() {   # SCRIPT VERSION LOGFILE [NOTE] - the evidence header (CLAUDE.md convention 1); output also goes to LOGFILE
+  F_LOG="$3"; F_STATUS_SET=0
+  exec > >(tee "$F_LOG") 2>&1   # written line by line: whatever happens, the log keeps what was found
+  echo "==== EVIDENCE ===="
+  echo "Script:     mac/$1 v$2${4:+  ($4)}"
+  echo "Run ID:     $(basename "$F_LOG" .txt | grep -oE '[0-9]{8}-[0-9]{6}$')"
+  echo "Machine:    $(hostname -s | shasum -a 256 | cut -c1-12)"
+  echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  (macOS $(sw_vers -productVersion 2>/dev/null) $(uname -m))"
+  echo "$P_SUMMARY"
+  trap 'f_end "INCOMPLETE (interrupted)" interrupt' INT
+}
+f_end() {   # STATUS EXITCODE|interrupt - the closing lines, then exit (Ctrl+C ends with the signal, as a terminal expects)
+  echo
+  echo "Status:     $1"
+  echo "==== END ===="
+  echo "LOG: $F_LOG"
+  if [ "$2" = interrupt ]; then trap - INT; kill -INT $$; fi
+  exit "$2"
+}
 FIELD_SITES_DEFAULT="www.instagram.com"   # one site is enough to show the path works (user, 2026-12-05)
 FIELD_PROBE_DEFAULT="https://proof.ovh.net/files/1Gb.dat"
 

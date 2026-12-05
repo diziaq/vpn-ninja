@@ -20,6 +20,7 @@ stub curl 'a="$*"
 case "$a" in
   *api.ipify.org*) case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
                    [ "$v" = none ] && exit 28; printf %s "$v"; case "$a" in *time_total*) printf " 0.3" ;; esac ;;
+  *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*) [ "${FAKE_RELAY:-ok}" = ok ] || exit 28; printf 0.15 ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
   *-r\ 0-*) printf "206 10000000 2.0" ;;
@@ -41,6 +42,7 @@ stub ps 'a="$*"
 case "$a" in
   *"pid=,comm="*) printf "%s" "${FAKE_CORES:-}" | awk "NF {p = \$1; \$1 = \$2 = \$3 = \"\"; sub(/^ +/, \"\"); print p, \$0}" ;;
   *"pid=,ppid=,etime=,comm="*) printf "%s" "${FAKE_CORES:-}" ;;
+  *"pid=,ppid=,user=,comm="*) printf "%s" "${FAKE_CORES:-}" | awk "NF {p = \$1; q = \$2; \$1 = \$2 = \$3 = \"\"; sub(/^ +/, \"\"); print p, q, \"root\", \$0}" ;;
   *"-o comm= -p"*) echo "/Applications/v2rayN.app/Contents/MacOS/v2rayN" ;;
   *) echo "  PID  PPID ELAPSED USER COMM"; printf "%s" "${FAKE_CORES:-}" | awk "NF {print \$1, \$2, \$3, \"user\", \$4}" ;;
 esac'
@@ -48,7 +50,8 @@ stub netstat 'echo "Routing tables"; echo "Destination Gateway Flags Netif"; ech
 [ -n "${FAKE_TUN:-}" ] && { echo "0/1 192.0.2.1 UGSc $FAKE_TUN"; echo "128.0/1 192.0.2.1 UGSc $FAKE_TUN"; }; true'
 stub route 'case "$*" in *192.168.1.1*) printf "  interface: %s\n" "${FAKE_RES_IF:-en0}" ;; *) printf "   gateway: 192.168.1.1\n  interface: en0\n" ;; esac'
 stub lsof 'exit 1'
-stub ifconfig 'echo "en0: flags=8863"'
+stub ifconfig 'echo "en0: flags=8863"; [ -n "${FAKE_TUN:-}" ] && printf "%s: flags=8051\n\tinet 192.0.2.1 --> 192.0.2.1 netmask 0xffffff00\n" "$FAKE_TUN"; true'
+stub ping 'echo "3 packets transmitted, 3 packets received, 0.0% packet loss"'
 export PATH="$tmp/bin:$PATH"
 
 own=198.51.100.7; srv=203.0.113.10; locres=203.0.113.53; tunres=192.0.2.53
@@ -126,12 +129,32 @@ rc=$(run "$tmp/c8" "$root/mac/field-client-check.sh" --log-dir "$L")
 
 # 11. watch-vpn.sh: samples with exit, SOCKS, relay and cores; a failing relay is counted
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_RELAY=ok run "$tmp/w1" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
-[[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s\) \| socks $srv \([0-9.]+s\) \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -q 'finished: 2 samples, 0 with a failure' "$tmp/w1" \
+[[ "$rc" == 0 ]] && grep -qE "route $srv \([0-9.]+s\) \| socks $srv \([0-9.]+s\) \| direct ok [0-9.]+s \| C ok 0.15s;  \| xray:4001 sing-box:4002" "$tmp/w1" && grep -qE 'Status: +FINISHED: 2 samples, 0 with a failure' "$tmp/w1" \
   && ok "watch: sample line with exit, SOCKS, relay and cores" || { bad "watch (exit $rc)"; tail -n 5 "$tmp/w1"; }
 rc=$(FAKE_EXIT=none FAKE_VIA=none FAKE_CORES="$core1" FAKE_RELAY=fail run "$tmp/w2" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 8s --relay C=203.0.113.10:443:site.example)
-grep -q 'route FAIL (timeout) | socks FAIL (timeout) | C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
+grep -qE 'route FAIL \(timeout\) \| socks FAIL \(timeout\) \| direct ok [0-9.]+s \| C FAIL timeout' "$tmp/w2" && grep -q '2 with a failure' "$tmp/w2" \
   && ok "watch: failures shown and counted" || { bad "watch failures"; tail -n 5 "$tmp/w2"; }
 rc=$(run "$tmp/w3" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --relay 'C=bad')
 [[ "$rc" == 2 ]] && grep -q "is not like" "$tmp/w3" && ok "watch: a malformed --relay is refused" || bad "watch bad relay (exit $rc)"
+
+# 12. every field script writes the same evidence header and a Status line
+hf=0
+for f in "$tmp/b1" "$tmp/c1" "$tmp/w1"; do
+  grep -q '^==== EVIDENCE ====' "$f" && grep -q '^Script:     mac/' "$f" && grep -qE '^Machine:    [0-9a-f]{12}' "$f" && grep -q '^Status:     ' "$f" && grep -q '^==== END ====' "$f" \
+    || { hf=1; bad "evidence header/footer missing in $(basename "$f")"; head -n 6 "$f"; }
+done
+[[ "$hf" -eq 0 ]] && ok "evidence header and Status line in baseline, client check and watch logs"
+
+# 13. clean-state.sh: clean, leftovers (a root core, a tunnel, its routes), no direct internet
+rc=$(FAKE_CORES="" FAKE_TUN="" run "$tmp/s1" "$root/mac/clean-state.sh" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'CLEAN: no VPN process' "$tmp/s1" && grep -q 'Status:     CLEAN' "$tmp/s1" && ok "clean-state: CLEAN" || { bad "clean-state clean (exit $rc)"; tail -n 8 "$tmp/s1"; }
+leftover="4010 1 05:00 /Users/u/Library/Application Support/v2rayN/bin/sing_box/sing-box
+"
+rc=$(FAKE_CORES="$leftover" FAKE_TUN=utun4 run "$tmp/s2" "$root/mac/clean-state.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'process 4010 (sing-box) still runs as root: sudo kill 4010' "$tmp/s2" && grep -q 'tunnel interface left: utun4' "$tmp/s2" \
+  && grep -q 'routes still send traffic into a tunnel: 0/1 128.0/1' "$tmp/s2" && grep -q 'Status:     LEFTOVERS' "$tmp/s2" \
+  && ok "clean-state: LEFTOVERS name the process (with its stop command), tunnel and routes" || { bad "clean-state leftovers (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/s2"; }
+rc=$(FAKE_CORES="" FAKE_TUN="" FAKE_DIRECT=fail run "$tmp/s3" "$root/mac/clean-state.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'Status:     NO DIRECT INTERNET' "$tmp/s3" && ok "clean-state: NO DIRECT INTERNET" || { bad "clean-state no direct (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/s3"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

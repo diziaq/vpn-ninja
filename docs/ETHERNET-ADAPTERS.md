@@ -32,6 +32,25 @@ TP-Link is the easiest to find in Russia and Georgia (assumption, not checked pe
 
 Unknown models (for example 5BITES UA3C-45-08BK, specifications not found): buy only with a return option.
 
+## In the shop, with the Mac and the router
+
+Take: the MacBook (charged), the router, its Ethernet cable (from the router's box), and power for the router
+(its USB-C adapter, or a USB-C charger of 5 V / 3 A or more; the MAIN unit came with a cable only).
+
+1. **Pick** TP-Link UE300C (or another model from the table above; else a listing that names **RTL8153**).
+2. **Mac first** (before paying, if the shop lets you): plug the adapter in. **System Settings → Network** shows a
+   new entry (e.g. "USB 10/100/1000 LAN") **without installing anything**. **System Information → USB** names the
+   chip. If macOS asks for a driver or nothing appears: take another model.
+3. **Router**: power it; cable from a router **LAN** port (not WAN) to the adapter; turn the Mac's **Wi-Fi off**.
+   Within a minute the new Network entry turns **green** with an address `192.168.8.x` (the router's stock firmware
+   hands it out).
+4. Open `http://192.168.8.1` in the browser: the GL.iNet login page appears. That proves the whole path the setup
+   needs (adapter, cable, router). Do not log in or flash in the shop.
+5. Keep the receipt and the box until the router is set up.
+
+If step 3 stays grey: replug the cable, try the other LAN port, wait for the router's LED to settle (about a
+minute after power-on).
+
 ## Check it the same day
 
 1. Plug it in; **System Settings → Network** must show a new Ethernet / USB LAN entry, with nothing installed.

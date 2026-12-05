@@ -117,7 +117,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
-  expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, sing-box
+  expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, safe sing-box TUN config
   config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `proxy-state.sh` (read-only: system proxy,
   running VPN cores, TUN routes, the address websites see), `diagnose-links.sh`
   (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and

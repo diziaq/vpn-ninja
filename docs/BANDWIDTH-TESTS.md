@@ -75,13 +75,26 @@ passes in Docker tests.
 ## A sing-box config from links, and a test of each port
 
 ```
-bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json   # --sing-box from VPN_SING_BOX
-bash mac/test-singbox-config.sh .private/clients/C-sing-box.json
+bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json   # --sing-box, --upstream from paths.env
+sudo sing-box run -c .private/clients/C-sing-box.json                            # the whole Mac through the server
+bash mac/vless-to-singbox.sh --mode proxy - < links.txt > .private/clients/C-proxy.json
+bash mac/test-singbox-config.sh .private/clients/C-proxy.json
 ```
 
-`links.txt` holds the server's two links, one per line (from the password manager; delete it afterwards). The
-converter prints a config with both outbounds (`vision` on 443, `xhttp` on 8443) and an automatic choice; the test
-runs each port separately. XHTTP works only with podkop-engine (the router kit's sing-box build).
+`links.txt` holds the server's links, one per line (from the password manager; delete it afterwards).
+
+The default (`--mode tun`) is the safe whole-machine config for upstream sing-box on the Mac: every connection and
+every DNS lookup goes through the server (DNS over TLS to 1.1.1.1 inside the tunnel; IPv6 caught too), only
+local-network addresses go direct. Upstream sing-box has no XHTTP, so XHTTP links are left out with a note. Not for
+the employer's laptop next to GlobalProtect, and not for the Russian PC (a full tunnel cuts Remote Desktop).
+
+`--mode proxy` prints a local-proxy-only config (127.0.0.1:1080, both outbounds `vision` on 443 and `xhttp` on 8443,
+with an automatic choice); the test runs each port separately. XHTTP works only with podkop-engine (the router
+kit's sing-box build).
+
+Check that DNS no longer leaks (Mac `~]`, with the tunnel up): `dig +short TXT o-o.myaddr.l.google.com`. The address
+it prints is the resolver Google sees: with the safe config it must no longer be the local provider's resolver (the
+one it shows without the tunnel).
 
 ## Diagnose links from the network you are on (e.g. in Russia)
 

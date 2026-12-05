@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# proxy-state.sh v1.2 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# proxy-state.sh v1.3 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
 # Prints to the screen and to one log without secrets in --log-dir.
 #
 # Usage:  bash mac/proxy-state.sh --log-dir DIR [--port 10808]   (missing values are asked; VPN_LOG_DIR also works)
 # v1.2: parameters via lib/params.sh; --log-dir required (no default into .private/).
+# v1.3: one client's core pair (v2rayN: Xray + TUN helper) is normal; warns about cores of different programs,
+#       duplicates, leftovers without a parent, and a TUN helper older than the core.
 set -u
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
@@ -21,7 +23,7 @@ exec > >(tee "$log") 2>&1
 echo "$P_SUMMARY"
 sec() { printf '\n---- %s ----\n' "$1"; }
 
-echo "proxy-state.sh v1.2  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+echo "proxy-state.sh v1.3  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
 sec "System proxy as apps see it (scutil --proxy)"
 scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
 sec "Proxy settings per network service"
@@ -60,7 +62,25 @@ elif [ "$via" = "$direct" ]; then echo "  Traffic through the local proxy leaves
 else echo "  The client's tunnel works (exit $via)."; fi
 scutil --proxy | grep -q 'HTTPSEnable : 1\|SOCKSEnable : 1' || echo "  No system proxy is set: browsers go direct unless the client uses TUN."
 [ "$sys" != "$direct" ] && [ "$sys" != "no answer" ] && echo "  Plain traffic leaves from $sys, not from your own address: a TUN route is active."
-n=$(ps -axo comm | grep -ciE '(^|/)(xray|sing-box|mihomo)$')
-[ "$n" -gt 1 ] && echo "  WARNING: $n VPN cores are running at once: they compete for routes, DNS and the system proxy. Run one."
+# Cores: one app may run a pair (v2rayN in TUN mode: Xray plus a root sing-box helper from its own folder).
+# Warn about cores from different programs, two copies of one core, a core left over after its app quit, and a
+# TUN helper running longer than the core (not restarted when the server or core was switched).
+secs() { awk -F'[-:]' '{ if (NF == 4) print $1*86400 + $2*3600 + $3*60 + $4; else if (NF == 3) print $1*3600 + $2*60 + $3; else print $1*60 + $2 }' <<< "$1"; }
+cores=$(ps -axo pid=,ppid=,etime=,comm= | awk '$4 ~ /(^|\/)(xray|sing-box|mihomo)$/')
+if [ -n "$cores" ]; then
+  apps=$(awk '{ d = $4; sub(/\/bin\/.*$/, "", d); sub(/\/[^\/]*$/, "", d); print d }' <<< "$cores" | sort -u | wc -l | tr -d ' ')
+  dups=$(awk '{ n = $4; sub(/.*\//, "", n); print n }' <<< "$cores" | sort | uniq -d | tr '\n' ' ')
+  [ "$apps" -gt 1 ] && echo "  WARNING: VPN cores from $apps different programs are running: they compete for routes, DNS and the system proxy. Run one client."
+  [ -n "$dups" ] && echo "  WARNING: more than one copy of: $dups(a leftover from an earlier start?)"
+  while read -r p pp et c; do
+    if [ "$pp" = 1 ]; then echo "  WARNING: $(basename "$c") (pid $p) has no parent app any more: left over after quitting; stop it (sudo kill $p)."; fi
+  done <<< "$cores"
+  core_age=$(awk '$4 ~ /xray$/ { print $3; exit }' <<< "$cores"); tun_age=$(awk '$4 ~ /sing-box$/ { print $3; exit }' <<< "$cores")
+  if [ -n "$core_age" ] && [ -n "$tun_age" ] && [ "$(secs "$tun_age")" -gt $(( $(secs "$core_age") + 30 )) ]; then
+    echo "  WARNING: the TUN helper (sing-box) runs longer ($tun_age) than the core (xray, $core_age): it was not restarted with it."
+  elif [ "$apps" -eq 1 ] && [ -z "$dups" ]; then
+    echo "  Cores: $(wc -l <<< "$cores" | tr -d ' ') process(es) of one client (e.g. v2rayN: Xray plus its TUN helper): normal."
+  fi
+fi
 echo
 echo "LOG: $log"

@@ -12,11 +12,10 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   `bash mac/run-on-server.sh --name C --ip <ip> --script server/journal-report.sh -- --since 2026-12-03`: no `[UFW BLOCK]`
   and no Xray `accepted` lines on the day after the fixes (L43).
 
-## 0a. HIGH PRIORITY: catch the v2rayN "own address" failure (L53)
+## 0a. v2rayN "own address" (L53): cause found 2026-12-05
 
-- The moment the browser shows your own address while v2rayN says connected (no quitting, no Wi-Fi toggle first):
-  `bash mac/proxy-state.sh`, send the log. Suspect: v2rayN's root TUN helper (sing-box started with sudo) left
-  running or not restarted with the core. Meanwhile use v2rayN without TUN (system proxy only).
+- With Tun off, v2rayN had no system proxy set, so browsers went direct. Keep Tun on, or Set system proxy after
+  each switch. If it still happens with Tun on or system proxy set: `bash mac/proxy-state.sh` at that moment.
 
 ## 0b. Router: sing-box version (L50, found 2026-12-03)
 

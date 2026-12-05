@@ -7,6 +7,8 @@ dist/
 **/runs/
 # Passwords kept next to notes (e.g. router/.passwords.txt): never in git, also without a global ignore
 **/.passwords.txt
+# Logs written into the work tree by mistake (logs belong in .private/evidence-raw/)
+mac/a/
 # Local noise
 .DS_Store
 .claude/settings.local.json

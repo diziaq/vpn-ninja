@@ -34,6 +34,9 @@ Unknown models (for example 5BITES UA3C-45-08BK, specifications not found): buy 
 
 ## In the shop, with the Mac and the router
 
+Step by step with pictures and a check after each step: the **Adapter check** tab of `docs/index.html`
+(`docs/src/pages/adapter-check.html`). Summary:
+
 Take: the MacBook (charged), the router, its Ethernet cable (from the router's box), and power for the router
 (its USB-C adapter, or a USB-C charger of 5 V / 3 A or more; the MAIN unit came with a cable only).
 

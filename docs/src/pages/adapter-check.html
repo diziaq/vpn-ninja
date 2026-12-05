@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-doc="adapter-check">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter check</title>
+<style>
+/* fonts:begin */
+/* fonts:end */
+:root{
+  color-scheme:light;
+  --surface:#fcfcfb; --surface-2:#f2f1ee; --rule:#d9d7d2;
+  --ink:#1b1b1a; --ink-2:#52514e;
+  --accent:#0072B2; --good:#00754f; --warning:#8a5a00; --bad:#b3261e;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-c:"IBM Plex Sans Condensed","IBM Plex Sans","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--surface);color:var(--ink);font:18px/1.5 var(--font);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface)}
+main{max-width:46rem;margin:0 auto;padding:1.25rem 16px 3rem}
+h1{font:600 2rem/1.15 var(--font-c);margin:0 0 .5rem}
+h2{font:600 1.35rem/1.2 var(--font-c);margin:2.25rem 0 .75rem;padding-top:.75rem;border-top:1px solid var(--rule)}
+p{margin:0 0 .75rem}
+b{font-weight:600}
+code{font-family:var(--mono);font-size:.95em;background:var(--surface-2);padding:.05em .35em;border-radius:3px}
+.lead{font-size:1.1rem}
+.bring{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;margin:.5rem 0 0;padding:0;list-style:none}
+.bring li{background:var(--surface-2);border:1px solid var(--rule);border-radius:var(--radius);padding:.6rem .75rem;font-weight:600}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;border:1px solid var(--rule);border-radius:var(--radius);margin:0 0 .9rem;background:#fff;overflow:hidden}
+.do{display:flex;gap:.75rem;padding:.8rem .9rem;align-items:flex-start}
+.do::before{content:counter(s);flex:none;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--accent);color:#fff;
+  font:600 1.15rem/2.1rem var(--font-c);text-align:center}
+.do p{margin:0}
+.check{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .9rem;background:#eef6f1;border-top:1px solid var(--rule)}
+.check::before{content:"\2713";color:var(--good);font-weight:700;flex:none}
+.check p{margin:0}
+.if{padding:.55rem .9rem;background:#fbf3e6;border-top:1px solid var(--rule);font-size:.95rem}
+.if b{color:var(--warning)}
+.stop{background:#fbeceb}
+.stop b{color:var(--bad)}
+label.tick{float:right;font-size:.85rem;color:var(--ink-2);display:flex;gap:.3rem;align-items:center;cursor:pointer}
+label.tick input{width:1.2rem;height:1.2rem}
+figure{margin:.75rem 0 0;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;padding:.75rem}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:.9rem;color:var(--ink-2);margin-top:.5rem}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--rule);padding:.5rem .5rem;text-align:left;vertical-align:top}
+th{font:600 .9rem var(--font-c);color:var(--ink-2)}
+.dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;vertical-align:-.05rem;margin-right:.3rem}
+.g{background:#30a46c}.y{background:#f5c13d}.r{background:#e5484d}
+.small{font-size:.875rem;color:var(--ink-2)}
+@media print{label.tick{display:none} ol.steps>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<p class="small">Router kit &middot; before setting up the router</p>
+<h1>Adapter check: Mac + cable + router</h1>
+<p class="lead">Seven short steps. Each step has one thing to do and one thing to see. If what you see does not match, the box under it says what to do.</p>
+<p>Use it in the shop before paying, or at home. It proves the adapter, the cable and the router talk to each other, which the router setup needs.</p>
+
+<h2>Bring</h2>
+<ul class="bring">
+  <li>MacBook (charged)</li>
+  <li>Router GL-MT3000</li>
+  <li>Router's power: its USB-C adapter or a phone charger 5 V / 3 A</li>
+  <li>The flat network cable from the router's box</li>
+  <li>The USB-C network adapter you test</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 190" role="img" aria-label="Wiring: Mac USB-C port to adapter, adapter to network cable, cable to the router socket marked LAN; router powered from a charger.">
+  <rect x="10" y="40" width="160" height="100" rx="10" fill="#f2f1ee" stroke="#52514e"/>
+  <text x="90" y="80" text-anchor="middle" font-size="18" font-weight="600" fill="#1b1b1a">MacBook</text>
+  <text x="90" y="104" text-anchor="middle" font-size="13" fill="#52514e">Wi-Fi OFF</text>
+  <rect x="166" y="78" width="14" height="24" rx="3" fill="#0072B2"/>
+  <text x="173" y="128" text-anchor="middle" font-size="12" fill="#0072B2">USB-C</text>
+  <line x1="180" y1="90" x2="230" y2="90" stroke="#1b1b1a" stroke-width="5"/>
+  <rect x="230" y="72" width="80" height="36" rx="6" fill="#fff" stroke="#1b1b1a"/>
+  <text x="270" y="95" text-anchor="middle" font-size="13" font-weight="600" fill="#1b1b1a">adapter</text>
+  <line x1="310" y1="90" x2="470" y2="90" stroke="#0072B2" stroke-width="6"/>
+  <text x="390" y="78" text-anchor="middle" font-size="13" fill="#0072B2">network cable</text>
+  <rect x="470" y="40" width="190" height="100" rx="10" fill="#f2f1ee" stroke="#52514e"/>
+  <text x="565" y="66" text-anchor="middle" font-size="18" font-weight="600" fill="#1b1b1a">Router</text>
+  <rect x="482" y="78" width="40" height="26" rx="3" fill="#30a46c"/>
+  <text x="502" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">LAN</text>
+  <rect x="536" y="78" width="40" height="26" rx="3" fill="#d9d7d2"/>
+  <text x="556" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#52514e">WAN</text>
+  <text x="556" y="124" text-anchor="middle" font-size="12" fill="#b3261e">not this one</text>
+  <rect x="600" y="80" width="40" height="22" rx="4" fill="#fff" stroke="#52514e"/>
+  <text x="620" y="96" text-anchor="middle" font-size="11" fill="#52514e">power</text>
+  <line x1="640" y1="91" x2="700" y2="91" stroke="#52514e" stroke-width="3"/>
+  <text x="700" y="80" text-anchor="end" font-size="12" fill="#52514e">charger</text>
+</svg>
+<figcaption>Cable goes into the router socket marked <b>LAN</b>, never <b>WAN</b>. The words are printed next to the sockets; the WAN socket is the faster one (2.5G).</figcaption>
+</figure>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li>
+    <div class="do"><p><b>Power the router.</b> Plug the power cable into the router's socket marked <b>power</b> (USB-C), the other end into the charger, the charger into the wall. <b>Wait 1 minute.</b></p></div>
+    <div class="check"><p>A light on the router is on and has stopped blinking.</p></div>
+    <div class="if"><b>No light:</b> try another charger or socket.</div>
+  </li>
+  <li>
+    <div class="do"><p><b>Turn the Mac's Wi-Fi off.</b> Click the Wi-Fi fan icon at the top right of the screen, switch Wi-Fi off.</p></div>
+    <div class="check"><p>The Wi-Fi icon at the top looks empty or crossed out.</p></div>
+  </li>
+  <li>
+    <div class="do"><p><b>Plug the adapter into the Mac</b> (any USB-C port on the side). Nothing else plugged into the adapter yet. Then open <b>Apple menu &rarr; System Settings &rarr; Network</b>.</p></div>
+    <div class="check"><p>A new line appears, named like <b>USB 10/100/1000 LAN</b>. A red dot and "Cable unplugged" are fine now.</p></div>
+    <div class="if stop"><b>No new line at all, or the Mac asks to install a driver:</b> this adapter is not for us. Take another one (list: <code>docs/ETHERNET-ADAPTERS.md</code>).</div>
+  </li>
+  <li>
+    <div class="do"><p><b>Connect the cable.</b> One end into the adapter. The other end into the router socket marked <b>LAN</b>. Push until it clicks.</p></div>
+    <div class="check"><p>Small lights at the router socket (and often at the adapter) light up or blink.</p></div>
+    <div class="if"><b>No light at the socket:</b> push both ends in again until they click.</div>
+  </li>
+  <li>
+    <div class="do"><p><b>Wait 30 seconds.</b> Look at the USB LAN line in Network.</p></div>
+    <div class="check"><p><span class="dot g"></span><b>Green, "Connected".</b> Click <b>Details&hellip;</b>: the IP address starts with <code>192.168.8.</code> &rarr; go to step 6.</p></div>
+    <div class="if"><span class="dot y"></span><b>Yellow, "Self-assigned IP"</b> (address starts with <code>169.254.</code>): the cable works, the router does not hand out an address. Do <b>Fix A</b>, then <b>Fix B</b> if still yellow (below the steps).</div>
+  </li>
+  <li>
+    <div class="do"><p><b>Open the router's page.</b> In Safari or Chrome type <code>192.168.8.1</code> into the address bar and press Enter.</p></div>
+    <div class="check"><p>A <b>GL.iNet</b> page asks for a password. <b>Done: the adapter works.</b> Do not log in, do not change anything.</p></div>
+    <div class="if"><b>"Can't connect":</b> do Fix B, then try again.</div>
+  </li>
+  <li>
+    <div class="do"><p><b>Put things back.</b> If you did Fix B, set <b>Configure IPv4</b> back to <b>Using DHCP</b>. Unplug the cable. Turn Wi-Fi on again.</p></div>
+    <div class="check"><p>Wi-Fi icon is back; internet works as before.</p></div>
+  </li>
+</ol>
+
+<h2>Fixes (only if step 5 is yellow)</h2>
+<ol class="steps">
+  <li>
+    <div class="do"><p><b>Fix A: the other socket.</b> Take the cable out of the router and put it into the <b>other</b> socket. Wait 30 seconds.</p></div>
+    <div class="check"><p>Green with <code>192.168.8.</code> &rarr; back to step 6. (The cable was in WAN.)</p></div>
+  </li>
+  <li>
+    <div class="do"><p><b>Fix B: give the Mac an address by hand.</b> Network &rarr; <b>USB 10/100/1000 LAN</b> &rarr; <b>Details&hellip;</b> &rarr; <b>TCP/IP</b> &rarr; <b>Configure IPv4: Manually</b>. Type exactly:</p></div>
+    <div class="if" style="background:#fff">IP address <code>192.168.8.2</code> &middot; Subnet mask <code>255.255.255.0</code> &middot; Router <code>192.168.8.1</code> &rarr; <b>OK</b></div>
+    <div class="check"><p>Back to step 6: the GL.iNet page appears &rarr; the adapter works (the router just did not give out addresses, e.g. in repeater/extender mode).</p></div>
+    <div class="if stop"><b>Still no page:</b> cable or router socket problem. Try the other socket with Fix B still set; if nothing works, keep the receipt and stop here.</div>
+  </li>
+</ol>
+
+<h2>What you see, what it means</h2>
+<table>
+  <thead><tr><th>In Network</th><th>Means</th><th>Do</th></tr></thead>
+  <tbody>
+    <tr><td><span class="dot r"></span>Red, "Cable unplugged"</td><td>Adapter works; no cable link</td><td>Step 4: cable in, both ends click</td></tr>
+    <tr><td><span class="dot y"></span>Yellow, "Self-assigned IP"</td><td>Adapter and cable work; router gives no address</td><td>Fix A, then Fix B</td></tr>
+    <tr><td><span class="dot g"></span>Green, "Connected", <code>192.168.8.x</code></td><td>Everything works</td><td>Step 6</td></tr>
+    <tr><td>No USB LAN line</td><td>Adapter not recognised (needs a driver)</td><td>Take another adapter</td></tr>
+  </tbody>
+</table>
+<p class="small" style="margin-top:1rem">Checked against two real adapters on 2026-12-05: both were recognised (step 3 passed) and showed yellow "Self-assigned IP" at step 5. Next in the router setup: Router setup tab, step 1.</p>
+</main>
+</body>
+</html>

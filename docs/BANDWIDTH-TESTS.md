@@ -71,6 +71,17 @@ The first uses OpenWrt 25.12.6's own sing-box (1.13.21): it **fails** against ou
 failed": Xray 26.9.8+ requires a newer key exchange that this sing-box omits). The second, upstream sing-box 1.14.7,
 passes in Docker tests.
 
+## A sing-box config from links, and a test of each port
+
+```
+bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json
+bash mac/test-singbox-config.sh .private/clients/C-sing-box.json
+```
+
+`links.txt` holds the server's two links, one per line (from the password manager; delete it afterwards). The
+converter prints a config with both outbounds (`vision` on 443, `xhttp` on 8443) and an automatic choice; the test
+runs each port separately. XHTTP works only with podkop-engine (the router kit's sing-box build).
+
 ## What the result means
 
 - `Status: PASS: ...`: every request succeeded and the amount arrived. `FAIL`: missing data or failed requests.

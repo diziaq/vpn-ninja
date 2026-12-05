@@ -190,6 +190,21 @@ else
     [[ "$lrc" -eq 0 ]] && grep -q 'sing-box version 1.14.6-pdk' "$tmp/load-pe.out" && ok "load test: podkop-engine $(basename "$pe" | cut -d_ -f2) passes" \
       || { bad "load test: podkop-engine (exit $lrc)"; grep -E 'FAILED|Status' "$tmp/load-pe.out" | head -6; }
   fi
+  if [[ -n "$pe" ]]; then   # vless links -> config.json (stdin to stdout), then each outbound tested
+    lrc=0; docker exec "$cid" grep '^vless://' /root/vpn-links.txt | bash "$root/mac/vless-to-singbox.sh" - > "$tmp/sb-T.json" 2> "$tmp/sbc.err" || lrc=$?
+    if [[ "$lrc" -eq 0 ]] && grep -q 'sing-box check: OK' "$tmp/sbc.err" \
+       && python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); t=sorted(o["tag"] for o in c["outbounds"]); assert t == ["auto", "vision", "xhttp"], t' "$tmp/sb-T.json"; then
+      ok "vless-to-singbox: two links -> config with vision, xhttp and auto"
+    else bad "vless-to-singbox (exit $lrc)"; tail -n 5 "$tmp/sbc.err"; fi
+    ! grep -q 'vless://' "$tmp/sbc.err" && ok "vless-to-singbox: no link in its messages" || bad "vless-to-singbox printed a link"
+    lrc=0; bash "$root/mac/vless-to-singbox.sh" 'vless://not-a-link' > /dev/null 2> "$tmp/sbc-bad.err" || lrc=$?
+    [[ "$lrc" -eq 2 ]] && grep -q 'cannot be used' "$tmp/sbc-bad.err" && ok "vless-to-singbox: a broken link is refused (exit 2)" || bad "vless-to-singbox: broken link (exit $lrc)"
+    lrc=0; CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/test-singbox-config.sh" "$tmp/sb-T.json" --server "$srv_ip" > "$tmp/sbt.out" 2>&1 || lrc=$?
+    if [[ "$lrc" -eq 0 ]] && grep -q 'PASS  vision (port 443)' "$tmp/sbt.out" && grep -q 'PASS  xhttp (port 8443)' "$tmp/sbt.out"; then
+      ok "test-singbox-config: Vision (443) and XHTTP (8443) each carry traffic"
+    else bad "test-singbox-config (exit $lrc)"; tail -n 6 "$tmp/sbt.out"; fi
+    ! grep -rq 'vless://' "$tmp/sbt.out" "$tmp/loadlogs" && ok "test-singbox-config: no link printed or logged" || bad "test-singbox-config leaked a link"
+  fi
   # a site that refuses (here: a Cloudflare size it does not serve) must stop the run early, not try every request
   lrc=0; PATH="$tmp/sshstub:$PATH" CHECK_LOG_DIR="$tmp/loadlogs" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 20M --chunk 1M \
     --url 'https://speed.cloudflare.com/__down?bytes=150000000&x={bytes}' --max-failures 2 > "$tmp/load-stop.out" 2>&1 || lrc=$?

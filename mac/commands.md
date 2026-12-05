@@ -16,25 +16,29 @@ address <EMPLOYER_NET> and the employer sees the connection).
     ssh-keygen -R SERVER-IP -f .private/known_hosts
 
 ## Verify password login is really disabled
-    bash mac/login-test.sh <name> SERVER-IP --password off
+    bash mac/login-test.sh --name <name> --ip SERVER-IP --password off
     # Expected: "PASS password login is off (server offers only: publickey)"
 
 ## Check public DNS of a host (bypasses the corporate VPN resolver)
     dig +short HOSTNAME @1.1.1.1
 
 ## Server scripts from the Mac (no IP or host is written into any script)
-Run from the repository root. `<name>` is a short label (A, B) used in log names; `<ip>` is the server's IPv4.
-The key stays in `.private/secrets/vpn_servers` (never copied into HOME); load it once per login session:
+Run from the repository root. Every script takes its values as parameters; missing ones are asked, and its first
+line shows every value used. Set the common ones once per window:
 
-    ssh-add --apple-use-keychain .private/secrets/vpn_servers
+    source .private/paths.env                    # key, known hosts, log folder, programs (from tools/templates/)
+    export VPN_NAME=C VPN_IP=203.0.113.10
+    ssh-add --apple-use-keychain "$VPN_KEY"
 
-    bash mac/run-on-server.sh <name> <ip> server/harden-server.sh            # OS baseline; asks before risky steps
-    bash mac/run-on-server.sh <name> <ip> server/harden-server.sh --yes      # same, no questions
-    bash mac/run-on-server.sh <name> <ip> server/setup-server.sh [--fallback-sni <domain>]
-    bash mac/check-server.sh <name> <ip>                                     # route, ports, health report
-    bash mac/login-test.sh <name> <ip> --password on|off                     # key login works; password login as expected
-    bash mac/run-on-server.sh <name> <ip> server/journal-report.sh [--top N] # what fills the journal; what a cleanup frees
-    bash mac/run-on-server.sh <name> <ip> server/journal-report.sh --sieve 1h --source sshd --since 2026-12-01   # one line per kind per hour
+    bash mac/run-on-server.sh --script server/harden-server.sh             # OS baseline; asks before risky steps
+    bash mac/run-on-server.sh --script server/harden-server.sh -- --yes    # same, no questions
+    bash mac/run-on-server.sh --script server/setup-server.sh [-- --fallback-sni <domain>]
+    bash mac/check-server.sh                                               # route, ports, health report
+    bash mac/login-test.sh --password on|off                               # key login works; password login as expected
+    bash mac/run-on-server.sh --script server/journal-report.sh [-- --top N]
+    bash mac/load-test.sh --bytes 1G --direct                              # docs/BANDWIDTH-TESTS.md
+    bash mac/proxy-state.sh                                                # what the Mac's network does now
+    bash <script> --help                                                   # every parameter with its default
 
-Every run writes one log to `.private/evidence-raw/` (redact before committing). Scripts are kept on the server
-in `/root/vpn-ninja/`. Links are never printed; read them in an interactive session: `cat /root/vpn-links.txt`.
+Every run writes one log to the --log-dir folder (redact before committing). Scripts are kept on the server in
+`/root/vpn-ninja/`. Links are never printed; read them in an interactive session: `cat /root/vpn-links.txt`.

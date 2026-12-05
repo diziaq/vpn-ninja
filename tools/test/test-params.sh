@@ -18,8 +18,10 @@ p_def mode  --mode   opt  enum:a\|b a  "mode"
 p_def direct --direct bool -      -    "also direct"
 p_def url   --url    list url     https://example.org/x "source"
 p_def key   --key    req  file    -    "SSH key" secret
+p_def xbin  --xray   opt  file    -    "xray zip"
 p_rest
 p_parse "\$@"
+[ "\$(p_value --mode)" = b ] && p_kind --xray req
 p_complete
 echo "name=\$name ip=\$ip bytes=\$bytes mode=\$mode direct=\$direct url=\$(echo "\$url" | tr '\n' ' ')key=\$key rest=\${P_REST[*]:-}"
 EOF
@@ -30,7 +32,7 @@ for sh in /bin/bash "$(command -v bash)"; do
   rc=0; run C 192.0.2.10 --key "$tmp/k" --direct --url https://a.example/1 --url https://b.example/2 -- --x 1 || rc=$?
   { [ "$rc" -eq 0 ] && grep -q "name=C ip=192.0.2.10 bytes=200M mode=a direct=1 url=https://a.example/1 https://b.example/2 key=$tmp/k rest=--x 1" "$tmp/out"; } \
     && ok "bash $v: positionals, defaults, bool, list, rest" || { bad "bash $v: full run (rc $rc)"; cat "$tmp/err" "$tmp/out"; }
-  grep -q 'Parameters: --name=C --ip=192.0.2.10 --bytes=200M(default) --mode=a(default) --direct=yes --url=https://a.example/1,https://b.example/2 --key=\*\*\*\* -- --x 1' "$tmp/err" \
+  grep -q 'Parameters: --name=C --ip=192.0.2.10 --bytes=200M(default) --mode=a(default) --direct=yes --url=https://a.example/1,https://b.example/2 --key=\*\*\*\* --xray=(none)(default) -- --x 1' "$tmp/err" \
     && ok "bash $v: one summary line, sources marked, secret masked" || { bad "bash $v: summary"; cat "$tmp/err"; }
   rc=0; run --name C || rc=$?
   { [ "$rc" -eq 2 ] && grep -q 'missing required parameter(s): --ip --key' "$tmp/err"; } && ok "bash $v: missing required without a terminal: exit 2, names" || { bad "bash $v: missing (rc $rc)"; cat "$tmp/err"; }
@@ -50,5 +52,9 @@ for sh in /bin/bash "$(command -v bash)"; do
   tr -d '\r' < "$tmp/tty" > "$tmp/tty2"
   grep -q 'not valid: IPv4 address' "$tmp/tty2" && grep -q 'name=C ip=192.0.2.12' "$tmp/tty2" && grep -q -- '--ip=192.0.2.12(asked)' "$tmp/tty2" \
     && ok "bash $v: pre-flight questions, re-asked after a bad answer" || { bad "bash $v: interactive"; cat "$tmp/tty2"; }
+  rc=0; run C 192.0.2.10 --key "$tmp/k" --mode b || rc=$?
+  { [ "$rc" -eq 2 ] && grep -q 'missing required parameter(s): --xray' "$tmp/err"; } && ok "bash $v: p_kind makes a parameter required depending on another" || { bad "bash $v: p_kind (rc $rc)"; cat "$tmp/err"; }
+  rc=0; run C 192.0.2.10 --key "$tmp/k" || rc=$?
+  [ "$rc" -eq 0 ] && ok "bash $v: ... and stays optional otherwise" || bad "bash $v: p_kind optional"
 done
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

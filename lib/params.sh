@@ -8,11 +8,12 @@
 #     DEFAULT: used for opt/list when the parameter is not given ("-" = none)
 #     secret: the value is masked in the summary line
 #   p_rest  - the script accepts further arguments after its last positional (or after "--"), kept in P_REST
+#   p_kind FLAG KIND / p_value FLAG - between p_parse and p_complete: make a parameter required depending on another
 # Sources of a value, in order: command line, environment variable VPN_<FLAG> (e.g. VPN_KNOWN_HOSTS for
 # --known-hosts), then a question on the terminal for a missing required parameter (one by one, re-asked until the
 # check passes). Without a terminal, or with P_NONINTERACTIVE=1, a missing required parameter ends the script with
-# exit 2 and its name. Then one line lists every parameter as set, with its source; it goes to standard error and
-# is kept in P_SUMMARY for the script's log. --help prints the generated usage.
+# exit 2 and its name. Then one line lists every parameter as set, with its source; it goes to standard error
+# (not with P_SUMMARY_QUIET=1) and is kept in P_SUMMARY for the script's log. --help prints the generated usage.
 
 P_VARS=(); P_FLAGS=(); P_KINDS=(); P_CHECKS=(); P_DEFS=(); P_DESCS=(); P_SECRETS=(); P_SRC=(); P_REST=(); P_ACCEPTS_REST=0
 P_SUMMARY=""; P_USAGE_EXTRA="${P_USAGE_EXTRA:-}"
@@ -22,6 +23,16 @@ p_def() {   # VAR FLAG KIND CHECK DEFAULT DESCRIPTION [secret]
   case "$3" in bool) printf -v "$1" '%s' 0 ;; *) printf -v "$1" '%s' "" ;; esac
 }
 p_rest() { P_ACCEPTS_REST=1; }
+p_kind() {   # FLAG KIND - change a parameter's kind after p_parse (e.g. required only when another value says so)
+  local i; i=$(p_index "$1") || { echo "error: p_kind: unknown flag $1" >&2; exit 2; }
+  P_KINDS[$i]="$2"
+}
+p_value() {   # FLAG -> the value as given so far (command line or environment), else the default
+  local i env var; i=$(p_index "$1") || return 1; var="${P_VARS[$i]}"
+  if [ -n "${P_SRC[$i]}" ]; then echo "${!var}"; return 0; fi
+  env="VPN_$(echo "${1#--}" | tr 'a-z-' 'A-Z_')"
+  if [ -n "${!env:-}" ]; then echo "${!env}"; else [ "${P_DEFS[$i]}" != - ] && echo "${P_DEFS[$i]}"; fi
+}
 
 p_hint() {   # CHECK -> short human hint
   case "$1" in
@@ -154,5 +165,5 @@ p_complete() {   # fill from environment, ask for missing required ones, apply d
     [ "${P_SRC[$i]}" != cli ] && P_SUMMARY="$P_SUMMARY(${P_SRC[$i]})"
   done
   [ "${#P_REST[@]}" -gt 0 ] && P_SUMMARY="$P_SUMMARY -- ${P_REST[*]}"
-  echo "$P_SUMMARY" >&2
+  [ "${P_SUMMARY_QUIET:-0}" = 1 ] || echo "$P_SUMMARY" >&2   # quiet: the script prints it into its own log
 }

@@ -86,7 +86,12 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    of repeating it. Bump script versions with a reason.
    In user-facing docs, link the **first mention** of each entity (a file, key, term) to its entry in the shared glossary
    `docs/GLOSSARY.md` (add the term there if missing), or to the page that defines or creates it (user, 2026-12-03).
-6. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
+6. **Parameters** (user, 2026-12-05): every script takes all inputs as parameters (flags, also positional where
+   documented) via `lib/params.sh`: missing required values are asked one by one before anything runs (exit 2 without
+   a terminal), `VPN_<FLAG>` environment variables also supply them (`source .private/paths.env`, template in
+   `tools/templates/paths.env.example`), and the script prints one line with every parameter as used. No script
+   reads `.private/` by default; outputs go to stdout or to a path given as a parameter (`--log-dir`, `--out`).
+7. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
    change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
    at once without asking; never let a large uncommitted pile build up.
@@ -119,6 +124,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
+- `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
+  `tools/test/test-params.sh`).
 - `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).

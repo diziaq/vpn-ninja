@@ -84,8 +84,8 @@ without clearing can leave the proxy set: then websites stop loading until you s
 | Symptom | Likely cause and fix |
 |---|---|
 | "v2rayN is damaged and can't be opened" | Step 2: `xattr -cr /Applications/v2rayN.app`. |
-| Delay test shows -1 or timeout | Server down, or the network blocks it: run `bash mac/diagnose-links.sh links.txt` (`docs/BANDWIDTH-TESTS.md`) and send the log. |
+| Delay test shows -1 or timeout | Server down, or the network blocks it: run `bash mac/diagnose-links.sh links.txt --bin-dir <programs folder> --log-dir <folder>` (`docs/BANDWIDTH-TESTS.md`) and send the log. |
 | Delay OK, websites do not load | Try the other fingerprint (`firefox`), or set the VLESS core to sing-box in Core type settings (reported once on Windows; Vision links only). |
 | After switching servers a few times the browser shows your own address; Wi-Fi off/on helps | Two clients changing routes, DNS and the system proxy at once (e.g. v2rayN plus a sing-box started in Terminal), or a server that stopped (A is unpaid: expected suspended about 2026-12-06, then remove its entries). Run **one**
-client at a time (with a TUN up, the other client's own server traffic is pushed into that tunnel); switch servers only in v2rayN; check with `bash mac/proxy-state.sh` (read-only: system proxy, running cores, TUN routes, the address websites see). Wi-Fi off/on rebuilds routes and DNS when they are stuck. |
+client at a time (with a TUN up, the other client's own server traffic is pushed into that tunnel); switch servers only in v2rayN; check with `bash mac/proxy-state.sh --log-dir <folder>` (read-only: system proxy, running cores, TUN routes, the address websites see). Wi-Fi off/on rebuilds routes and DNS when they are stuck. |
 | Websites stop loading after quitting | The system proxy is still set: start v2rayN, Clear system proxy; or System Settings → Network → your network → Details → Proxies: turn the proxies off. |

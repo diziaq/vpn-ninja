@@ -7,11 +7,12 @@ send its path to [the agent](GLOSSARY.md#g-agent).
 **Before:** Docker Desktop running (`open -a Docker`), Terminal in the repository folder, and once per window:
 
 ```
-N=A; IP=<server IPv4>
-ssh-add --apple-use-keychain .private/secrets/vpn_servers
+source .private/paths.env
+export VPN_NAME=C VPN_IP=<server IPv4>
+ssh-add --apple-use-keychain "$VPN_KEY"
 ```
 
-**The script:** `bash mac/load-test.sh $N $IP [options]`. A container with the router's system (OpenWrt) runs the
+**The script:** `bash mac/load-test.sh [options]` (`--help` lists them; every value it uses is printed on its first line). A container with the router's system (OpenWrt) runs the
 VPN client with the server's Vision link; your Mac downloads through it. The link goes from the server straight into
 the container, never onto the screen or disk. Traffic counts against your home internet and the server's monthly
 traffic: 1G through the VPN plus `--direct` is about 2 GB.
@@ -35,20 +36,20 @@ traffic: 1G through the VPN plus `--direct` is about 2 GB.
 **1 GB through the VPN, compared with no VPN** (the main capacity test):
 
 ```
-bash mac/load-test.sh $N $IP --bytes 1G --direct
+bash mac/load-test.sh --bytes 1G --direct
 ```
 
 **Like a household: 4 downloads at once:**
 
 ```
-bash mac/load-test.sh $N $IP --bytes 1G --streams 4
+bash mac/load-test.sh --bytes 1G --streams 4
 ```
 
 **Other sources** (a file is read in `--chunk` pieces; Cloudflare with `{bytes}`):
 
 ```
-bash mac/load-test.sh $N $IP --bytes 2G --url https://proof.ovh.net/files/10Gb.dat
-bash mac/load-test.sh $N $IP --bytes 300M --url 'https://speed.cloudflare.com/__down?bytes={bytes}'
+bash mac/load-test.sh --bytes 2G --url https://proof.ovh.net/files/10Gb.dat
+bash mac/load-test.sh --bytes 300M --url 'https://speed.cloudflare.com/__down?bytes={bytes}'
 ```
 
 Cloudflare rate-limits an address after a few GB (`FAILED (HTTP 429)`); the test then stops by itself after
@@ -57,14 +58,14 @@ Cloudflare rate-limits an address after a few GB (`FAILED (HTTP 429)`); the test
 **Many small requests** (web browsing, not capacity): small chunks, several streams:
 
 ```
-bash mac/load-test.sh $N $IP --bytes 50M --chunk 1M --streams 8
+bash mac/load-test.sh --bytes 50M --chunk 1M --streams 8
 ```
 
 **The router's engine (sing-box):**
 
 ```
-bash mac/load-test.sh $N $IP --bytes 200M --client sing-box
-bash mac/load-test.sh $N $IP --bytes 200M --client sing-box --sing-box .private/downloads/sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz
+bash mac/load-test.sh --bytes 200M --client sing-box
+bash mac/load-test.sh --bytes 200M --client sing-box --sing-box .private/downloads/sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz
 ```
 
 The first uses OpenWrt 25.12.6's own sing-box (1.13.21): it **fails** against our servers ("reality verification
@@ -74,7 +75,7 @@ passes in Docker tests.
 ## A sing-box config from links, and a test of each port
 
 ```
-bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json
+bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json   # --sing-box from VPN_SING_BOX
 bash mac/test-singbox-config.sh .private/clients/C-sing-box.json
 ```
 
@@ -85,7 +86,7 @@ runs each port separately. XHTTP works only with podkop-engine (the router kit's
 ## Diagnose links from the network you are on (e.g. in Russia)
 
 ```
-bash mac/diagnose-links.sh links.txt
+bash mac/diagnose-links.sh links.txt          # --bin-dir and --log-dir from paths.env
 bash mac/diagnose-links.sh links.txt --fingerprints "chrome firefox safari random" --bytes 5M
 ```
 

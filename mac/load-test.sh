@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# load-test.sh v1.4 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
+# shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
+# load-test.sh v1.5 - push a chosen amount of traffic through a VPN server, as a device behind the router would.
 #
 # A container (OpenWrt 25.12.6, the router's system) runs the VPN client with the server's Vision link:
 #   --client xray      Xray (default; the client our Russian-PC tests used; works with Xray 26.9.8+ servers)
@@ -9,32 +10,21 @@
 # The link is read from the server over SSH straight into the container: never shown, never stored on the Mac.
 # Records: bytes received, failed requests, overall and per-request speed, the exit address, and a server snapshot
 # at start and end with the difference (memory available, Xray's memory and restarts, disk used and free); optionally the same downloads without the VPN for comparison.
-# Writes one log: .private/evidence-raw/EVIDENCE-load-<name>-<time>.txt (no secrets).
+# Writes one log: <log-dir>/EVIDENCE-load-<name>-<time>.txt (no secrets).
 #
-# Usage (from the repository root):
-#   bash mac/load-test.sh <name> <server-ip> [options]
-#     --bytes SIZE      total to download (K, M, G = 1000-based; default 200M)
-#     --url URL         what to download; repeat for several (used in turn). A URL containing {bytes} gets the
-#                       request size filled in (e.g. https://speed.cloudflare.com/__down?bytes={bytes}, at most
-#                       99M); any other URL is a file, of which each request takes --chunk bytes (a range
-#                       request; a file whose size is unknown is taken whole).
-#                       Default: two public test files, used in turn: proof.ovh.net 1Gb.dat, mirror.nforce.com
-#                       1000mb.bin (Cloudflare rate-limited server A with HTTP 429 after a few GB)
-#     --chunk SIZE      bytes per request (default 50M)
-#     --max-failures N  stop after N failed requests in a row (default 5)
-#     --streams N       downloads at the same time, 1-16 (default 1; a household is often 3-4)
-#     --direct          also download the same amount without the VPN, for comparison
-#     --client NAME     xray (default) or sing-box
-#     --sing-box FILE   another sing-box build: an OpenWrt .apk or an upstream linux-arm64-musl .tar.gz
-#     --fingerprint F   browser the client imitates (chrome, firefox, safari, ios, edge, randomized; default: link's)
-# Needs: Docker running; the key loaded (ssh-add); .private/downloads/xray-v*/Xray-linux-arm64-v8a.zip for xray,
-# the router kit (bash tools/fetch-router-kit.sh) for sing-box.
+# Usage (from the repository root; missing required values are asked, VPN_<FLAG> variables also supply them):
+#   bash mac/load-test.sh --name C --ip 203.0.113.10 --key KEY --known-hosts FILE --log-dir DIR --xray ZIP [options]
+#   bash mac/load-test.sh ... --client sing-box --sing-box FILE.apk [options]
+#   options: --bytes 200M --url URL (repeatable; {bytes} = request size) --chunk 50M --max-failures 5 --streams 1
+#            --direct --fingerprint link|chrome|firefox|safari|... --image IMAGE      (bash mac/load-test.sh --help)
 # Exit: 0 all requests succeeded and --bytes arrived, 1 not, 2 wrong usage, 3 Docker/files/SSH/tunnel problem.
 # v1.1: --url (several, any site), --client xray (default), --sing-box, --fingerprint.
 # v1.2: a timestamped progress line per finished request (its speed, running total and average); the result lines
 #       now reach the log too (v1.1 printed them on screen only); clear error under bash 3.2.
 # v1.4: default sources are two test-file mirrors fetched in ranges; HTTP 206 counts as success; stop after
 #       --max-failures failures in a row, with the reason (429: rate limit).
+# v1.5: parameters via lib/params.sh: client programs are required parameters (--xray / --sing-box), no lookup in
+#       .private/; the container image is --image; one summary line in the log.
 # v1.3: server snapshot at start and end (memory available, Xray memory and restarts, disk used and free) and
 #       their difference.
 set -euo pipefail
@@ -42,59 +32,41 @@ if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
   echo "error: needs bash 4 or newer (macOS /bin/bash is 3.2): brew install bash, then run it with 'bash' from Homebrew" >&2; exit 2
 fi
 
-SCRIPT_VERSION="1.4"
+SCRIPT_VERSION="1.5"
 # shellcheck source=mac/lib-ssh.sh
 . "$(dirname "$0")/lib-ssh.sh"
-usage="usage: bash mac/load-test.sh <name> <server-ip> [--bytes 1G] [--url URL ...] [--chunk 50M] [--streams 1] [--direct] [--client xray|sing-box]"
-name="${1:?$usage}"; ip="${2:?$usage}"; shift 2
-vpn_check_name "$name"; vpn_check_ip "$ip"
-bytes_arg=200M; chunk_arg=50M; streams=1; direct=0; fingerprint=""; sbfile=""; client=xray; urls=(); max_failures=5
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --bytes) bytes_arg="${2:?--bytes needs a size like 1G}"; shift ;;
-    --url) urls+=("${2:?--url needs a URL}"); shift ;;
-    --chunk) chunk_arg="${2:?--chunk needs a size like 50M}"; shift ;;
-    --streams) streams="${2:?--streams needs a number}"; shift ;;
-    --max-failures) max_failures="${2:?--max-failures needs a number}"; shift ;;
-    --direct) direct=1 ;;
-    --client) client="${2:?--client needs xray or sing-box}"; shift ;;
-    --sing-box) sbfile="${2:?--sing-box needs a file}"; shift ;;
-    --fingerprint) fingerprint="${2:?--fingerprint needs a name like chrome}"; shift ;;
-    *) echo "error: unknown option '$1'" >&2; echo "$usage" >&2; exit 2 ;;
-  esac
-  shift
-done
-to_bytes() {   # 200M -> 200000000; prints nothing for a malformed size
+vpn_ssh_params
+p_def client       --client       opt enum:xray\|sing-box xray "VPN client in the container: xray, or sing-box (the router's engine)"
+p_def xray_zip     --xray         opt file    -    "Xray for Linux arm64: Xray-linux-arm64-v8a.zip (needed for --client xray)"
+p_def sbfile       --sing-box     opt file    -    "sing-box build: OpenWrt .apk (e.g. podkop-engine) or linux-arm64-musl .tar.gz (needed for --client sing-box)"
+p_def bytes_arg    --bytes        opt size    200M "total to download (K, M, G = 1000-based)"
+p_def url_list     --url          list url    "$(printf '%s\n%s' https://proof.ovh.net/files/1Gb.dat https://mirror.nforce.com/pub/speedtests/1000mb.bin)" "what to download; repeat for several; {bytes} in a URL is replaced by the request size"
+p_def chunk_arg    --chunk        opt size    50M  "bytes per request"
+p_def max_failures --max-failures opt int:1-999 5  "stop after this many failed requests in a row"
+p_def streams      --streams      opt int:1-16 1   "downloads at the same time"
+p_def direct       --direct       bool -      -    "also download the same amount without the VPN, for comparison"
+p_def fingerprint  --fingerprint  opt enum:link\|chrome\|firefox\|safari\|ios\|edge\|random\|randomized link "browser the client imitates (link = the link's own)"
+p_def image        --image        opt text    openwrt/rootfs:aarch64_generic-25.12.6 "container image with the router's system"
+p_parse "$@"
+if [ "$(p_value --client)" = sing-box ]; then p_kind --sing-box req; else p_kind --xray req; fi
+p_complete
+vpn_ssh_setup
+[[ "$fingerprint" == link ]] && fingerprint=""
+to_bytes() {   # 200M -> 200000000
   [[ "$1" =~ ^([0-9]+)([KMG]?)$ ]] || return 0
   case "${BASH_REMATCH[2]}" in K) echo $((BASH_REMATCH[1] * 1000)) ;; M) echo $((BASH_REMATCH[1] * 1000000)) ;;
     G) echo $((BASH_REMATCH[1] * 1000000000)) ;; *) echo "${BASH_REMATCH[1]}" ;; esac
 }
 total=$(to_bytes "$bytes_arg"); chunk=$(to_bytes "$chunk_arg")
-[[ -n "$total" && "$total" -gt 0 ]] || { echo "error: --bytes '$bytes_arg' is not a size like 500M or 1G" >&2; exit 2; }
-[[ -n "$chunk" && "$chunk" -gt 0 ]] || { echo "error: --chunk '$chunk_arg' is not a size like 50M" >&2; exit 2; }
-[[ "$streams" =~ ^([1-9]|1[0-6])$ ]] || { echo "error: --streams must be 1-16, got '$streams'" >&2; exit 2; }
-[[ "$max_failures" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "error: --max-failures must be 1-999, got '$max_failures'" >&2; exit 2; }
-[[ "$client" =~ ^(xray|sing-box)$ ]] || { echo "error: --client must be xray or sing-box, got '$client'" >&2; exit 2; }
-[[ -z "$fingerprint" || "$fingerprint" =~ ^(chrome|firefox|safari|ios|edge|android|random|randomized|360|qq)$ ]] \
-  || { echo "error: --fingerprint '$fingerprint' is not a known one (chrome, firefox, safari, ios, edge, randomized)" >&2; exit 2; }
-[[ "${#urls[@]}" -gt 0 ]] || urls=("https://proof.ovh.net/files/1Gb.dat" "https://mirror.nforce.com/pub/speedtests/1000mb.bin")
+[[ "$total" -gt 0 && "$chunk" -gt 0 ]] || { echo "error: --bytes and --chunk must be above 0" >&2; exit 2; }
+mapfile -t urls <<< "$url_list"
 for u in "${urls[@]}"; do
-  [[ "$u" =~ ^https?://[^[:space:]\'\"]+$ ]] || { echo "error: --url '$u' is not an http(s) URL (no spaces or quotes)" >&2; exit 2; }
   if [[ "$u" == *speed.cloudflare.com* && "$chunk" -gt 99000000 ]]; then echo "error: Cloudflare serves at most 99M per request: use --chunk 99M or less" >&2; exit 2; fi
 done
-
-release="${KIT_RELEASE:-25.12.6}"
-image="${LOAD_IMAGE:-openwrt/rootfs:aarch64_generic-$release}"
-if [[ "$client" == xray ]]; then
-  bin=$(find "$VPN_ROOT/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' 2>/dev/null | sort | tail -n 1)
-  [[ -n "$bin" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads/xray-v*/" >&2; exit 3; }
-elif [[ -n "$sbfile" ]]; then
-  [[ -f "$sbfile" && "$sbfile" =~ \.(apk|tar\.gz)$ ]] || { echo "error: --sing-box '$sbfile' is not an existing .apk or .tar.gz" >&2; exit 2; }
-  bin="$sbfile"
+if [[ "$client" == xray ]]; then bin="$xray_zip"
 else
-  # the kit carries podkop-engine (Podkop's sing-box build) since OpenWrt's sing-box 1.13 fails Reality (L50)
-  bin=$(find "$VPN_ROOT/.private/downloads/router-kit/apk-$release" -maxdepth 1 \( -name 'podkop-engine_*.apk' -o -name 'sing-box-*.apk' \) 2>/dev/null | sort | head -n 1)
-  [[ -n "$bin" ]] || { echo "error: no sing-box in the router kit (run: bash tools/fetch-router-kit.sh)" >&2; exit 3; }
+  [[ "$sbfile" =~ \.(apk|tar\.gz)$ ]] || { echo "error: --sing-box '$sbfile' is not an .apk or .tar.gz" >&2; exit 2; }
+  bin="$sbfile"
 fi
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running (open -a Docker)" >&2; exit 3; }
 
@@ -112,8 +84,7 @@ finish() {
     echo "Run ID:     $stamp"
     echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
     echo "Status:     $status"
-    echo "Parameters: name=$name ip=$ip bytes=$bytes_arg chunk=$chunk_arg streams=$streams direct=$direct client=$client ($(basename "$bin")) fingerprint=${fingerprint:-from link}"
-    echo "URLs:       ${urls[*]}"
+    echo "$P_SUMMARY"
     echo
     for l in "${lines[@]}"; do echo "$l"; done
     echo "==== END ===="
@@ -144,7 +115,7 @@ snapshot_line() {   # $1 = label, $2 = array name
 }
 declare -A snap0=() snap1=()
 
-say "1. Client container (OpenWrt $release, $client from $(basename "$bin"))"
+say "1. Client container ($image, $client from $(basename "$bin"))"
 cid=$(docker run -d --label vpn-ninja-test=1 -p 127.0.0.1::1080 "$image" sleep 7200 2>/dev/null) || { status="FAILED: container"; exit 3; }
 if [[ "$client" == xray ]]; then
   # OpenWrt has no unzip: unpack on the Mac, copy only the program

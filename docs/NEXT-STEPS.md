@@ -8,8 +8,8 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 0. Server A: check on 2026-12-03 after 07:00 EET
 
-- `bash mac/check-server.sh A <ip>`: the 2 security updates installed (health v1.2 shows the install run), and
-  `bash mac/run-on-server.sh A <ip> server/journal-report.sh --since 2026-12-03`: no `[UFW BLOCK]`
+- `bash mac/check-server.sh --name C --ip <ip>`: the 2 security updates installed (health v1.2 shows the install run), and
+  `bash mac/run-on-server.sh --name C --ip <ip> --script server/journal-report.sh -- --since 2026-12-03`: no `[UFW BLOCK]`
   and no Xray `accepted` lines on the day after the fixes (L43).
 
 ## 0a. HIGH PRIORITY: catch the v2rayN "own address" failure (L53)
@@ -40,7 +40,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 - On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
 - **Follow `docs/NEW-SERVER.md`** (steps 0-15; Phase 2a, step 10, is needed for B). Summary of the order, each from the Mac with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
   `harden-server.sh` (baseline; asks before upgrade, SSH, firewall, reboot), then Phase 2a, then
-  `setup-server.sh` v1.5 (port check L27, access log off L43), then `bash mac/check-server.sh B <ip>`.
+  `setup-server.sh` v1.5 (port check L27, access log off L43), then `bash mac/check-server.sh` (values from runbook step 0).
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from
   `phase2a-EXECUTED` with `servers.txt` = `B <ip> <note>` (real IP filled in at build time from
   `.private/servers.md`; never committed).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test for mac/diagnose-links.sh, run with macOS's own /bin/bash 3.2 as on a Mac without Homebrew.
+# Test for mac/diagnose-links.sh (bash from Homebrew, as the script requires).
 # A throwaway Xray server (Vision on 443, XHTTP on 8443, Reality with www.microsoft.com as camouflage) runs in a
 # container with both ports published on 127.0.0.1; its links are generated here (no real secrets). Needs Docker,
 # internet (camouflage site, download source) and the macOS client programs in .private/downloads/macos/.
@@ -46,8 +46,8 @@ sleep 2
   echo "vless://$uuid@127.0.0.1:28443?encryption=none&security=reality&sni=www.microsoft.com&fp=chrome&pbk=$pub&sid=ab12&type=xhttp&path=%2Ft123&mode=auto#test-xhttp"
   echo ""; } > "$tmp/links.txt"
 
-echo "diagnose-links.sh (with /bin/bash $(/bin/bash -c 'echo $BASH_VERSION'))..."
-rc=0; /bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome" --bytes 500K --out "$tmp/out" > "$tmp/run.out" 2>&1 || rc=$?
+echo "diagnose-links.sh (bash $BASH_VERSION)..."
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome" --bytes 500K --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out" > "$tmp/run.out" 2>&1 || rc=$?
 log=$(find "$tmp/out" -name 'EVIDENCE-diagnose-links-*.txt' | head -n 1)
 [[ "$rc" -eq 0 ]] && grep -q '^Status: PASS: every link has a working tunnel' "$tmp/run.out" && ok "two links, empty lines skipped: PASS" || { bad "run (exit $rc)"; tail -n 25 "$tmp/run.out"; }
 [[ "$(grep -c '^== link' "$tmp/run.out")" -eq 2 ]] && ok "exactly 2 links diagnosed" || bad "link count"
@@ -57,9 +57,9 @@ grep -q 'PASS  xray fp=chrome' "$tmp/run.out" && [[ "$(grep -c 'PASS  xray fp=ch
 grep -q 'PASS  sing-box fp=chrome' "$tmp/run.out" && grep -q 'skip  sing-box: no XHTTP' "$tmp/run.out" && ok "sing-box: Vision passes, XHTTP skipped with the reason" || bad "sing-box lines"
 [[ -n "$log" ]] && ! grep -q "$uuid\|$pub" "$log" "$tmp/run.out" && ok "id and public key appear nowhere in output or log" || bad "secret in output or log"
 printf 'not-a-link\n' > "$tmp/bad.txt"
-rc=0; /bin/bash "$root/mac/diagnose-links.sh" "$tmp/bad.txt" --out "$tmp/out2" > "$tmp/bad.out" 2>&1 || rc=$?
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/bad.txt" --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out2" > "$tmp/bad.out" 2>&1 || rc=$?
 [[ "$rc" -eq 1 ]] && grep -q 'not a vless:// link, skipped' "$tmp/bad.out" && ok "a non-link line is reported and fails the run" || bad "non-link line (exit $rc)"
-rc=0; /bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints opera > /dev/null 2>&1 || rc=$?
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints opera --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out3" > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "unknown fingerprint rejected" || bad "unknown fingerprint (exit $rc)"
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

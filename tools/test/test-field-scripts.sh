@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016  # "check && ok || bad": ok never fails; stub bodies expand when the stub runs
+# Test for mac/field-baseline.sh and mac/field-client-check.sh (with mac/lib-field.sh), run by the bash macOS ships.
+# Every network and system tool they call (curl, dig, networksetup, scutil, ps, netstat, route, lsof, ifconfig) is a
+# stub first on PATH, driven by FAKE_* variables, so each verdict is reached on purpose: baseline written, baseline
+# refused while a VPN runs, VPN OK, NOT VPN (Tun off; leftover core), NO INTERNET, DNS LEAK, UNSURE, full mode, and a
+# missing parameter without a terminal. No network, no Docker; writes only under a temporary folder.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+tmp=$(mktemp -d) || exit 2
+trap 'rm -rf -- "$tmp"' EXIT
+fails=0
+ok() { echo "ok   $*"; }
+bad() { echo "FAIL $*"; fails=$((fails + 1)); }
+mkdir -p "$tmp/bin"
+
+stub() { printf '#!/bin/bash\n%s\n' "$2" > "$tmp/bin/$1"; chmod +x "$tmp/bin/$1"; }
+stub curl 'a="$*"
+case "$a" in
+  *api.ipify.org*) case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
+                   [ "$v" = none ] && exit 28; printf %s "$v" ;;
+  *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
+  *-r\ 0-*) printf "206 10000000 2.0" ;;
+  *http_code*) printf "200 0.05 0.20 0.30" ;;
+esac'
+stub dig 'a="$*"
+case "$a" in
+  *o-o.myaddr*@8.8.8.8*) echo "\"${FAKE_RES8:-$FAKE_RES}\"" ;;
+  *o-o.myaddr*|*whoami.akamai*) echo "\"${FAKE_RES}\"" | tr -d "\"" | sed "s/.*/\"&\"/" | { [ "${a#*akamai}" != "$a" ] && tr -d "\"" || cat; } ;;
+  *) echo 198.51.100.80 ;;
+esac'
+stub networksetup 'case "$1" in
+  -listallnetworkservices) printf "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n" ;;
+  -getdnsservers) [ -n "${FAKE_DNS:-}" ] && echo "$FAKE_DNS" || echo "There aren'"'"'t any DNS Servers set on Wi-Fi." ;;
+  *) printf "Enabled: No\nServer: \nPort: 0\n" ;;
+esac'
+stub scutil 'case "$1" in --proxy) echo "  HTTPSEnable : ${FAKE_SYSPROXY:-0}" ;; --dns) echo "  nameserver[0] : 192.168.1.1" ;; esac'
+stub ps 'a="$*"
+case "$a" in
+  *"pid=,comm="*) printf "%s" "${FAKE_CORES:-}" | awk "NF {print \$1, \$4}" ;;
+  *"pid=,ppid=,etime=,comm="*) printf "%s" "${FAKE_CORES:-}" ;;
+  *"-o comm= -p"*) echo "/Applications/v2rayN.app/Contents/MacOS/v2rayN" ;;
+  *) echo "  PID  PPID ELAPSED USER COMM"; printf "%s" "${FAKE_CORES:-}" | awk "NF {print \$1, \$2, \$3, \"user\", \$4}" ;;
+esac'
+stub netstat 'echo "Routing tables"; echo "Destination Gateway Flags Netif"; echo "default 192.168.1.1 UGScg en0"
+[ -n "${FAKE_TUN:-}" ] && { echo "0/1 192.0.2.1 UGSc $FAKE_TUN"; echo "128.0/1 192.0.2.1 UGSc $FAKE_TUN"; }; true'
+stub route 'printf "   gateway: 192.168.1.1\n  interface: en0\n"'
+stub lsof 'exit 1'
+stub ifconfig 'echo "en0: flags=8863"'
+export PATH="$tmp/bin:$PATH"
+
+own=198.51.100.7; srv=203.0.113.10; locres=203.0.113.53; tunres=192.0.2.53
+core1="4001 4000 05:00 /Users/u/Library/Application Support/v2rayN/bin/xray/xray
+4002 4003 05:00 /Users/u/Library/Application Support/v2rayN/bin/sing_box/sing-box
+"
+B=/bin/bash
+run() { local out="$1"; shift; local rc=0; "$B" "$@" < /dev/null > "$out" 2>&1 || rc=$?; echo "$rc"; }
+
+# 1. baseline, no VPN
+L="$tmp/logs"
+rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="" FAKE_TUN="" run "$tmp/b1" "$root/mac/field-baseline.sh" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q "^BASE_OWN=$own$" "$L/baseline.env" && grep -q "^BASE_RESOLVER=$locres$" "$L/baseline.env" \
+  && ok "baseline: own address and resolver saved" || { bad "baseline (exit $rc)"; tail -n 8 "$tmp/b1"; }
+grep -q 'Expected time: about 1 minute' "$tmp/b1" && grep -q 'www.youtube.com *ok' "$tmp/b1" && grep -q '10.0 MB in 2.0 s, 40.0 Mbit/s' "$tmp/b1" \
+  && ok "baseline: expected time, sites and speed lines" || bad "baseline lines"
+ls "$L"/EVIDENCE-field-1-baseline-*.txt >/dev/null 2>&1 && ok "baseline: evidence file written" || bad "baseline evidence"
+
+# 2. baseline refused while a VPN runs; baseline.env untouched
+cp "$L/baseline.env" "$tmp/env.before"
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/b2" "$root/mac/field-baseline.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NOT A BASELINE' "$tmp/b2" && cmp -s "$L/baseline.env" "$tmp/env.before" \
+  && ok "baseline refused while a VPN runs, saved baseline kept" || { bad "baseline with VPN (exit $rc)"; tail -n 5 "$tmp/b2"; }
+
+# 3. VPN OK
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 FAKE_DNS=1.1.1.1 run "$tmp/c1" "$root/mac/field-client-check.sh" --log-dir "$L" --label v2rayN-C-443 --quick)
+[[ "$rc" == 0 ]] && grep -q "VPN OK: websites see $srv" "$tmp/c1" && grep -q 'Result: VPN OK (v2rayN-C-443)' "$tmp/c1" \
+  && ok "client check: VPN OK" || { bad "VPN OK (exit $rc)"; tail -n 8 "$tmp/c1"; }
+ls "$L"/EVIDENCE-field-check-v2rayN-C-443-*.txt >/dev/null 2>&1 && ok "client check: evidence file named after the label" || bad "client evidence name"
+
+# 4. NOT VPN: core running, Tun off, no system proxy
+rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="$core1" FAKE_TUN="" run "$tmp/c2" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'NOT VPN: websites see your own address' "$tmp/c2" && grep -q 'Tun is off and no system proxy' "$tmp/c2" \
+  && ok "client check: NOT VPN, cause Tun off" || { bad "NOT VPN Tun off (exit $rc)"; tail -n 8 "$tmp/c2"; }
+
+# 5. NOT VPN: a leftover core without its app
+orphan="4005 1 50:00 /Users/u/Library/Application Support/v2rayN/bin/xray/xray
+"
+rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="$orphan" FAKE_TUN=utun4 run "$tmp/c3" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'left over from an earlier start (pid 4005' "$tmp/c3" && grep -q 'sudo kill 4005' "$tmp/c3" \
+  && ok "client check: NOT VPN, leftover core named with its pid" || { bad "leftover core (exit $rc)"; tail -n 8 "$tmp/c3"; }
+
+# 6. NO INTERNET
+rc=$(FAKE_EXIT=none FAKE_RES=none FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c4" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'NO INTERNET' "$tmp/c4" && grep -q 'Result: NO INTERNET' "$tmp/c4" \
+  && ok "client check: NO INTERNET" || { bad "NO INTERNET (exit $rc)"; tail -n 8 "$tmp/c4"; }
+
+# 7. DNS LEAK: tunnelled traffic, resolver from the local network (same /16 as the baseline's)
+rc=$(FAKE_EXIT=$srv FAKE_RES=203.0.113.54 FAKE_RES8=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c5" "$root/mac/field-client-check.sh" --log-dir "$L" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'DNS LEAK' "$tmp/c5" && grep -q 'networksetup -setdnsservers Wi-Fi 1.1.1.1' "$tmp/c5" \
+  && ok "client check: DNS LEAK with the fix" || { bad "DNS LEAK (exit $rc)"; tail -n 8 "$tmp/c5"; }
+
+# 8. full mode: sites, DNS answers, speed, proxy-state snapshot
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c6" "$root/mac/field-client-check.sh" --log-dir "$L" --label full)
+[[ "$rc" == 0 ]] && grep -q 'Sites, through the VPN' "$tmp/c6" && grep -q 'DoH 1.1.1.1: 198.51.100.80' "$tmp/c6" \
+  && grep -q 'Download speed through the VPN' "$tmp/c6" && grep -q -- '---- Reading ----' "$tmp/c6" && ls "$L"/EVIDENCE-proxy-state-*.txt >/dev/null 2>&1 \
+  && ok "client check full mode: sites, DNS answers, speed, snapshot log" || { bad "full mode (exit $rc)"; tail -n 12 "$tmp/c6"; }
+
+# 9. no baseline in the folder: UNSURE, not a false OK
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" FAKE_TUN=utun4 run "$tmp/c7" "$root/mac/field-client-check.sh" --log-dir "$tmp/empty" --label t --quick)
+[[ "$rc" == 1 ]] && grep -q 'UNSURE' "$tmp/c7" && ok "client check without a baseline: UNSURE" || { bad "UNSURE (exit $rc)"; tail -n 5 "$tmp/c7"; }
+
+# 10. a missing required parameter without a terminal: exit 2, named
+rc=$(run "$tmp/c8" "$root/mac/field-client-check.sh" --log-dir "$L")
+[[ "$rc" == 2 ]] && grep -q -- '--label' "$tmp/c8" && ok "missing --label without a terminal: exit 2, named" || { bad "missing label (exit $rc)"; cat "$tmp/c8"; }
+
+if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

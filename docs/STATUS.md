@@ -62,7 +62,10 @@ Vision link; websites see C's address (`docs/V2RAYN-MACOS.md`).
 exceeded"), while ports are open, Xray is active with no restarts or errors, and the health check is clean. A plain
 TLS visit to port 443 is never answered; from C, its camouflage site cannot be reached (lookup gives its IPv6 and
 IPv4 addresses; nothing answers within 10 s), while the same site answers the Mac in 0.15 s. A works at the same
-time. Open: run `server/reality-check.sh` on C (FIELD-CHECK step 3) to name the cause before any change.
+time. Cause named by `server/reality-check.sh` (16:13): C could not reach its camouflage site. 16:30 moved to a
+neighbour VPS by its default name (failed in windows the same evening, L59); 20:02 UTC moved to a self-steal-like
+neighbour picked by `find-camouflage.sh` (`<CAMOUFLAGE_C>`): both ports relay, links' sni in line (L60). Keys and client
+IDs unchanged; clients need the new SNI.
 
 ## Server B
 

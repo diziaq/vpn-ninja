@@ -35,6 +35,10 @@ Consequences:
 | 16:12 | `diagnose-links.sh`: TCP to C 3/3, then "the server took the connection but never answered the TLS handshake". | diagnose log |
 | 16:13 | `reality-check.sh` on C: C's internet fine over IPv4 and IPv6; the camouflage name resolves (IPv4 in C's /24, plus IPv6), but the site answers C over neither within 8 s; ping 100 % loss; ports 443 and 8443 do not relay. | reality-check log |
 | 16:24 | `change-camouflage.sh --dry-run`: 11 neighbour candidates; its result line was lost over SSH (fixed: change-camouflage v1.1, reality-check v1.2 wait for their log copy). | run log |
+| 16:30 | Moved to another neighbour (a VPS by its hoster default name). | change log |
+| 18:25-18:36 | That site failed in windows: C's relay down, the tunnel down exactly then; A's relay never failed. | watch-vpn log |
+| 18:56 | `find-camouflage.sh`: 12 candidates; the old site answered C again (a timed ban, HYPOTHESIS). | find log |
+| 19:24-20:02 | Moved to the first self-steal-like candidate; the SSH session (through v2rayN's tunnel to C) was cut by the Xray restart mid-change (L60); the re-run verified both ports and set the links' sni. | change logs |
 
 Cause, proven: C could no longer reach its camouflage site, so Xray stalled every handshake (mechanics above).
 Why the site became unreachable from C: not proven (see the next section).
@@ -63,7 +67,7 @@ Why the site became unreachable from C: not proven (see the next section).
 | Option | What it does | Trade-off | State |
 |---|---|---|---|
 | a. Hygiene | No load tests through a production server's camouflage (each test connection is a connection to the site); prefer fewer, longer connections. XHTTP reuses connections over HTTP/2, which may mean fewer dials to the site. | Load tests still needed: run them on a spare server or after a camouflage change is planned. The XHTTP effect is UNVERIFIED (to test). | rule from now on |
-| b. A robust camouflage site | Among neighbours, prefer a larger, busier site that tolerates many connections. A's neighbour survived our 10 GB load tests. | Size cannot be measured from outside reliably. | manual judgement at the dry run |
+| b. A robust camouflage site | Prefer a self-steal-like neighbour: a one-page site on its owner's own domain, built for this traffic (A's site is one and survived our 10 GB load tests; C's first site, a real business site, went silent after minutes; C's second, another customer's VPS by its default name, failed in windows the same evening). | We depend on a stranger's server; the relay check catches it when it goes. Load tolerance cannot be tested without risking a ban. | `server/find-camouflage.sh` ranks the candidates |
 | c. Rotation on a schedule | Change the site regularly. | Useless alone: each change needs the new `sni` in every client. | not planned |
 | d. Automatic replacement | The server switches `dest` by itself when the relay check fails, keeping the old name in `serverNames` so clients keep working. | Works only if the new site answers TLS 1.3 for the old name; a probe replaying the old name sees the new site's certificate (an inconsistency). An emergency bridge until clients get the new `sni`. NOT TESTED (to test in Docker). | idea |
 | e. Self-steal | Own domain, own certificate, a small web server on the VPN server itself as `dest`. No third party to ban or vanish; name and address always agree. | A domain (about EUR 10/year) and setup work; planned "later" in D-10. Decision for the user. | open |

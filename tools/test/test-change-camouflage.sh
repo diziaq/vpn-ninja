@@ -7,15 +7,20 @@
 # updated, backups kept, no secret printed; the same site again: no change; xray rejecting the config: rolled back.
 # Not tested: the /24 neighbour scan (a container has no real neighbours). Needs Docker, internet (the new site) and
 # the Xray linux-arm64 zip in .private/downloads. KEEP=1 leaves the container for inspection. The new site must
-# answer 3 times in a row: on a flaky network a run can fail on that (as designed); run it again.
+# answer 3 times in a row. The new site is a local stand-in (nginx, TLS 1.3 + h2, a certificate from a test CA the
+# server trusts) on a private Docker network: an outside site through the test Mac's network proved flaky (L58).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 image="vpn-ninja-test/ubuntu-systemd:24.04"
-camo="${TEST_CAMOUFLAGE:-www.microsoft.com}"
+camo="camo.test"
+net="vpn-ninja-cc-$$"; sub=10.88.7
 tmp=$(mktemp -d) || exit 2
-cid=""
-cleanup() { [[ -n "$cid" && -z "${KEEP:-}" ]] && docker rm -f "$cid" >/dev/null 2>&1; rm -rf -- "$tmp"; true; }
+cid=""; site=""
+cleanup() {
+  if [[ -z "${KEEP:-}" ]]; then for c in "$cid" "$site"; do [[ -n "$c" ]] && docker rm -f "$c" >/dev/null 2>&1; done; docker network rm "$net" >/dev/null 2>&1; fi
+  rm -rf -- "$tmp"; true
+}
 trap cleanup EXIT
 fails=0
 ok() { echo "ok   $*"; }
@@ -25,10 +30,22 @@ zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zi
 [[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads" >&2; exit 3; }
 unzip -q -o "$zip" xray -d "$tmp"
 docker build -q -t "$image" -f "$root/tools/test/docker/ubuntu-systemd.Dockerfile" "$root/tools/test/docker" >/dev/null
-cid=$(docker run -d --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock --label vpn-ninja-test=1 "$image")
+docker network create --subnet "$sub.0/24" "$net" >/dev/null
+# the stand-in camouflage site: one page, TLS 1.3 + h2, certificate from a test CA
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj "/CN=vpn-ninja test CA" -keyout "$tmp/ca.key" -out "$tmp/ca.crt" >/dev/null 2>&1
+mkdir -p "$tmp/site"
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=$camo" -keyout "$tmp/site/key.pem" -out "$tmp/site/req.pem" >/dev/null 2>&1
+printf 'subjectAltName=DNS:%s\n' "$camo" > "$tmp/site/ext"
+openssl x509 -req -in "$tmp/site/req.pem" -CA "$tmp/ca.crt" -CAkey "$tmp/ca.key" -CAcreateserial -days 90 -extfile "$tmp/site/ext" -out "$tmp/site/cert.pem" >/dev/null 2>&1
+printf '<html><body><p>Hello.</p></body></html>\n' > "$tmp/site/index.html"
+printf 'server { listen 443 ssl; http2 on; server_name %s; ssl_protocols TLSv1.3;\n  ssl_certificate /s/cert.pem; ssl_certificate_key /s/key.pem; root /s; }\n' "$camo" > "$tmp/site/site.conf"
+site=$(docker run -d --label vpn-ninja-test=1 --network "$net" --ip "$sub.10" -v "$tmp/site:/s:ro" -v "$tmp/site/site.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine)
+cid=$(docker run -d --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock --label vpn-ninja-test=1 --network "$net" --ip "$sub.20" "$image")
 inct() { docker exec "$cid" bash -c "$1"; }
 for _ in $(seq 1 30); do s=$(inct 'systemctl is-system-running' 2>/dev/null || true); [[ "$s" == running || "$s" == degraded ]] && break; sleep 1; done
 docker cp "$tmp/xray" "$cid:/usr/local/bin/xray" >/dev/null
+docker cp "$tmp/ca.crt" "$cid:/usr/local/share/ca-certificates/vpn-ninja-test.crt" >/dev/null
+inct "update-ca-certificates >/dev/null 2>&1; echo '$sub.10 $camo' >> /etc/hosts"
 docker cp "$root/server/change-camouflage.sh" "$cid:/root/change-camouflage.sh" >/dev/null
 docker cp "$root/lib/params.sh" "$cid:/root/params.sh" >/dev/null
 priv=$(inct '/usr/local/bin/xray x25519' | sed -nE 's/^Private[^:]*: *//p' | head -n 1)
@@ -65,6 +82,12 @@ before=$(sum)
 run dry --camouflage "$camo" --dry-run
 [[ "$(cat "$tmp/dry.rc")" -eq 0 ]] && has dry "DRY RUN: $camo would replace silent.invalid" && [[ "$(sum)" == "$before" ]] \
   && ok "--dry-run: site checked, nothing changed" || { bad "dry run (exit $(cat "$tmp/dry.rc"))"; tail -n 8 "$tmp/dry.out"; }
+# fast swap: find-camouflage.sh's stored ranked list, a dead first entry, a healthy second; no scan
+inct "mkdir -p /var/lib/vpn-ninja && printf '%s\n' '# name address selfsteal trusted days' 'dead.invalid 192.0.2.7 yes yes 60' '$camo 192.0.2.8 yes yes 60' > /var/lib/vpn-ninja/camouflage-ranked-10.99.1.tsv"
+run ranked --net 10.99.1 --dry-run
+[[ "$(cat "$tmp/ranked.rc")" -eq 0 ]] && has ranked 'using the ranked list of find-camouflage.sh' && has ranked 'skipped: dead.invalid' \
+  && has ranked "chosen: $camo" && ! has ranked 'scanning' && [[ "$(sum)" == "$before" ]] \
+  && ok "fast swap: the stored ranked list is tried in order, a dead entry skipped, no scan" || { bad "ranked list (exit $(cat "$tmp/ranked.rc"))"; tail -n 10 "$tmp/ranked.out"; }
 run unreach --camouflage unreachable.invalid --yes
 [[ "$(cat "$tmp/unreach.rc")" -eq 1 ]] && has unreach 'NO CHANGE: unreachable.invalid does not answer' && [[ "$(sum)" == "$before" ]] \
   && ok "unreachable site refused, nothing changed" || { bad "unreachable (exit $(cat "$tmp/unreach.rc"))"; tail -n 5 "$tmp/unreach.out"; }
@@ -90,7 +113,22 @@ inct "python3 -c 'import json; c=json.load(open(\"/usr/local/etc/xray/config.jso
   && ok "config: dest and serverNames new, private key unchanged" || bad "config content"
 ! grep -q "$uuid\|$priv\|vless://" "$tmp"/*.out && ok "no client id, key or link printed in any run" || bad "a secret was printed"
 inct 'ls /root/EVIDENCE-camouflage-*.txt >/dev/null' && ok "evidence files in /root" || bad "no evidence"
+# the same site again, with the links file out of line (as after the cut session on C): verified and brought in line
+inct "sed -i 's/sni=$camo/sni=silent.invalid/' /root/vpn-links.txt"
+before2=$(inct 'sha256sum /usr/local/etc/xray/config.json' | awk '{print $1}')
 run again --camouflage "$camo" --yes
-[[ "$(cat "$tmp/again.rc")" -eq 1 ]] && has again "NO CHANGE: $camo is already the camouflage site" && ok "same site again: no change" || bad "second run (exit $(cat "$tmp/again.rc"))"
+[[ "$(cat "$tmp/again.rc")" -eq 0 ]] && has again "ALREADY SET: $camo \(ports 443 8443 relay; links in line\)" && [[ "$(inct "grep -c 'sni=$camo&' /root/vpn-links.txt")" -eq 2 ]] \
+  && [[ "$(inct 'sha256sum /usr/local/etc/xray/config.json' | awk '{print $1}')" == "$before2" ]] \
+  && ok "same site again: relays verified, links brought in line, config untouched" || { bad "second run (exit $(cat "$tmp/again.rc"))"; tail -n 8 "$tmp/again.out"; }
+
+# a hang-up during the change (the SSH session cut by the Xray restart, server C 2026-12-05) must not stop it half-way
+inct 'cp "$(ls /usr/local/etc/xray/config.json.bak-* | head -n 1)" /usr/local/etc/xray/config.json && systemctl restart xray; sed -i "s/sni=[^&]*/sni=silent.invalid/" /root/vpn-links.txt; rm -f /root/EVIDENCE-camouflage-*.txt'
+docker exec -d "$cid" bash -c "bash /root/change-camouflage.sh --camouflage $camo --yes > /tmp/hup.out 2>&1"
+for _ in $(seq 1 40); do inct 'grep -q "xray run -test: OK" /root/EVIDENCE-camouflage-*.txt' 2>/dev/null && break; sleep 0.5; done
+inct 'pkill -HUP -f "bash /root/change-camouflage.sh"' || true   # the script may already be past the restart
+for _ in $(seq 1 60); do inct 'pgrep -f "bash /root/change-camouflage.sh" >/dev/null' || break; sleep 0.5; done
+ev=$(inct 'cat /root/EVIDENCE-camouflage-*.txt')
+grep -q "Status: CHANGED: silent.invalid -> $camo" <<< "$ev" && grep -q 'SSH session closed; going on' <<< "$ev" && [[ "$(inct "grep -c 'sni=$camo&' /root/vpn-links.txt")" -eq 2 ]] \
+  && ok "hang-up during the change: it finished, proved the ports, updated the links, logged the hang-up" || { bad "hang-up"; tail -n 12 <<< "$ev"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

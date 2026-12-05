@@ -85,15 +85,23 @@ bash mac/check-server.sh --name C --ip <server C address>
 ```
 Time: about 1 minute (Xray state and restarts, memory, disk, traffic, logins, firewall, updates).
 
-**3c. Only if reality-check says the camouflage target cannot be reached** (server C, 2026-12-05; why this breaks the
+**3c. Only if reality-check says the camouflage target cannot be reached** (VPN: **not through this server**: quit
+v2rayN or connect to the other server first; restarting Xray cuts a session that runs through it, L60) (server C, 2026-12-05; why this breaks the
 VPN and how to guard against it: [CAMOUFLAGE.md](CAMOUFLAGE.md)): give the server a
 new camouflage site. Keys and client IDs stay; only the `sni` of its links changes. First see what it would pick
-(about 2 minutes, changes nothing):
+(about 2 minutes, changes nothing): the ranked list of candidates, self-steal-like sites first (CAMOUFLAGE.md):
 ```
-bash mac/run-on-server.sh --name C --ip <server C address> --script server/change-camouflage.sh -- --dry-run
+bash mac/run-on-server.sh --name C --ip <server C address> --script server/find-camouflage.sh
 ```
-Then the same command without `-- --dry-run`: it asks before changing, rolls back by itself if a port does not relay
-afterwards. Then in an SSH session `cat /root/vpn-links.txt`, update the password manager and every client (v2rayN:
+It stores the scan and the ranked list on the server (`/var/lib/vpn-ninja/`, reused for 7 days). Then apply the
+chosen one (it prints the command for its first pick):
+```
+bash mac/run-on-server.sh --name C --ip <server C address> --script server/change-camouflage.sh -- --camouflage <name>
+```
+It asks before changing and rolls back by itself if a port does not relay afterwards.
+**Fast swap** when the site fails again later: the same command without `-- --camouflage <name>` goes down the stored
+ranked list (best first), skips the current site and any that does not answer 3 times in a row, and applies the first
+healthy one: about 30 seconds, no scan. Then in an SSH session `cat /root/vpn-links.txt`, update the password manager and every client (v2rayN:
 edit the server, SNI = the new name), and run 3b again: the verdict must be OK.
 
 ## 4. v2rayN, one server and port at a time

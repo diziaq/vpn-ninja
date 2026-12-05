@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091,SC2034,SC2154  # params.sh is found at run time and sets the parameters
-# change-camouflage.sh v1.1 - give a server a new Reality camouflage site, keeping its keys and client IDs.
+# change-camouflage.sh v1.3 - give a server a new Reality camouflage site, keeping its keys and client IDs.
 #
 # For a server whose camouflage site it can no longer reach: every client handshake then hangs (server C,
 # 2026-12-05, LESSONS L55; found by server/reality-check.sh). Steps:
@@ -14,10 +14,14 @@
 #      the password manager afterwards: read them in an SSH session with cat /root/vpn-links.txt.
 # Nothing secret is printed. Evidence: /root/EVIDENCE-camouflage-<time>.txt.
 #
+# v1.3: a closed SSH session no longer stops the change half-way (on C the restart cut the session before the proof
+#       and the links update); the site already set: verifies the relays and brings the links' sni in line.
+# v1.2: without --camouflage it tries find-camouflage.sh's stored ranked list first (fast swap to a healthy site,
+#       user's idea, 2026-12-05); the /24 scan only when no list is younger than --max-age days.
 # v1.1: waits for its log copy before exiting (v1.0's last lines, the result, were lost over SSH on server C).
 # Usage (as root):  bash change-camouflage.sh [--camouflage NAME] [--yes] [--dry-run]
 # From the Mac:     bash mac/run-on-server.sh --name C --ip <ip> --script server/change-camouflage.sh [-- --dry-run]
-# Time: with --camouflage about 30 seconds; with the scan about 2 minutes more.
+# Time: with --camouflage or a stored ranked list about 30 seconds; with the scan about 2 minutes more.
 # Exit: 0 changed (or, with --dry-run, a site found), 1 no change made (reason printed), 2 wrong usage.
 set -uo pipefail
 
@@ -28,10 +32,13 @@ p_def yes     --yes        bool -    - "apply without asking"
 p_def dry     --dry-run    bool -    - "only find and check a site; change nothing"
 p_def conf    --config     opt  file /usr/local/etc/xray/config.json "Xray config"
 p_def links   --links      opt  text /root/vpn-links.txt "client links file (sni= is updated)"
+p_def net     --net        opt  text - "the /24 whose ranked list or scan is used, as A.B.C (default: this server's own)"
+p_def cachedir --cache-dir opt  text /var/lib/vpn-ninja "where find-camouflage.sh stores its ranked list"
+p_def maxage  --max-age    opt  int:0-365 7 "days a stored ranked list is used (0 = always scan)"
 p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.3"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
 EVIDENCE="/root/EVIDENCE-camouflage-$STAMP.txt"
 [ -w /root ] || EVIDENCE="/tmp/EVIDENCE-camouflage-$STAMP.txt"
@@ -61,6 +68,11 @@ steady() {   # NAME -> answers 3 times in a row, and a page comes back over HTTP
 relay_ok() {   # PORT NAME -> a TLS visit to this server's port is passed on to NAME
   curl -s -o /dev/null --connect-timeout 8 --max-time 10 --resolve "$2:$1:127.0.0.1" "https://$2:$1/"
 }
+sync_links() {   # NAME -> every link's sni= set to NAME (the links belong to this server); prints the count
+  [ -f "$links" ] || { echo "  links file $links: not found"; return 0; }
+  sed -i "s/sni=[^&#]*/sni=$1/g" "$links"
+  echo "  links file: sni = $1 in $(grep -c "sni=$1" "$links") link(s) (not printed)"
+}
 
 old=$(python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); print(sorted({(i["streamSettings"]["realitySettings"].get("dest") or i["streamSettings"]["realitySettings"]["target"]).rsplit(":",1)[0] for i in c["inbounds"] if i.get("streamSettings",{}).get("realitySettings")})[0])' "$conf" 2>/dev/null)
 ports=$(python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); print(" ".join(str(i["port"]) for i in c["inbounds"] if i.get("streamSettings",{}).get("realitySettings")))' "$conf" 2>/dev/null)
@@ -72,12 +84,28 @@ echo
 echo "---- 1. The new camouflage site ----"
 new=""
 if [ -n "$camo" ]; then
-  [ "$camo" != "$old" ] || end "NO CHANGE: $camo is already the camouflage site" 1
+  if [ "$camo" = "$old" ]; then   # idempotent: verify the effective state and bring the links in line
+    echo "  $camo is already the camouflage site: checking Xray, the relay per port and the links file"
+    [ "$(systemctl is-active xray)" = active ] || end "ALREADY SET, BUT Xray is not active" 1
+    for p in $ports; do relay_ok "$p" "$camo" || end "ALREADY SET, BUT port $p does not pass a TLS visit on to $camo" 1
+      echo "  port $p: a TLS visit is passed on to $camo"; done
+    sync_links "$camo"
+    end "ALREADY SET: $camo (ports $ports relay; links in line)" 0
+  fi
   if steady "$camo"; then new="$camo"; echo "  $camo answers TLS 1.3 + h2 from this server, 3 of 3, and serves a page"
   else end "NO CHANGE: $camo does not answer TLS 1.3 + h2 steadily from this server" 1; fi
 else
-  pub=$(curl -s -4 --max-time 8 https://api.ipify.org || ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
-  net=${pub%.*}
+  pub=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -v '^10\.\|^172\.\(1[6-9]\|2[0-9]\|3[01]\)\.\|^192\.168\.' | head -n 1)
+  [ -n "$pub" ] || pub=$(curl -s -4 --max-time 8 https://checkip.amazonaws.com | tr -d '[:space:]')
+  [ -n "$net" ] || net=${pub%.*}
+  rankfile="$cachedir/camouflage-ranked-$net.tsv"
+  cands=""
+  if [ "$maxage" -gt 0 ] && [ -s "$rankfile" ] && [ -n "$(find "$rankfile" -mtime "-$maxage" 2>/dev/null)" ]; then
+    cands=$(awk '!/^#/ && NF >= 2 {print $2, $1}' "$rankfile")   # "address name", best first
+    echo "  using the ranked list of find-camouflage.sh from $(date -u -r "$rankfile" +%Y-%m-%dT%H:%MZ) ($rankfile): $(grep -c . <<< "$cands") candidate(s), best first"
+  fi
+fi
+if [ -z "$camo" ] && [ -z "$cands" ]; then
   echo "  scanning $net.0/24 for TLS 1.3 sites hosted next to this server (about 1 minute)..."
   # shellcheck disable=SC2016  # the scan body runs in its own shell per address
   cands=$(for i in $(seq 1 254); do [ "$net.$i" != "$pub" ] && echo "$net.$i"; done | xargs -P 8 -I{} sh -c '
@@ -88,6 +116,8 @@ else
     echo "$cn" | grep -q "\." || exit 0
     getent ahostsv4 "$cn" | awk "{print \$1}" | grep -qx "{}" && echo "{} $cn"' 2>/dev/null)
   echo "  candidates (address and name whose name points back to it): $(grep -c . <<< "$cands")"
+fi
+if [ -z "$camo" ]; then
   while read -r ip cn; do
     [ -n "${cn:-}" ] && [ "$cn" != "$old" ] || continue
     if steady "$cn"; then new="$cn"; echo "  chosen: $cn ($ip): TLS 1.3 + h2 from this server, 3 of 3, serves a page"; break
@@ -107,6 +137,10 @@ fi
 
 echo
 echo "---- 2. Change, test, restart, prove ----"
+# Restarting Xray can cut this very SSH session (when the operator's VPN runs through this server, as on C
+# 2026-12-05). From here on a hang-up must not stop the job half-way: keep going, write to the evidence file only.
+trap '' PIPE
+trap 'exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; exec >>"$EVIDENCE" 2>&1; echo "  (the SSH session closed; going on, the result is in $EVIDENCE)"' HUP
 cp -p "$conf" "$conf.bak-$STAMP" && echo "  backup: $conf.bak-$STAMP"
 [ -f "$links" ] && cp -p "$links" "$links.bak-$STAMP" && echo "  backup: $links.bak-$STAMP"
 rollback() {
@@ -140,10 +174,7 @@ for p in $ports; do
   relay_ok "$p" "$new" || rollback "port $p does not pass a TLS visit on to $new"
   echo "  port $p: a TLS visit is passed on to $new"
 done
-if [ -f "$links" ]; then
-  sed -i "s/sni=$(printf '%s' "$old" | sed 's/[.]/\\./g')&/sni=$new\&/g" "$links"
-  echo "  links file: sni changed in $(grep -c "sni=$new&" "$links") link(s) (not printed)"
-fi
+sync_links "$new"
 echo
 echo "Next: in an SSH session, cat $links; replace the links in the password manager and in every client"
 echo "(in v2rayN: edit the server, SNI = $new; or delete and re-import the link)."

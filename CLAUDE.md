@@ -115,7 +115,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
-  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `reality-check.sh` v1.1 (read-only: does each port pass a TLS visit on to its camouflage site, and why not), `change-camouflage.sh` v1.0 (new camouflage site, keys and IDs kept, rollback), `journal-report.sh` v1.2 (read-only:
+  `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `reality-check.sh` v1.1 (read-only: does each port pass a TLS visit on to its camouflage site, and why not), `change-camouflage.sh` v1.1 (new camouflage site, keys and IDs kept, rollback), `find-camouflage.sh` v1.0 (read-only: ranked camouflage candidates in the server's /24, self-steal-like first), `journal-report.sh` v1.2 (read-only:
   journal per day and source, what a cleanup frees, a sieved timeline), `xray-access-log-off.sh` (for servers set up before v1.5), `test-web-start.sh`/`test-web-stop.sh` v2.0 (Phase 2a
   test web server, systemd services, firewall undone), SSH fix;
   `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none

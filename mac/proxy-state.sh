@@ -1,5 +1,5 @@
 #!/bin/bash
-# proxy-state.sh v1.0 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# proxy-state.sh v1.1 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
 # Runs with macOS's own bash 3.2 and built-in tools. Prints to the screen and to one log without secrets
@@ -16,7 +16,7 @@ log="$out_dir/EVIDENCE-proxy-state-$(date -u +%Y%m%d-%H%M%S).txt"
 exec > >(tee "$log") 2>&1
 sec() { printf '\n---- %s ----\n' "$1"; }
 
-echo "proxy-state.sh v1.0  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
+echo "proxy-state.sh v1.1  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion)"
 sec "System proxy as apps see it (scutil --proxy)"
 scutil --proxy | grep -E 'Enable|Proxy |Port|ExceptionsList' | sed 's/^ */  /'
 sec "Proxy settings per network service"
@@ -27,7 +27,11 @@ networksetup -listallnetworkservices 2>/dev/null | tail -n +2 | grep -v '^\*' | 
   echo "  $svc: http=[$w] https=[$sw] socks=[$so]"
 done
 sec "VPN client processes"
-ps -axo pid,etime,comm | grep -iE 'v2rayN|xray|sing-box|mihomo' | grep -v grep || echo "  none running"
+# with the parent process: shows which app started each core, and leftovers whose parent is gone (parent 1 = launchd)
+ps -axo pid,ppid,etime,user,comm | awk 'NR == 1 || tolower($0) ~ /v2rayn|xray|sing-box|mihomo/' | grep -v awk | while read -r p pp et u c; do
+  [ "$p" = PID ] && { echo "  PID     PARENT   RUNNING  USER  PROGRAM"; continue; }
+  pc=$(ps -o comm= -p "$pp" 2>/dev/null | sed 's|.*/||'); echo "  $p  $pp(${pc:-gone})  $et  $u  $c"
+done
 sec "Listening local proxy ports"
 lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR == 1 || /xray|sing-box|v2rayN|mihomo/' || true
 lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 && echo "  port $port: listening" || echo "  port $port: NOT listening"

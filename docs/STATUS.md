@@ -55,6 +55,9 @@ checked from Georgia. **Phase 2a from Russia parked** (user, 2026-12-03): C test
 rules undone); `setup-server.sh` v1.5 completed (Xray 26.11.9, camouflage `<CAMOUFLAGE_C>`). Next: links into the password
 manager, load test. Record: `server/EXECUTION-RECORD.md` (Server C).
 
+**Client on the personal Mac (2026-12-05):** v2rayN 7.25.6 (Xray 26.10.10) on macOS 26 connects to C over the
+Vision link; websites see C's address (`docs/V2RAYN-MACOS.md`).
+
 ## Server B
 
 Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.

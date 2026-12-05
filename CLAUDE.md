@@ -101,7 +101,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 ## Folder map
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
-  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `index.html` (the handbook, built by `docs/src/build_docs.py`
+  steps to the user, improve it after every finding); `BANDWIDTH-TESTS.md` (optional load and speed tests); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
+  `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `server/`: `harden-server.sh` v1.2 (OS baseline, first), `setup-server.sh` v1.5 (Xray; needs the baseline),
   `rotate-keys.sh` v1.1, `health-check.sh` v1.4 (read-only health, usage, security), `journal-report.sh` v1.2 (read-only:
@@ -111,7 +112,10 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   prints secrets.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
-  expected), `load-test.sh` (traffic through a server from a router-like client), `run-on-server.sh` (run any `server/*.sh` on a server by
+  expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, sing-box
+  config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `diagnose-links.sh`
+  (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
+  fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
 - `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,

@@ -33,6 +33,14 @@ Terms: [glossary](GLOSSARY.md).
   XHTTP. (https://github.com/itdoginfo/podkop; subscription helper:
   https://github.com/Naz1anmak/podkop-urltest-subscription)
 - RealiTLScanner authors advise not to scan from cloud servers (flag risk).
+- Podkop DNS (podkop.net/docs/dns and /docs/settings, read 2026-12-05): chain "PC - Dnsmasq 0.0.0.0:53 - Sing-box
+  127.0.0.42:53 - DNS-server"; DNS Protocol Type DoH, DoT or UDP; for proxy mode it recommends the provider's plain
+  DNS or 77.88.8.8/77.88.8.1 and calls foreign DoH/DoT/UDP "unstable recently"; "Don't Touch My DHCP!" (default off)
+  stops it from making sing-box the router's resolver. Not stated: whether its DNS leaves through the proxy.
+- upstream sing-box has a TUN but no XHTTP; podkop-engine 1.14.6-r30 has XHTTP but no TUN ("tun inbound is not
+  included in this build (podkop_slim)", 2026-12-05).
+- macOS (measured 2026-12-05, v2rayN 7.25.6 Tun): lookups to a resolver on the local subnet go straight over Wi-Fi,
+  around the TUN; lookups to public resolvers enter it. Wi-Fi DNS 1.1.1.1 moved all lookups into the tunnel.
 
 ## Hardware
 

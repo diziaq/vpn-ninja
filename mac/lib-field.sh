@@ -5,7 +5,7 @@
 # no test of its own: covered by tools/test/test-field-scripts.sh (stubbed network tools).
 # shellcheck disable=SC2034,SC2086,SC2120  # defaults are read by the sourcing scripts; curl's fields split on purpose; options optional
 
-FIELD_SITES_DEFAULT="www.google.com www.youtube.com www.instagram.com x.com github.com ya.ru"
+FIELD_SITES_DEFAULT="www.instagram.com"   # one site is enough to show the path works (user, 2026-12-05)
 FIELD_PROBE_DEFAULT="https://proof.ovh.net/files/1Gb.dat"
 
 f_public_ip() {   # [curl options...] -> the public address websites see, or "no answer"
@@ -64,6 +64,14 @@ f_speed() {   # url bytes [curl options...] -> "N MB in T s, M Mbit/s" or a fail
   else
     echo "FAIL ($(f_curl_reason "$rc"), HTTP ${1:-000}, ${2:-0} bytes)"
   fi
+}
+f_resolver_routes() {   # each resolver macOS uses now -> "address via interface" (measured with route, not assumed)
+  local r ifc
+  for r in $(f_system_resolvers); do
+    case "$r" in *:*) ifc=$(route -n get -inet6 "$r" 2>/dev/null | awk '/interface:/ {print $2}') ;;
+      *) ifc=$(route -n get "$r" 2>/dev/null | awk '/interface:/ {print $2}') ;; esac
+    echo "$r via ${ifc:-unknown}"
+  done
 }
 f_same16() {   # a b -> true when both addresses share the first two numbers (same provider network, roughly)
   [ "${1%.*.*}" = "${2%.*.*}" ]

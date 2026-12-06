@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329,SC2001,SC2016  # parameters from lib/params.sh; steps are called as st_$cur; sed indents help; the ps check runs in its own sh
-# router-guide.sh v1.1 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
+# router-guide.sh v1.2 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
 #
 # Every step shows PREPARE (what must be true first), ACT (what you do, or what the guide runs), CHECK (the committed
 # script that measures it), EXPECTED and IF UNEXPECTED (built from every case met while setting up unit 1, 2026-12-05/06:
@@ -22,9 +22,9 @@ root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 . "$root/lib/params.sh"
 # shellcheck source=mac/lib-field.sh
 . "$root/mac/lib-field.sh"
-STEPS="mac flash ready password lan uplink wifi kit podkop verify resilience backup"
+STEPS="mac flash ready password lan uplink wifi kit podkop verify resilience tools backup"
 p_def list    --list      bool -  -           "print every step card, run nothing"
-p_def from    --from      opt  text -         "start at this step (mac flash ready password lan uplink wifi kit podkop verify resilience backup)"
+p_def from    --from      opt  text -         "start at this step (mac flash ready password lan uplink wifi kit podkop verify resilience tools backup)"
 p_def server  --server-ip opt  ip   -         "the server the router uses (asked at the verify step if missing)"
 p_def kit     --kit       opt  dir  -         "the offline router kit folder (asked at the kit step if missing)"
 p_def country --country   opt  text RU        "Wi-Fi country, two letters (GE Georgia, RU Russia)"
@@ -227,6 +227,18 @@ EOF
   echo "  Plug the WAN cable back."; pause || true; countdown 60 "the router reconnects"
   checked "Wait one more minute, then r." bash "$S/mac/router-vpn-check.sh" --server-ip "$server" --label V5 --log-dir "$out_dir" && passed="$passed resilience"; }
 
+st_tools() { card tools "the router's own tools (wan-mac), kept through backups and upgrades" <<'EOF'
+P: step ready passed (READY).
+A: the guide installs router/wan-mac.sh on the router as the command wan-mac (root password once); run again: same.
+C: its result, then wan-mac --show.
+E: Status: INSTALLED; then SHOWN with "Installed as /usr/bin/wan-mac: yes" and "Backup /etc/wan-mac.backup: none".
+U: REFUSED: storage not ready: back to step ready. Use later, on the router: wan-mac --set <MAC> (asked if left out),
+   wan-mac --restore (back to the setting before borrowing, kept in /etc/wan-mac.backup), wan-mac --show.
+EOF
+  [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped tools"; return 0; }
+  checked "Run the step again; REFUSED: step ready first." onrouter "$router" router/wan-mac.sh --install || return 0
+  checked "Run the step again." onrouter "$router" router/wan-mac.sh --show && passed="$passed tools"; }
+
 st_backup() { card backup "a backup, and the spare unit" <<EOF
 P: the password manager open.
 A: http://$router -> System -> Backup / Flash Firmware -> Generate archive; store the file in the password manager (it
@@ -243,7 +255,7 @@ if [ "$list" -eq 1 ]; then
   for cur in $STEPS; do "st_$cur"; done; hr; exit 0
 fi
 log="$out_dir/EVIDENCE-router-guide-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-guide.sh 1.1 "$log"
+f_begin router-guide.sh 1.2 "$log"
 echo "Steps: $STEPS. Progress file: $out_dir/router-guide.state (--from STEP resumes)."
 started=0; [ -z "$from" ] && started=1
 for cur in $STEPS; do

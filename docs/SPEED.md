@@ -112,7 +112,7 @@ works on that line (L62). Most likely the provider lets through only a registere
 2. **Swap the line:** the provider's cable out of TPLINK-2195's blue WAN socket into **BERYL's WAN** socket. TPLINK-2195 is
    then offline (only one device with that MAC on the line at a time).
 3. **Borrow the MAC** (the Mac on BERYL by cable or WORK):
-   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --clone <TPLINK's WAN MAC>`
+   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --set <TPLINK's WAN MAC>`
 4. **Check after 30 seconds:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` &rarr; ONLINE
    proves the cause; then run M7.
 5. **Back:** `... router/wan-mac.sh -- --restore`, the provider's cable back into TPLINK-2195's WAN socket.
@@ -143,7 +143,8 @@ sockets (as far as recalled for this model).
 
 ## Clean up afterwards
 
-- BERYL: `bash mac/run-on-router.sh --router 10.77.0.1 --script router/cleanup.sh` (lists), then `... -- --apply`
+- BERYL: `bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh` (read-only: storage, memory,
+  anomalies, what could go), then `... router/cleanup.sh` (lists), then `... -- --apply`
   (removes the setup leftovers: the kit copy, script copies, logs, shell history; never settings). Back to the cable
   only if the repeater stays unused: `... router/join-wifi.sh -- --forget`.
 - The Mac: the speed CSVs and logs stay in the log folder (they hold addresses: keep them out of git and chats).

@@ -42,7 +42,7 @@ case "$a" in
   *"join-wifi.sh --status"*) echo "  client entry wifinet2: network \"Other\""
     if [ "${FAKE_STATUS:-}" = online2 ]; then echo "Status:     ONLINE through the Wi-Fi uplink, but 2 client entries: --repair keeps one (L64)"; exit 0; fi
     echo "Status:     NOT ONLINE: 2 client entries"; exit 1 ;;
-  *"cat /tmp/wanmac.out"*) echo "Status:     CLONED" ;;
+  *"cat /tmp/wanmac.out"*) echo "Status:     SET" ;;
   *"wan-mac.sh --show"*) echo "Status:     SHOWN" ;;
   *"join-wifi.sh --scan"*) echo "  My Net   channel 6   signal -40 dBm"; echo "Status:     SCANNED" ;;
   *uplink.sh*) if [ -e "$T/offline-once" ]; then rm -f "$T/offline-once"; echo "Status:     NO INTERNET"; else echo "Status:     ONLINE"; fi ;;
@@ -86,8 +86,8 @@ printf '\nrootpw\n' | FAKE_STATUS=online2 run rep3 --only repeater --log-dir "$t
 grep -q 'join-wifi.sh --repair' "$tmp/ssh.calls" \
   && ok "repeater: online but with two client entries is repaired too (L64)" || { bad "repeater online2 not repaired"; cat "$tmp/ssh.calls"; tail -n 12 "$tmp/rep3.out"; }
 printf '\nzz:11\n94-83-C4-AA-BB-CC\n\nrootpw\n' | run prov --only beryl-provider --log-dir "$tmp/l9" --scripts-root "$fake"
-calls() { grep -v 'cat /tmp' "$tmp/ssh.calls" | awk '/join-wifi.sh --forget/ {print "forget"} /wan-mac.sh --clone/ {print "clone"} /uplink.sh --iface wan/ {print "uplink"} /wan-mac.sh --restore/ {print "restore"}' | uniq | tr '\n' ' '; }
-[[ "$(grep -c 'not a MAC address' "$tmp/prov.out")" -eq 2 ]] && grep -q 'wan-mac.sh --clone 94:83:c4:aa:bb:cc' "$tmp/ssh.calls" \
+calls() { grep -v 'cat /tmp' "$tmp/ssh.calls" | awk '/join-wifi.sh --forget/ {print "forget"} /wan-mac.sh --set/ {print "clone"} /uplink.sh --iface wan/ {print "uplink"} /wan-mac.sh --restore/ {print "restore"}' | uniq | tr '\n' ' '; }
+[[ "$(grep -c 'not a MAC address' "$tmp/prov.out")" -eq 2 ]] && grep -q 'wan-mac.sh --set 94:83:c4:aa:bb:cc' "$tmp/ssh.calls" \
   && ok "beryl-provider: an empty or malformed MAC is asked again; dashes and capitals accepted" || { bad "provider MAC"; grep wan-mac "$tmp/ssh.calls"; tail -n 15 "$tmp/prov.out"; }
 [[ "$(calls)" == "forget clone uplink restore " ]] && grep -q 'stand-in speed-test --label beryl-provider' "$tmp/prov.out" \
   && grep -qE '^  \[[0-9:]{8}\] borrowing' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] checking' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] giving BERYL its own MAC back' "$tmp/prov.out" \

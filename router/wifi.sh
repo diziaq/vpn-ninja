@@ -1,6 +1,6 @@
 #!/bin/sh
 # shellcheck disable=SC2086,SC2018,SC2019  # uci section names are plain identifiers; country codes are ASCII letters
-# wifi.sh v1.1 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
+# wifi.sh v1.2 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
 # POSIX sh, not bash: it runs on the router. From the Mac:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country GE
@@ -11,7 +11,7 @@
 # --apply: on every radio the country (--country, two letters: GE Georgia, RU Russia), 5 GHz channel 36 at 80 MHz,
 #   2.4 GHz channel 1 at 20 MHz, radio on; on every access point of the LAN the name (--ssid, default WORK) and
 #   WPA2/WPA3 mixed security with a key asked hidden (never shown, never logged; 8-63 characters, from the password
-#   manager); then reloads Wi-Fi and runs the check. Refuses while the settings storage is not marked ready (L61).
+#   manager); then reloads Wi-Fi (only if a value changed: run again, nothing drops) and runs the check. Refuses while the settings storage is not marked ready (L61).
 # Usage: sh wifi.sh --check | --apply --country CC [--ssid NAME]
 # Exit: 0 check done / applied and both radios run, 1 refused or a radio does not run, 2 wrong usage.
 
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$mode" ] || { echo "error: --check or --apply is required"; exit 2; }
 echo "==== EVIDENCE ===="
-echo "Script:     router/wifi.sh v1.1"
+echo "Script:     router/wifi.sh v1.2"
 echo "Parameters: --$mode${country:+ --country=$country} --ssid=$ssid"
 
 check() {
@@ -85,11 +85,15 @@ for i in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1
   uci -q delete wireless.$i.disabled; n=$((n + 1))
 done
 key=""
-uci commit wireless && sync
 echo "Set: country $country, 5 GHz channel 36 / 80 MHz, 2.4 GHz channel 1 / 20 MHz, $n access point(s) named $ssid, WPA2/WPA3 mixed."
-wifi reload 2>/dev/null || wifi 2>/dev/null
-echo "Wi-Fi reloading; waiting 15 seconds..."
-sleep 15
+if [ -z "$(uci changes wireless)" ]; then   # run again with the same values: no reload, no Wi-Fi drop
+  echo "Every value was already in place: nothing written, Wi-Fi not reloaded."
+else
+  uci commit wireless && sync
+  wifi reload 2>/dev/null || wifi 2>/dev/null
+  echo "Wi-Fi reloading; waiting 15 seconds..."
+  sleep 15
+fi
 check
 echo
 if [ "${running:-0}" -ge 2 ]; then

@@ -6,10 +6,17 @@ Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setu
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).
 
-## Now: the speed series, then the generic runbook
+## Now: BERYL-150F as the test bed, then the generic runbook
 
-1. **Speed series** (BERYL-7C95, TPLINK-2195): `bash mac/speed-series.sh --log-dir <folder>` (docs/SPEED.md); then the
-   decision how BERYL is connected, tuning only where a number shows it, `router/cleanup.sh -- --apply`.
+0. **BERYL-7C95 stays as it is** (user, 2026-12-06): working, behind TPLINK-2195 (D-25); no more scripts run on it,
+   no cleanup, no wan-mac install. The speed series is done (Speed results tab).
+1. **BERYL-150F: the guided setup and every setup script tested on it** (next): `bash mac/router-guide.sh --log-dir
+   <folder>` from step mac, all 13 steps (step tools installs `wan-mac`). Then on it, each run twice (the second must
+   change nothing and say so, no reload): `router/set-lan.sh` (ALREADY SET), `router/wifi.sh -- --apply` ("already in
+   place", no Wi-Fi drop), `router/wan-mac.sh -- --install`, `wan-mac --set <a test MAC>` then `--restore` (UNCHANGED
+   the second time; interactive: `wan-mac --set` with no MAC typed on the router asks until valid; NOT TESTED in
+   Docker: no terminal there), `router/join-wifi.sh` join, `--status`, `--repair`, `--forget`, `router/snapshot.sh` (read-only),
+   `router/cleanup.sh` then `-- --apply`, `router/snapshot.sh` again (what the cleanup freed). Record each result; fix what fails before the generic runbook.
 2. **Generic runbook in `guide/`** (after 1; **WRITE**, not yet started): new documentation for anyone setting up the same
    kind of system for any country and situation, built from everything proven here. Principles:
    - **Same as now:** a reader with no network knowledge; every procedure as prepare, act, check, expected, if

@@ -3,8 +3,8 @@
 # Test for router/state.sh and router/set-lan.sh (POSIX sh) in an OpenWrt 25.12.6 container, and for
 # mac/run-on-router.sh with a stub ssh. Router-only commands (mount, logread, reboot) are stubs that record calls.
 # The ready mark is a symbolic link to its number, as fstools writes it (a plain file in v1.0 hid a bug).
-# wan-mac.sh: show, clone, restore, a bad MAC.
-# perf.sh: processor, radio, channel load, a device; cleanup.sh: list, apply, settings untouched.
+# wan-mac.sh: show, set with a backup, restore from it, install, a damaged backup, a bad MAC.
+# perf.sh: processor, radio, channel load, a device; snapshot.sh: read-only, anomaly; cleanup.sh: list, apply, settings untouched.
 # wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
 # Cases: state READY / NOT READY with an unclean last start, root password not set; set-lan refuses while the storage
@@ -32,6 +32,7 @@ docker cp "$root/router/wifi.sh" "$cid:/tmp/wifi.sh" >/dev/null
 docker cp "$root/router/join-wifi.sh" "$cid:/tmp/join-wifi.sh" >/dev/null
 docker cp "$root/router/perf.sh" "$cid:/tmp/perf.sh" >/dev/null
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+docker cp "$root/router/snapshot.sh" "$cid:/tmp/snapshot.sh" >/dev/null
 docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null
 inct 'mkdir -p /stub /overlay && touch /etc/config/network /etc/config/dhcp
 uci -q get network.lan >/dev/null || { uci set network.lan=interface; uci set network.lan.ipaddr=192.168.1.1/24; uci commit network; }
@@ -144,6 +145,10 @@ rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --co
   && ! inct 'uci -q get wireless.radio0.disabled' >/dev/null && inct 'grep -q reload /tmp/wifi.calls' \
   && ok "wifi --apply: country, channels, WORK with WPA2/WPA3, radios on, reloaded" || { bad "wifi apply (exit $rc)"; cat "$tmp/w2.out"; }
 ! grep -q 'secretkey-123' "$tmp/w2.out" && ok "wifi --apply: the key never appears in the output" || bad "wifi key shown"
+inct 'rm -f /tmp/wifi.calls'
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "secretkey-123" > "$tmp/w2b.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'already in place: nothing written, Wi-Fi not reloaded' "$tmp/w2b.out" && ! inct 'grep -q reload /tmp/wifi.calls 2>/dev/null' \
+  && ok "wifi --apply again with the same values: nothing written, no Wi-Fi reload" || { bad "wifi apply again (exit $rc)"; cat "$tmp/w2b.out"; }
 rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "short" > "$tmp/w3.out" 2>&1 || rc=$?
 [[ "$rc" -eq 1 ]] && grep -q 'REFUSED: key length' "$tmp/w3.out" && ok "wifi --apply: a key under 8 characters refused" || bad "wifi short key (exit $rc)"
 inct 'rm -f /overlay/.fs_state; ln -s 1 /overlay/.fs_state'
@@ -279,25 +284,68 @@ run p1 FAKE_WAN_ADDR=192.0.2.105 sh /tmp/perf.sh --sample 1
 run p2 sh /tmp/perf.sh --sample x
 [[ "$(cat "$tmp/p2.rc")" -eq 2 ]] && ok "perf: a bad --sample is refused" || bad "perf bad sample"
 
+# snapshot.sh: read-only; sections; leftovers found; a full settings layer (stub df) is an anomaly with exit 1
+inct 'echo x > /root/notes.txt; touch /etc/config/network-opkg; mkdir -p /overlay/upper/root; tar -cf /tmp/etc.before /etc 2>/dev/null'
+run s1 sh /tmp/snapshot.sh --top 5
+[[ "$(cat "$tmp/s1.rc")" -eq 0 ]] && has s1 'flash, settings layer \(/overlay\)' && has s1 'available: [0-9]+ % of total' && has s1 'largest processes' && has s1 'Status: +SNAPSHOT: no anomaly' \
+  && has s1 '/root/notes.txt' && has s1 '/etc/config/network-opkg' && ! has s1 'out of range|not found|syntax error' \
+  && ok "snapshot: storage, memory, packages, log, leftovers to check by hand; no anomaly, no shell error" || { bad "snapshot (exit $(cat "$tmp/s1.rc"))"; cat "$tmp/s1.out"; }
+inct 'tar -cf /tmp/etc.after /etc 2>/dev/null; cmp -s /tmp/etc.before /tmp/etc.after' && ok "snapshot: read-only (/etc unchanged)" || bad "snapshot changed /etc"
+inct 'printf "#!/bin/sh\necho \"Filesystem 1K-blocks Used Available Use%% Mounted\"\necho \"ubi 1000 900 100 90%% /overlay\"\n" > /stub/df; chmod +x /stub/df'
+run s2 sh /tmp/snapshot.sh
+[[ "$(cat "$tmp/s2.rc")" -eq 1 ]] && has s2 '! settings layer /overlay 90 % full \(threshold 80 %\)' && has s2 'SNAPSHOT: [0-9]+ anomaly' \
+  && ok "snapshot: a 90 % full settings layer is an anomaly (exit 1)" || { bad "snapshot anomaly (exit $(cat "$tmp/s2.rc"))"; sed -n '/ANOMALIES/,$p' "$tmp/s2.out"; }
+inct 'rm -f /stub/df /root/notes.txt /etc/config/network-opkg /tmp/etc.before /tmp/etc.after'
+run s3 sh /tmp/snapshot.sh --top x
+[[ "$(cat "$tmp/s3.rc")" -eq 2 ]] && ok "snapshot: a bad --top refused" || bad "snapshot bad top"
+
 # cleanup.sh: lists by default, removes with --apply, never touches settings
-inct 'mkdir -p /tmp/kit && echo x > /tmp/kit/a.apk; echo h > /root/.ash_history; echo s > /tmp/state.sh; cp /etc/config/network /tmp/network.keep'
+inct 'mkdir -p /tmp/kit && echo x > /tmp/kit/a.apk; echo h > /root/.ash_history; echo s > /tmp/state.sh; cp /etc/config/network /tmp/network.keep
+echo k > /tmp/.wwan-key; echo o > /tmp/forget.out; echo t > /usr/bin/wan-mac; echo b > /etc/wan-mac.backup'
 run c1 sh /tmp/cleanup.sh
 [[ "$(cat "$tmp/c1.rc")" -eq 0 ]] && has c1 'LISTED: [0-9]+ item' && has c1 '/tmp/kit' && has c1 '/root/.ash_history' && inct 'test -d /tmp/kit && test -f /root/.ash_history' \
   && ok "cleanup: the default lists, removes nothing" || { bad "cleanup dry run"; cat "$tmp/c1.out"; }
 run c2 sh /tmp/cleanup.sh --apply
 [[ "$(cat "$tmp/c2.rc")" -eq 0 ]] && has c2 'CLEANED' && ! inct 'test -e /tmp/kit || test -e /root/.ash_history || test -e /tmp/state.sh' && inct 'cmp -s /etc/config/network /tmp/network.keep' \
   && ok "cleanup --apply: kit, scripts and history removed, settings untouched" || { bad "cleanup apply"; cat "$tmp/c2.out"; }
+! inct 'test -e /tmp/.wwan-key || test -e /tmp/forget.out || test -e /tmp/wan-mac.sh' && inct 'test -e /usr/bin/wan-mac && test -e /etc/wan-mac.backup' \
+  && ok "cleanup --apply: the series' leftovers and a cut-off key file removed; the installed wan-mac and its backup kept" || bad "cleanup series leftovers / wan-mac"
+inct 'rm -f /usr/bin/wan-mac /etc/wan-mac.backup'; docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null   # for the wan-mac tests below
 
-# wan-mac.sh: show, clone (a device section created for the WAN device), restore, a bad MAC refused
-inct 'uci set network.wan=interface; uci set network.wan.device=eth0; uci set network.wan.proto=dhcp; uci commit network; rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+# wan-mac.sh: show, set (backup of the setting in force, a device section created), a second set keeps the first
+# backup, restore puts the earlier setting back (also a custom one), a damaged backup, install (idempotent, sysupgrade.conf)
+inct 'uci set network.wan=interface; uci set network.wan.device=eth0; uci set network.wan.proto=dhcp; uci commit network; rm -f /overlay/.fs_state /etc/wan-mac.backup; ln -s 2 /overlay/.fs_state'
 run m1 sh /tmp/wan-mac.sh --show
-[[ "$(cat "$tmp/m1.rc")" -eq 0 ]] && has m1 'WAN device eth0: address in use' && has m1 'its own' && ok "wan-mac --show: the WAN device and that it uses its own address" || { bad "wan-mac show"; cat "$tmp/m1.out"; }
-run m2 sh /tmp/wan-mac.sh --clone 02:AA:BB:CC:DD:EE
-[[ "$(cat "$tmp/m2.rc")" -eq 0 ]] && has m2 'CLONED: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(inct "uci -q show network | grep -c \"macaddr='02:aa:bb:cc:dd:ee'\"")" -eq 1 ]] \
-  && ok "wan-mac --clone: the WAN device's macaddr set (lower case), network reloaded" || { bad "wan-mac clone"; cat "$tmp/m2.out"; }
+[[ "$(cat "$tmp/m1.rc")" -eq 0 ]] && has m1 'WAN device eth0: address in use' && has m1 "the router's own" && has m1 'Backup /etc/wan-mac.backup: none' \
+  && ok "wan-mac --show: the WAN device, its own address, no backup" || { bad "wan-mac show"; cat "$tmp/m1.out"; }
+run m2 sh /tmp/wan-mac.sh --set 02-AA-BB-CC-DD-EE
+[[ "$(cat "$tmp/m2.rc")" -eq 0 ]] && has m2 'SET: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(inct "uci -q show network | grep -c \"macaddr='02:aa:bb:cc:dd:ee'\"")" -eq 1 ]] \
+  && inct 'grep -qx "previous_macaddr=" /etc/wan-mac.backup' \
+  && ok "wan-mac --set: dashes and capitals accepted, macaddr set, the setting in force (own) saved to the backup" || { bad "wan-mac set"; cat "$tmp/m2.out"; }
+run m2b sh /tmp/wan-mac.sh --set 02:11:22:33:44:55
+has m2b 'A backup exists: kept' && inct 'grep -qx "previous_macaddr=" /etc/wan-mac.backup' && ok "wan-mac --set again: the first backup kept" || { bad "wan-mac set twice"; cat "$tmp/m2b.out"; }
+run m2c sh /tmp/wan-mac.sh --set 02:11:22:33:44:55
+[[ "$(cat "$tmp/m2c.rc")" -eq 0 ]] && has m2c 'UNCHANGED: the WAN is already set to 02:11:22:33:44:55' && ok "wan-mac --set with the MAC in force: unchanged, no reload" || { bad "wan-mac set same"; cat "$tmp/m2c.out"; }
 run m3 sh /tmp/wan-mac.sh --restore
-[[ "$(cat "$tmp/m3.rc")" -eq 0 ]] && has m3 'RESTORED' && [[ "$(inct "uci -q show network | grep -c macaddr")" -eq 0 ]] && ok "wan-mac --restore: the borrowed address removed" || { bad "wan-mac restore"; cat "$tmp/m3.out"; }
-run m4 sh /tmp/wan-mac.sh --clone nonsense
+[[ "$(cat "$tmp/m3.rc")" -eq 0 ]] && has m3 'RESTORED' && [[ "$(inct "uci -q show network | grep -c macaddr")" -eq 0 ]] && ! inct 'test -e /etc/wan-mac.backup' \
+  && ok "wan-mac --restore: back to the router's own, backup removed" || { bad "wan-mac restore"; cat "$tmp/m3.out"; }
+run m3b sh /tmp/wan-mac.sh --restore
+[[ "$(cat "$tmp/m3b.rc")" -eq 0 ]] && has m3b "UNCHANGED: the WAN already shows the router's own address" && ok "wan-mac --restore again: unchanged, no reload" || { bad "wan-mac restore twice"; cat "$tmp/m3b.out"; }
+inct 'uci set network.wan_dev.macaddr=02:00:00:00:00:07; uci commit network'
+run m5 sh /tmp/wan-mac.sh --set 02:aa:bb:cc:dd:ee
+run m6 sh /tmp/wan-mac.sh --restore
+has m6 'RESTORED: the WAN shows 02:00:00:00:00:07' && [[ "$(inct 'uci -q get network.wan_dev.macaddr')" == 02:00:00:00:00:07 ]] \
+  && ok "wan-mac --restore: an earlier custom setting comes back, not the router's own" || { bad "wan-mac restore custom"; cat "$tmp/m6.out"; }
+inct 'uci -q delete network.wan_dev.macaddr; uci commit network; printf "previous_macaddr=x\nprevious_macaddr=y\n" > /etc/wan-mac.backup'
+run m7 sh /tmp/wan-mac.sh --restore
+[[ "$(cat "$tmp/m7.rc")" -eq 1 ]] && has m7 'REFUSED: /etc/wan-mac.backup is damaged' && ok "wan-mac --restore: a damaged backup refused, nothing changed" || { bad "wan-mac damaged backup"; cat "$tmp/m7.out"; }
+inct 'rm -f /etc/wan-mac.backup /usr/bin/wan-mac /etc/sysupgrade.conf'
+run m8 sh /tmp/wan-mac.sh --install
+run m9 sh /usr/bin/wan-mac --install
+[[ "$(cat "$tmp/m8.rc")" -eq 0 ]] && has m8 'INSTALLED' && inct 'test -x /usr/bin/wan-mac' && [[ "$(inct 'grep -cx /usr/bin/wan-mac /etc/sysupgrade.conf')" -eq 1 ]] \
+  && [[ "$(inct 'grep -cx /etc/wan-mac.backup /etc/sysupgrade.conf')" -eq 1 ]] && has m9 'INSTALLED' \
+  && ok "wan-mac --install: /usr/bin/wan-mac, kept in sysupgrade.conf, once, also when run again from there" || { bad "wan-mac install"; cat "$tmp/m8.out" "$tmp/m9.out"; }
+run m4 sh /tmp/wan-mac.sh --set nonsense
 [[ "$(cat "$tmp/m4.rc")" -eq 2 ]] && ok "wan-mac: a bad MAC refused" || bad "wan-mac bad mac"
 
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh

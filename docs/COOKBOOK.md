@@ -61,6 +61,14 @@ the router's web page `http://10.77.0.1`.
 - **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/state.sh` &rarr; `Status: READY`.
 - **By hand:** `ssh root@10.77.0.1`, then `readlink /overlay/.fs_state` (must print `2`) and `mount | grep overlay` (must show `ubifs`, not `tmpfs`).
 
+### Storage and memory: a snapshot (anything unusual, what could go)
+- **By script (read-only, safe on a working router):** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh`
+  (`-- --top 25` for longer lists) &rarr; `Status: SNAPSHOT: no anomaly`, or the anomalies with their thresholds
+  (settings layer over 80 %, `/tmp` over 50 %, memory available under 20 %, a process over 100 MB, zombie processes,
+  serious log lines). Its last section lists what could be removed: setup leftovers (`router/cleanup.sh` removes them),
+  what a reboot clears, and files to check by hand first.
+- **By hand:** `ssh root@10.77.0.1`, then `df -h`, `free`, `du -sh /overlay/upper/* | sort -h`, `du -sh /tmp/*`.
+
 ### Does the router have internet?
 - **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` &rarr; `Status: ONLINE`.
 - **By hand:** `ssh root@10.77.0.1`, then:
@@ -69,6 +77,35 @@ the router's web page `http://10.77.0.1`.
   wget -q -O /dev/null --no-check-certificate https://8.8.8.8 && echo CONNECTS
   ```
   The first shows the WAN address (none: check the WAN cable); the second must print `CONNECTS` (a failed `ping` alone means nothing).
+
+### Show another device's MAC on the WAN socket (and back)
+For a provider's line tied to one device (L62). Only one device with a given MAC on one line at a time; afterwards
+always back (two devices with one MAC clash: [Speed](SPEED.md)).
+- **By script, on the router** (installed by the guided setup's step tools; else install it first:
+  `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --install`): `ssh root@10.77.0.1`, then
+  `wan-mac --show`, `wan-mac --set AA:BB:CC:DD:EE:FF` (the MAC is asked if left out), and later `wan-mac --restore`.
+  The setting before the first `--set` is kept in `/etc/wan-mac.backup` (also in settings backups); `--restore` puts
+  it back. Running any of them again changes nothing. From the Mac: `... --script router/wan-mac.sh -- --set <MAC>`.
+- **By hand, plain ssh only** (no script, no browser; the WAN device of a GL-MT3000 is `eth0`): `ssh root@10.77.0.1`, then
+  ```
+  readlink /overlay/.fs_state            # must print 2 (settings storage ready), else stop
+  cat /sys/class/net/eth0/address        # the address in use now: write it down
+  s=$(uci show network | sed -n "s/^network\.\([^.=]*\)\.name='eth0'$/\1/p" | head -n 1); echo "section: ${s:-none}"
+  uci -q get network.$s.macaddr          # a MAC set earlier, if any: write it down too
+  ```
+  Set it (if `section: none`, first `s=wan_dev; uci set network.$s=device; uci set network.$s.name=eth0`):
+  ```
+  uci set network.$s.macaddr=AA:BB:CC:DD:EE:FF
+  uci commit network && /etc/init.d/network reload
+  cat /sys/class/net/eth0/address        # after a few seconds: the new MAC
+  ```
+  Back (the same `s=...` line first if it is a new ssh session): `uci delete network.$s.macaddr` (or
+  `uci set network.$s.macaddr=<the MAC written down>` if one was set before), then
+  `uci commit network && /etc/init.d/network reload`. A connection through the router drops for a few seconds.
+- **By hand (browser):** Network &rarr; Interfaces &rarr; tab Devices &rarr; the WAN device (`eth0`) &rarr; Configure &rarr;
+  MAC address: the other device's &rarr; Save &rarr; Save &amp; Apply; back: empty the field, Save &amp; Apply. Note the
+  value that was there first: the browser keeps no backup.
+- **Check:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` after 30 seconds (ONLINE).
 
 ### The computer cannot reach the router
 - **By script:** `bash mac/router-reach.sh` (works offline) &rarr; follow its verdict.

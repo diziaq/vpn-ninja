@@ -166,7 +166,8 @@ EOF
   speed_with_perf beryl-work && done_m="$done_m beryl-work"; }
 m_repeater() { card repeater "BERYL on TPLINK-2195's Wi-Fi, no cables (VPN)" <<'EOF'
 P: PULL BERYL's WAN network cable (never its power). Mac stays on WORK by Wi-Fi. BERYL 1-2 m away from TPLINK-2195
-   (closer than that the signal is too strong and the link rate drops).
+   (closer than that the signal is too strong and the link rate drops). If that needs another power socket: move it
+   NOW, before Enter (no script is changing anything on BERYL now), and wait 2 minutes after plugging it in.
 P: The series checks BERYL's Wi-Fi uplink, repairs it if there is more than one client entry (L64), and otherwise
    joins TPLINK-2195's network: it lists the networks in range, then asks the name and the password (hidden) here.
 X: server C; slower than beryl-lan / beryl-work (the 2.4 GHz radio receives and serves WORK at once).
@@ -217,7 +218,7 @@ EOF
   fi
   step "borrowing TPLINK-2195's MAC on BERYL's WAN; BERYL's network reloads (up to 2 minutes)..."
   borrowed=1
-  router_detached wanmac "sh /tmp/wan-mac.sh --clone $mac" >> "$f" 2>&1 || true
+  router_detached wanmac "sh /tmp/wan-mac.sh --set $mac" >> "$f" 2>&1 || true
   echo "    $(grep 'Status:' "$f" | tail -n 1 | tr -s ' ')"
   step "waiting 30 seconds for the provider's line to give BERYL an address..."; nap 30
   step "checking BERYL's line on the cable (up to a minute)..."

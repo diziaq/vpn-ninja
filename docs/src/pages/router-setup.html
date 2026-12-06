@@ -336,9 +336,9 @@ passwd</code></pre>
 <pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --scan
 bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "&lt;network name&gt;"
 bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh</code></pre>
-  <p>Expected: <code>JOINED AND ONLINE</code>, then <code>ONLINE</code> (it checks the Wi-Fi uplink when no cable is in WAN). Back to the cable only: <code>-- --forget</code>. State: <code>-- --status</code>. By hand in the browser:</p>
+  <p>Expected: <code>JOINED AND ONLINE</code>, then <code>ONLINE</code> (it checks the Wi-Fi uplink when no cable is in WAN). Back to the cable only: <code>-- --forget</code>. State: <code>-- --status</code> (lists every client entry with its signal and link rate). Not online, or joined once in the browser and once by script: <code>-- --repair</code> keeps one; two client entries on one radio break the link. Keep the routers 1-2 m apart. By hand in the browser:</p>
   <ol class="steps">
-    <li><b>Browser:</b> Network &rarr; Wireless. On the radio of the band you want (2.4 GHz reaches further) click <b>Scan</b>.</li>
+    <li><b>Browser:</b> Network &rarr; Wireless. If a line in <b>Client</b> mode is already there, <b>Remove</b> it first (one client entry only). On the radio of the band you want (2.4 GHz reaches further) click <b>Scan</b>.</li>
     <li>Next to the network click <b>Join Network</b>. Do <b>not</b> tick "Replace wireless configuration". Name: <code>wwan</code>. Enter its password. Firewall zone: <b>wan</b>. Submit, then Save &amp; Apply.</li>
     <li>Check: <code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh</code> on the Mac; it must say ONLINE.</li>
   </ol>

@@ -198,12 +198,13 @@ EOF
 printf "#!/bin/sh\ncat <<J\n{ \"radio0\": { \"interfaces\": [ { \"ifname\": \"phy0-ap0\" } ] }, \"radio1\": { \"interfaces\": [ { \"ifname\": \"phy1-ap0\" } ] } }\nJ\n" > /stub/ubus
 cat > /stub/jsonfilter <<"EOF"
 #!/bin/sh
+case "$2" in *section=*) sec=$(echo "$2" | sed -n "s/.*section=.\([^]'\'']*\).*/\1/p"); [ -n "$FAKE_STA_SECT" ] && [ "$sec" = "$FAKE_STA_SECT" ] && echo phy0-sta1; exit 0 ;; esac
 r=$(echo "$2" | sed -n "s/^@\.\([a-z0-9]*\)\..*/\1/p"); [ "$r" = radio0 ] && echo phy0-ap0; [ "$r" = radio1 ] && echo phy1-ap0; true
 EOF
 cat > /stub/ifstatus <<"EOF"
 #!/bin/sh
 if [ "$1" = wwan ]; then [ -n "$FAKE_WWAN_ADDR" ] || { [ -n "$(uci -q get network.wwan)" ] && echo "{ \"up\": false }" && exit 0; exit 1; }
-  printf "{ \"up\": true, \"ipv4-address\": [ { \"address\": \"%s\" } ], \"route\": [ { \"nexthop\": \"192.0.2.1\" } ] }\n" "$FAKE_WWAN_ADDR"; exit 0; fi
+  printf "{ \"up\": true, \"l3_device\": \"%s\", \"ipv4-address\": [ { \"address\": \"%s\" } ], \"route\": [ { \"nexthop\": \"192.0.2.1\" } ] }\n" "${FAKE_WWAN_L3:-phy0-sta0}" "$FAKE_WWAN_ADDR"; exit 0; fi
 [ -n "$FAKE_WAN_ADDR" ] || { echo "{ \"up\": false }"; exit 0; }
 printf "{ \"up\": true, \"l3_device\": \"eth1\", \"ipv4-address\": [ { \"address\": \"%s\", \"mask\": 24 } ], \"route\": [ { \"target\": \"0.0.0.0\", \"mask\": 0, \"nexthop\": \"%s\" } ] }\n" "$FAKE_WAN_ADDR" "${FAKE_WAN_GW:-192.0.2.1}"
 EOF
@@ -227,6 +228,34 @@ rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/join-wifi.sh --join 
 run j5 sh /tmp/join-wifi.sh --forget
 [[ "$(cat "$tmp/j5.rc")" -eq 0 ]] && ! inct 'uci -q get wireless.wwan' >/dev/null && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan" \
   && ok "join-wifi --forget: wwan removed from wireless, network and the firewall" || { bad "join-wifi forget (exit $(cat "$tmp/j5.rc"))"; cat "$tmp/j5.out"; }
+# two client entries on one radio (one made in the web page, L64): status names both, repair keeps the one in use
+two_stas() { inct 'uci set wireless.wifinet2=wifi-iface; uci set wireless.wifinet2.device=radio0; uci set wireless.wifinet2.mode=sta
+uci set wireless.wifinet2.network=wwan; uci set wireless.wifinet2.ssid="Other Net"; uci set wireless.wifinet2.encryption=psk2; uci set wireless.wifinet2.key=otherpass2
+uci set wireless.wwan=wifi-iface; uci set wireless.wwan.device=radio0; uci set wireless.wwan.mode=sta; uci set wireless.wwan.network=wwan
+uci set wireless.wwan.ssid="Hotel WiFi"; uci set wireless.wwan.encryption=psk2; uci set wireless.wwan.key=hotelpass1
+uci set network.wwan=interface; uci set network.wwan.proto=dhcp; uci add_list firewall.wan_zone.network=wwan
+uci commit wireless; uci commit network; uci commit firewall'; }
+nsta() { inct "uci -q show wireless | grep -c \"mode='sta'\"" || true; }
+two_stas
+run j7 sh /tmp/join-wifi.sh --status
+[[ "$(cat "$tmp/j7.rc")" -eq 1 ]] && has j7 'client entry wifinet2: network "Other Net" on radio0' && has j7 'client entry wwan: network "Hotel WiFi"' \
+  && has j7 'Status: +NOT ONLINE: 2 client entries' && ! has j7 'hotelpass1|otherpass2' \
+  && ok "join-wifi --status: every client entry listed, two on the radios named as the cause, no password shown" || { bad "join-wifi status two entries"; cat "$tmp/j7.out"; }
+run j8 FAKE_WWAN_ADDR=192.0.2.50 FAKE_WWAN_L3=phy0-sta1 FAKE_STA_SECT=wwan sh /tmp/join-wifi.sh --repair
+[[ "$(cat "$tmp/j8.rc")" -eq 0 ]] && has j8 'REPAIRED AND ONLINE: one client entry, "Hotel WiFi" on radio0' && [[ "$(nsta)" -eq 1 ]] \
+  && [[ "$(inct 'uci -q get wireless.wwan.key')" == hotelpass1 ]] && inct "uci -q get firewall.wan_zone.network | grep -qw wwan" && ! has j8 'hotelpass1' \
+  && ok "join-wifi --repair: keeps the entry the address runs through, its saved password, in the wan zone; the other removed" || { bad "join-wifi repair (exit $(cat "$tmp/j8.rc"))"; cat "$tmp/j8.out"; }
+inct 'uci set wireless.wifinet3=wifi-iface; uci set wireless.wifinet3.device=radio1; uci set wireless.wifinet3.mode=sta; uci set wireless.wifinet3.network=wwan2
+uci set wireless.wifinet3.ssid="Cafe"; uci set network.wwan2=interface; uci set network.wwan2.proto=dhcp; uci add_list firewall.wan_zone.network=wwan2
+uci commit wireless; uci commit network; uci commit firewall; printf "hotelpass1" > /tmp/k'
+run j9 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --join --ssid "'Hotel WiFi'" --key-file /tmp/k
+[[ "$(cat "$tmp/j9.rc")" -eq 0 ]] && has j9 'JOINED AND ONLINE' && ! inct 'test -e /tmp/k' && [[ "$(nsta)" -eq 1 ]] && ! inct 'uci -q get network.wwan2' >/dev/null \
+  && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan2" && [[ "$(inct 'uci -q get wireless.wwan.key')" == hotelpass1 ]] && ! has j9 'hotelpass1' \
+  && ok "join-wifi --join --key-file: key file read and deleted, a web-page entry and its network removed, one entry left" || { bad "join-wifi join key-file (exit $(cat "$tmp/j9.rc"))"; cat "$tmp/j9.out"; }
+two_stas
+run j10 sh /tmp/join-wifi.sh --forget
+[[ "$(cat "$tmp/j10.rc")" -eq 0 ]] && [[ "$(nsta)" -eq 0 ]] && ! inct 'uci -q get network.wwan' >/dev/null \
+  && ok "join-wifi --forget: every client entry removed, also ones made in the web page" || { bad "join-wifi forget two (exit $(cat "$tmp/j10.rc"))"; cat "$tmp/j10.out"; }
 
 # perf.sh: processor, memory, the WAN link speed, a radio with its channel load and one device
 inct 'cat > /stub/iwinfo <<"EOF"

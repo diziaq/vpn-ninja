@@ -8,9 +8,11 @@ best connected (behind TPLINK-2195, on the provider's line itself, or by Wi-Fi).
 
 `bash mac/speed-series.sh --log-dir <new folder>` walks every mode below in the order with the fewest cable changes.
 Before each mode it **stops and shows what to plug where** (and which Wi-Fi, which app), waits for Enter (`s` skips the
-mode, `q` quits), then measures; BERYL's root password is asked once. It does the router actions itself (Podkop stop and
-start, joining TPLINK-2195's Wi-Fi with its password asked hidden, borrowing and restoring the WAN MAC) and ends with the
-comparison table. `--list` prints all mode cards; `--only "tplink-wifi tplink-lan"` or `--from beryl-lan` pick some.
+mode, `q` quits), then measures. BERYL's root password is asked once and kept in memory for the run only; when a
+network reload on BERYL cuts the connection, the series reconnects by itself without asking. It does the router actions
+itself (Podkop stop and start; the Wi-Fi uplink: status, repair, or a join with the networks listed and the password
+asked hidden; borrowing and restoring the WAN MAC) and ends with the comparison table and a summary CSV for charts
+(`EVIDENCE-speed-summary-*.csv`: mode, order, measurement, median, min, max, count). `--list` prints all mode cards; `--only "tplink-wifi tplink-lan"` or `--from beryl-lan` pick some.
 About 30-45 minutes. Then zip the folder and send it.
 
 ## How to measure (the same every time)
@@ -18,12 +20,13 @@ About 30-45 minutes. Then zip the folder and send it.
 - One place (the desk the Mac and routers sit on), the same time of day for a comparison, nothing else downloading.
 - **v2rayN quit** in every mode except M8 (a VPN app on the Mac would test itself, not the routers).
 - Every mode: `bash mac/speed-test.sh --label <mode>` in the repository folder (3 rounds, about 1-2 minutes): delay
-  to the gateway, connection setup, downloads from five sources (Google's download CDN, Selectel, OVH, Hetzner, Tele2; not Cloudflare; others with `--url`), each probed first: a source that does not answer 1 KB within 3 seconds is skipped and recorded as unreachable for that round (which sources a network blocks is itself a result), an upload, the address websites
+  to the gateway, connection setup, downloads from five sources (Google's download CDN, Selectel, OVH, Hetzner, Tele2; not Cloudflare; others with `--url`), each probed first: a source that does not answer 1 KB within 3 seconds is skipped and recorded as unreachable for that round (which sources a network blocks is itself a result); each download and the upload stop after 10 seconds (`--seconds`), and a slow line is measured on the part that arrived (from 256 KB on, marked "time cap"), an upload, the address websites
   see, the Mac's Wi-Fi link. Small on purpose (D-24).
 - BERYL modes, in a second Terminal window **while** the test runs:
   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/perf.sh -- --sample 10` (processor, the engine's
   share, channel load, the device's link rate, the WAN link speed).
-- At the end: `bash mac/speed-compare.sh` puts every mode side by side (medians).
+- At the end: `bash mac/speed-compare.sh` puts every mode side by side (medians, in the order measured; the latest run
+  of each mode, so a rerun replaces a broken one; `--all` merges every run) and writes the summary CSV for charts.
 - Expected limits, to be confirmed by the numbers: the TL-WR940N has, as far as recalled (UNVERIFIED), 2.4 GHz Wi-Fi
   only and 100 Mbit/s sockets, so anything behind it stays under about 94 Mbit/s; `perf.sh` shows BERYL's WAN link
   speed (100 = that limit). Through the VPN, server C's own link and distance set the ceiling (about 47 Mbit/s
@@ -68,14 +71,19 @@ Each: **Prepare** (cables and Wi-Fi), **Run**, **Expected**, **If unexpected**.
 - **Expected:** your own address; the speed close to M2: the difference to M3 is the VPN's cost.
 
 ### M6 `repeater`: BERYL on TPLINK-2195's Wi-Fi, no cables (VPN)
-- **Prepare:** BERYL's WAN cable unplugged (the network cable, never the power); the Mac on WORK by Wi-Fi; BERYL joined
-  to TPLINK-2195's Wi-Fi (already done on 2026-12-06; else:
+- **Prepare:** BERYL's WAN cable unplugged (the network cable, never the power); BERYL 1-2 m from TPLINK-2195 (closer,
+  the signal is too strong); the Mac on WORK by Wi-Fi; BERYL joined to TPLINK-2195's Wi-Fi with exactly one client
+  entry (the series checks and repairs it; by hand: `bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --status`,
+  then `-- --repair`, or
   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "<TPLINK-2195's name>"`).
 - **Run:** `--label repeater`, plus `perf.sh` during it.
 - **Expected:** server C; slower than M3/M4: the 2.4 GHz radio both receives from TPLINK-2195 and serves WORK on that band.
 
 ### M7 `beryl-provider`: BERYL on the provider's line itself (no TPLINK-2195), VPN
-See the next section first; measure only once `router/uplink.sh` says ONLINE there.
+See the next section first; measure only once `router/uplink.sh` says ONLINE there. In the series: the Mac on BERYL's
+LAN socket by cable (on WORK it may switch to another Wi-Fi while BERYL has no internet); the series removes BERYL's
+Wi-Fi uplink, borrows the MAC, checks the cable, measures and restores the MAC (also on quit or Ctrl+C), each step
+shown on the screen.
 - **Run:** `--label beryl-provider`, plus `perf.sh`.
 - **Expected:** server C; no 100 Mbit/s socket in the way.
 

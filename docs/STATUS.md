@@ -95,6 +95,16 @@ itself is tied to TPLINK-2195, L62), Wi-Fi WORK on both bands with region RU in 
 passed (about 47 Mbit/s), and as a repeater on TPLINK-2195's Wi-Fi with no cables (about 47 Mbit/s). Open: V3/V6 by
 hand, the backup archive. **BERYL-150F:** stock firmware, untouched; next: `bash mac/router-guide.sh`.
 
+**Speed series, first run (2026-12-06, medians, `docs/SPEED.md`):** BERYL through the VPN 66.7 Mbit/s (Google) / 55.1
+(Selectel) by cable, 58.4 / 52.0 on WORK (Mac link 780-867 Mbit/s at 5 GHz); TPLINK-2195 without VPN 48.8 / 74.2 by
+cable, 34.0 / 51.6 by Wi-Fi; v2rayN on the Mac 47.6 / 43.1. The VPN engine used 8 % of one core; BERYL's WAN link to
+TPLINK-2195 runs at 100 Mbit/s. OVH and Hetzner are reachable only through the VPN. The repeater, after
+`join-wifi.sh --repair` removed a second Wi-Fi client entry (L64, L66): 47-59 Mbit/s through the VPN, link 216/243
+Mbit/s (before: 1 Mbit/s, downloads 2-4 Mbit/s). BERYL straight on the provider's line, wearing TPLINK-2195's WAN MAC
+(its own is not let through, L62): WAN link 1000 Mbit/s, through the VPN 59.6 / 57.3, OVH 65.9, Hetzner 63.4, about the
+same as behind TPLINK-2195 (66.7 / 55.1 at 100 Mbit/s): the 100 Mbit/s sockets are not what limits the VPN today.
+Open: the decision how BERYL connects, tuning, cleanup.
+
 ## Known issues and lessons
 
 All problems met so far, their fixes and the rules they left: `docs/LESSONS.md`.

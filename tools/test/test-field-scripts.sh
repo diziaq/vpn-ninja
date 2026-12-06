@@ -26,7 +26,9 @@ case "$a" in
   *--interface*) case "${FAKE_RELAY:-ok}" in ok) printf "0.07 0.15" ;; tcponly) printf "0.07 0.000000"; exit 28 ;; *) printf "0.000000 0.000000"; exit 28 ;; esac ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
   *-r\ 0-1023*) case "$a" in *"${FAKE_SILENT:-no-such-host}"*) exit 28 ;; esac; printf 206 ;;
-  *-r\ 0-*) printf "206 10000000 2.0" ;;
+  *-r\ 0-*) echo "$a" >> "$(dirname "$0")/curl.dl"
+            case "$a" in *"${FAKE_CAPPED:-no-such-host}"*) printf "206 3000000 300000"; exit 28 ;; *"${FAKE_STALL:-no-such-host}"*) printf "206 100000 10000"; exit 28 ;; esac
+            printf "206 10000000 2.0" ;;
   *http_code*) printf "200 0.05 0.20 0.30" ;;
 esac'
 stub dig 'a="$*"
@@ -219,14 +221,30 @@ rc=$(FAKE_EXIT=$srv FAKE_CORES="" FAKE_SILENT=selectel run "$tmp/sp3" "$root/mac
   && ok "speed-test: a silent source is probed (3 s), skipped and recorded; the rest measured" || { bad "speed-test silent source (exit $rc)"; tail -n 15 "$tmp/sp3"; }
 rc=$(FAKE_EXIT=$srv FAKE_CORES="" FAKE_SILENT=http run "$tmp/sp4" "$root/mac/speed-test.sh" --label none --runs 1 --bytes 10M --upload 0 --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NO SOURCE REACHABLE' "$tmp/sp4" && ok "speed-test: no source reachable: exit 1, said so" || { bad "speed-test none reachable (exit $rc)"; tail -n 6 "$tmp/sp4"; }
+rm -f "$tmp/bin/curl.dl"
+rc=$(FAKE_EXIT=$srv FAKE_CORES="" FAKE_CAPPED=selectel FAKE_STALL=ovh run "$tmp/sp5" "$root/mac/speed-test.sh" --label slow --runs 1 --bytes 10M --upload 0 --seconds 7 --log-dir "$L")
+slcsv=$(find "$L" -name 'EVIDENCE-speed-slow-*.csv' | head -n 1)
+[[ "$rc" == 0 ]] && grep -q 'download from speedtest.selectel.ru: 2.4 Mbit/s (time cap 7 s: 3.0 MB of 10M arrived)' "$tmp/sp5" && grep -q 'download from proof.ovh.net: FAIL (only 100 KB in 7 s' "$tmp/sp5" \
+  && grep -q 'slow,1,down_mbit_speedtest.selectel.ru,2.4' "$slcsv" && grep -q 'slow,1,capped_speedtest.selectel.ru,1' "$slcsv" && grep -q 'time cap 7 s reached' "$tmp/sp5" \
+  && ! grep -q 'capped_speedtest.selectel.ru: ' "$tmp/sp5" && [[ "$(grep -c -- '--max-time 7' "$tmp/bin/curl.dl")" -eq "$(grep -c . "$tmp/bin/curl.dl")" ]] \
+  && ok "speed-test --seconds: every download capped; a slow source measured on what arrived, too little is FAIL" || { bad "speed-test time cap (exit $rc)"; sed -n '/Round 1/,$p' "$tmp/sp5"; }
 rc=$(run "$tmp/sp2" "$root/mac/speed-test.sh" --label x --bytes 5Q --log-dir "$L")
 [[ "$rc" == 2 ]] && ok "speed-test: a bad size is refused" || bad "speed-test bad size (exit $rc)"
 
-# 18. speed-compare.sh: one table from two modes' CSVs
-mkdir -p "$tmp/sc"; printf 'label,round,metric,value\nm1,1,down_mbit_a,10\nm1,2,down_mbit_a,30\nm1,3,down_mbit_a,20\n' > "$tmp/sc/EVIDENCE-speed-m1-1.csv"
-printf 'label,round,metric,value\nm2,1,down_mbit_a,50\nm2,1,gateway_ms,4\n' > "$tmp/sc/EVIDENCE-speed-m2-2.csv"
+# 18. speed-compare.sh: one table from two modes' CSVs, columns in the order measured (z-mode first: earlier time)
+mkdir -p "$tmp/sc"; printf 'label,round,metric,value\nz-mode,1,down_mbit_a,10\nz-mode,2,down_mbit_a,30\nz-mode,3,down_mbit_a,20\n' > "$tmp/sc/EVIDENCE-speed-z-mode-20261206-100000.csv"
+printf 'label,round,metric,value\nm2,1,down_mbit_a,50\nm2,1,gateway_ms,4\n' > "$tmp/sc/EVIDENCE-speed-m2-20261206-110000.csv"
 rc=$(run "$tmp/scmp" "$root/mac/speed-compare.sh" --from "$tmp/sc" --log-dir "$tmp/sc")
 [[ "$rc" == 0 ]] && grep -qE '^down_mbit_a +20 +50$' "$tmp/scmp" && grep -qE '^gateway_ms +- +4$' "$tmp/scmp" \
-  && ok "speed-compare: medians per mode side by side, missing values as -" || { bad "speed-compare (exit $rc)"; cat "$tmp/scmp"; }
+  && ok "speed-compare: medians per mode side by side in the order measured, missing values as -" || { bad "speed-compare (exit $rc)"; cat "$tmp/scmp"; }
+sumf=$(find "$tmp/sc" -name "EVIDENCE-speed-summary-*.csv" | head -n 1)
+[[ -n "$sumf" ]] && [[ "$(head -n 1 "$sumf")" == mode,order,metric,median,min,max,count ]] && grep -qx 'z-mode,1,down_mbit_a,20,10,30,3' "$sumf" && grep -qx 'm2,2,gateway_ms,4,4,4,1' "$sumf" \
+  && ok "speed-compare: summary CSV for charts (median, min, max, count per mode and measurement)" || { bad "speed-compare summary"; cat "$sumf" 2>/dev/null; }
+printf 'label,round,metric,value\nz-mode,1,down_mbit_a,90\n' > "$tmp/sc/EVIDENCE-speed-z-mode-20261206-120000.csv"
+rc=$(run "$tmp/scmp2" "$root/mac/speed-compare.sh" --from "$tmp/sc" --log-dir "$tmp/sc")
+rc3=$(run "$tmp/scmp3" "$root/mac/speed-compare.sh" --from "$tmp/sc" --all --log-dir "$tmp/sc")
+[[ "$rc" == 0 ]] && grep -qE '^down_mbit_a +50 +90$' "$tmp/scmp2" && grep -q 'Earlier runs left out (--all merges them): EVIDENCE-speed-z-mode-20261206-100000.csv' "$tmp/scmp2" \
+  && [[ "$rc3" == 0 ]] && grep -qE '^down_mbit_a +20 +50$' "$tmp/scmp3" \
+  && ok "speed-compare: a rerun replaces the earlier run of that mode (named); --all merges them" || { bad "speed-compare latest"; cat "$tmp/scmp2" "$tmp/scmp3"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

@@ -1,37 +1,49 @@
 #!/bin/sh
 # shellcheck disable=SC2086  # uci section names and radio names are plain identifiers
-# join-wifi.sh v1.1 - the router takes its internet from another Wi-Fi (hotel, cafe, a friend's), no cable needed,
+# join-wifi.sh v1.2 - the router takes its internet from another Wi-Fi (hotel, cafe, a friend's), no cable needed,
 # while it keeps serving WORK through the VPN ("repeater" use). POSIX sh, not bash: it runs on the router. From the Mac:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --scan
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "Hotel WiFi"
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --status
+#   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --repair
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --forget
 #
 # --scan:   the networks in range on both bands: name, channel, signal, security.
 # --join:   one client connection "wwan" on the band where that network is strongest (or --band 2g|5g), its password
-#           asked hidden (never shown or logged; Enter alone for an open network), DHCP, in the firewall's wan zone;
-#           an earlier wwan is replaced. Then waits up to 40 seconds for an address and checks the internet.
+#           asked hidden (never shown or logged; Enter alone for an open network; or --key-file F, read and deleted at
+#           once), DHCP, in the firewall's wan zone. Every earlier client entry is removed first, also ones made in the
+#           web page (LuCI's "Join network" makes its own): one radio can follow only one network's channel, so two
+#           client entries break both (L64). Then waits up to 40 seconds for an address and checks the internet.
 #           One radio does both jobs: WORK on that band moves to the other network's channel (normal).
-# --status: the wwan connection: settings, address, gateway, internet by HTTPS.
-# --forget: removes wwan (back to the cable only).
+# --status: every client entry (network, radio, security, router network, live channel, signal and link rate), the
+#           wan zone's networks, the address and gateway, the internet by HTTPS.
+# --repair: keeps one client entry (the one named by --ssid, else the one the address runs through, else wwan, else
+#           the first) with its saved password, removes the others, puts it back as "wwan" in the wan zone. No password asked.
+# --forget: removes every client entry and wwan (back to the cable only).
 # A login page (hotel): open any http:// address in a browser on a device on WORK with Podkop stopped
 # (Services -> Podkop -> Stop), accept, then Start (Router setup step 3, option 2).
 # Refuses changes while the settings storage is not marked ready (L61). Exit: 0 done/online, 1 failed, 2 usage.
 
-mode=""; ssid=""; band=""
+mode=""; ssid=""; band=""; keyfile=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --scan|--join|--status|--forget) mode="${1#--}"; shift ;;
+    --scan|--join|--status|--repair|--forget) mode="${1#--}"; shift ;;
     --ssid) ssid="${2:-}"; shift 2 ;;
     --band) band="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
-    *) echo "error: unknown option $1 (accepted: --scan, --join --ssid NAME [--band 2g|5g], --status, --forget)"; exit 2 ;;
+    --key-file) keyfile="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    *) echo "error: unknown option $1 (accepted: --scan, --join --ssid NAME [--band 2g|5g] [--key-file F], --status, --repair [--ssid NAME], --forget)"; exit 2 ;;
   esac
 done
-[ -n "$mode" ] || { echo "error: one of --scan, --join, --status, --forget is required"; exit 2; }
+key=""; have_key=0
+if [ -n "$keyfile" ]; then   # read and delete at once, whatever happens next (it lives in RAM, /tmp)
+  [ -f "$keyfile" ] || { echo "error: --key-file $keyfile does not exist"; exit 2; }
+  key=$(cat "$keyfile"); rm -f "$keyfile"; have_key=1
+fi
+[ -n "$mode" ] || { echo "error: one of --scan, --join, --status, --repair, --forget is required"; exit 2; }
 echo "==== EVIDENCE ===="
-echo "Script:     router/join-wifi.sh v1.1"
-echo "Parameters: --$mode${ssid:+ --ssid=$ssid}${band:+ --band=$band}"
+echo "Script:     router/join-wifi.sh v1.2"
+echo "Parameters: --$mode${ssid:+ --ssid=$ssid}${band:+ --band=$band}${keyfile:+ --key-file=(given)}"
 end() { echo; echo "Status:     $1"; echo "==== END ===="; exit "$2"; }
 radios() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"; }
 scan_dev() {   # RADIO -> its running interface (e.g. phy0-ap0), which iwinfo scans with; else the radio name
@@ -50,6 +62,8 @@ ready() {
   st=$(readlink /overlay/.fs_state 2>/dev/null || cat /overlay/.fs_state 2>/dev/null || echo "?")
   [ "$st" = 2 ] || end "REFUSED: the settings storage is not marked ready (router/state.sh); never unplug the power" 1
 }
+stas() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.mode='sta'$/\1/p"; }   # every client entry
+sta_ifname() { ubus call network.wireless status 2>/dev/null | jsonfilter -e "@.*.interfaces[@.section='$1'].ifname" 2>/dev/null | head -n 1; }
 wan_zone() { uci -q show firewall | sed -n "s/^firewall\.\([^.=]*\)\.name='wan'$/\1/p" | head -n 1; }
 online() {   # -> prints address, gateway, internet; returns 0 when HTTPS by address connects
   w=$(ifstatus wwan 2>/dev/null)
@@ -63,6 +77,47 @@ online() {   # -> prints address, gateway, internet; returns 0 when HTTPS by add
   echo "  internet: no connection (a login page network? see the header: Podkop Stop, accept the page, Start)"; return 1
 }
 
+show_stas() {   # every client entry with its live link, the wan zone, wwan
+  for s in $(stas); do
+    d=""; [ "$(uci -q get wireless.$s.disabled)" = 1 ] && d=", DISABLED"
+    echo "  client entry $s: network \"$(uci -q get wireless.$s.ssid)\" on $(uci -q get wireless.$s.device), security $(uci -q get wireless.$s.encryption || echo none), router network $(uci -q get wireless.$s.network || echo none)$d"
+    i=$(sta_ifname "$s")
+    if [ -n "$i" ]; then
+      echo "    running as $i:"
+      iwinfo "$i" info 2>/dev/null | awk '/Channel:|Signal:|Bit Rate:/ { sub(/^ +/, ""); print "      " $0 }'
+    else echo "    not running"; fi
+  done
+  z=$(wan_zone)
+  echo "  firewall wan zone networks: $( [ -n "$z" ] && uci -q get firewall.$z.network || echo '(no wan zone)')"
+  echo "  router network wwan: $(uci -q get network.wwan.proto || echo 'missing')"
+}
+drop_stas() {   # removes every client entry, the networks only they used, and wwan (no reload)
+  z=$(wan_zone)
+  for s in $(stas); do
+    n=$(uci -q get wireless.$s.network)
+    uci -q delete wireless.$s; echo "  removed client entry $s"
+    case "$n" in ""|lan|wan|wan6|wwan) ;; *) uci -q delete network.$n; [ -n "$z" ] && uci -q del_list firewall.$z.network="$n" ;; esac
+  done
+  uci -q delete network.wwan; [ -n "$z" ] && uci -q del_list firewall.$z.network='wwan'
+}
+write_wwan() {   # RADIO SSID ENCRYPTION (the key from $key): the one client entry, in the wan zone
+  uci set wireless.wwan=wifi-iface
+  uci set wireless.wwan.device="$1"; uci set wireless.wwan.mode=sta; uci set wireless.wwan.network=wwan
+  uci set wireless.wwan.ssid="$2"; uci set wireless.wwan.encryption="$3"
+  [ "$3" != none ] && uci set wireless.wwan.key="$key"
+  key=""
+  uci set network.wwan=interface; uci set network.wwan.proto=dhcp
+  z=$(wan_zone)
+  if [ -n "$z" ]; then uci -q del_list firewall.$z.network='wwan'; uci add_list firewall.$z.network='wwan'; fi
+}
+apply() {   # commit, reload, wait up to 40 seconds for an address
+  uci commit wireless; uci commit network; uci commit firewall; sync
+  wifi reload 2>/dev/null; /etc/init.d/network reload 2>/dev/null; /etc/init.d/firewall reload >/dev/null 2>&1
+  [ "$1" = wait ] || return 0
+  echo "Joining; waiting up to 40 seconds for an address..."
+  i=0; while [ "$i" -lt 8 ]; do ifstatus wwan 2>/dev/null | grep -q '"address": "[0-9]' && break; sleep 5; i=$((i + 1)); done
+}
+
 case "$mode" in
 scan)
   echo
@@ -73,16 +128,44 @@ scan)
   end "SCANNED (signal: -50 strong, -70 usable, -80 weak)" 0 ;;
 status)
   echo
-  if [ -z "$(uci -q get wireless.wwan)" ]; then end "NO WI-FI UPLINK (the cable only)" 0; fi
-  echo "  joined: $(uci -q get wireless.wwan.ssid) on $(uci -q get wireless.wwan.device), security $(uci -q get wireless.wwan.encryption)"
-  if online; then end "ONLINE through the Wi-Fi uplink" 0; else end "NOT ONLINE (see the lines above)" 1; fi ;;
+  n=$(stas | grep -c .)
+  [ "$n" -gt 0 ] || end "NO WI-FI UPLINK (the cable only)" 0
+  show_stas
+  z=$(wan_zone); inzone=1
+  [ -n "$z" ] && ! uci -q get firewall.$z.network | grep -qw wwan && inzone=0
+  if online; then
+    [ "$n" -gt 1 ] && end "ONLINE through the Wi-Fi uplink, but $n client entries: --repair keeps one (L64)" 0
+    end "ONLINE through the Wi-Fi uplink" 0
+  fi
+  [ "$n" -gt 1 ] && end "NOT ONLINE: $n client entries on the radios; one radio follows one channel: --repair keeps one (L64)" 1
+  [ "$inzone" -eq 0 ] && end "NOT ONLINE: wwan is not in the firewall's wan zone: --repair" 1
+  end "NOT ONLINE (see the lines above)" 1 ;;
 forget)
   ready
-  uci -q delete wireless.wwan; uci -q delete network.wwan
-  z=$(wan_zone); [ -n "$z" ] && uci -q del_list firewall.$z.network='wwan'
-  uci commit wireless; uci commit network; uci commit firewall; sync
-  wifi reload 2>/dev/null; /etc/init.d/network reload 2>/dev/null
+  drop_stas
+  apply
   end "FORGOTTEN: the Wi-Fi uplink is removed (the cable only)" 0 ;;
+repair)
+  ready
+  keep=""
+  if [ -n "$ssid" ]; then for s in $(stas); do [ "$(uci -q get wireless.$s.ssid)" = "$ssid" ] && { keep=$s; break; }; done
+    [ -n "$keep" ] || end "NOTHING TO KEEP: no client entry for \"$ssid\" (--status lists them; --join makes one)" 1
+  else
+    l3=$(ifstatus wwan 2>/dev/null | sed -n 's/.*"l3_device": "\([^"]*\)".*/\1/p' | head -n 1)
+    for s in $(stas); do [ -n "$l3" ] && [ "$(sta_ifname "$s")" = "$l3" ] && { keep=$s; break; }; done
+    [ -z "$keep" ] && uci -q get wireless.wwan >/dev/null && [ "$(uci -q get wireless.wwan.mode)" = sta ] && keep=wwan
+    [ -z "$keep" ] && keep=$(stas | head -n 1)
+  fi
+  [ -n "$keep" ] || end "NOTHING TO REPAIR: no client entry (--join makes one)" 1
+  r=$(uci -q get wireless.$keep.device); ss=$(uci -q get wireless.$keep.ssid); enc=$(uci -q get wireless.$keep.encryption)
+  [ -n "$enc" ] || enc=none
+  key=$(uci -q get wireless.$keep.key)
+  echo "Keeping \"$ss\" on $r (entry $keep, security $enc); every other client entry goes:"
+  drop_stas
+  write_wwan "$r" "$ss" "$enc"
+  apply wait
+  if online; then end "REPAIRED AND ONLINE: one client entry, \"$ss\" on $r" 0; fi
+  end "REPAIRED, NOT ONLINE: weak or too strong signal (routers 1-2 m apart), wrong saved password, or a login page" 1 ;;
 esac
 
 # --join
@@ -101,31 +184,20 @@ done
 case "$sec" in
   *none*|*None*|"") enc=none ;;
   *SAE*) case "$sec" in *PSK*) enc=psk2 ;; *) enc=sae ;; esac ;;
-  *WPA2*|*PSK*|*WPA*) enc=psk2 ;;
   *) enc=psk2 ;;
 esac
 echo "Network \"$ssid\": strongest on $found ($(uci -q get wireless.$found.band)), signal $best dBm, security: ${sec:-?} -> $enc"
-key=""
-if [ "$enc" != none ]; then
+if [ "$enc" != none ] && [ "$have_key" -eq 0 ]; then
   printf 'Password of "%s" (nothing is shown while typing): ' "$ssid"
   if [ -t 0 ]; then   # typed on a terminal: only when echo can really be switched off (BusyBox may lack stty, L63)
     command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the Mac: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
     stty -echo; read -r key; stty echo; echo
   else read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
-  [ -n "$key" ] || end "REFUSED: no password given for a protected network" 1
 fi
-uci -q delete wireless.wwan
-uci set wireless.wwan=wifi-iface
-uci set wireless.wwan.device="$found"; uci set wireless.wwan.mode=sta; uci set wireless.wwan.network=wwan
-uci set wireless.wwan.ssid="$ssid"; uci set wireless.wwan.encryption="$enc"
-[ "$enc" != none ] && uci set wireless.wwan.key="$key"
-key=""
-uci set network.wwan=interface; uci set network.wwan.proto=dhcp
-z=$(wan_zone)
-if [ -n "$z" ]; then uci -q del_list firewall.$z.network='wwan'; uci add_list firewall.$z.network='wwan'; fi
-uci commit wireless; uci commit network; uci commit firewall; sync
-wifi reload 2>/dev/null; /etc/init.d/network reload 2>/dev/null; /etc/init.d/firewall reload >/dev/null 2>&1
-echo "Joining; waiting up to 40 seconds for an address..."
-i=0; while [ "$i" -lt 8 ]; do ifstatus wwan 2>/dev/null | grep -q '"address": "[0-9]' && break; sleep 5; i=$((i + 1)); done
+[ "$enc" = none ] || [ -n "$key" ] || end "REFUSED: no password given for a protected network" 1
+echo "Every earlier client entry goes (one radio follows one network's channel, L64):"
+drop_stas
+write_wwan "$found" "$ssid" "$enc"
+apply wait
 if online; then end "JOINED AND ONLINE: \"$ssid\" on $found; WORK keeps serving (on that band it follows this network's channel)" 0; fi
-end "JOINED, NOT ONLINE: wrong password, weak signal (move the router closer), or a login page (see the header)" 1
+end "JOINED, NOT ONLINE: wrong password, weak or too strong signal (routers 1-2 m apart), or a login page (see the header)" 1

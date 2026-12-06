@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2154,SC2119,SC2086,SC2009  # parameters from lib/params.sh; f_public_ip_timed takes optional curl options; curl fields split on purpose
+# speed-test.sh v1.0 - the same speed measurements in any network mode, so modes can be compared (docs/SPEED.md).
+#
+# Once per run: which way the Mac sends traffic (interface, gateway), its Wi-Fi link when on Wi-Fi (band, channel,
+# signal, noise, link rate), and the address websites see (two services on different networks: the VPN server's, or
+# not). Then --runs rounds of: delay and loss to the gateway; connection setup (TCP+TLS) to two sites; a download of
+# --bytes from each --url (not Cloudflare: blocked at times, L58); an upload of --upload. At the end the median of each
+# measurement, and a CSV with every value: <log-dir>/EVIDENCE-speed-<label>-<time>.csv beside the log.
+# Small on purpose: every test through the VPN is also one connection to the server's camouflage site (D-24).
+#
+# Usage:  bash mac/speed-test.sh --label <mode, e.g. beryl-lan> [--runs 3] [--bytes 20M] [--upload 5M]
+#                                [--url URL ...] [--up-url URL] [--log-dir DIR]   (VPN_LOG_DIR supplies --log-dir)
+# Time: about 1-2 minutes with the defaults (depends on the speed).
+# Works with the bash macOS ships (3.2); built-in tools only.
+# Exit: 0 measured (every download worked at least once), 1 a source never worked, 2 wrong usage.
+set -u
+root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+# shellcheck source=lib/params.sh
+. "$root/lib/params.sh"
+# shellcheck source=mac/lib-field.sh
+. "$root/mac/lib-field.sh"
+p_def label   --label   req  name   -    "the mode measured, e.g. tplink-wifi5, beryl-lan, beryl-work5, repeater"
+p_def runs    --runs    opt  int:1-10 3  "rounds"
+p_def bytes_arg --bytes opt  size   20M  "download per source and round (K or M)"
+p_def up_arg  --upload  opt  size   5M   "upload per round (K or M; 0 = none)"
+p_def urls    --url     list url    "https://proof.ovh.net/files/1Gb.dat
+https://fsn1-speed.hetzner.com/1GB.bin" "files to download ranges of (not Cloudflare)"
+p_def up_url  --up-url  opt  url    https://speed.cloudflare.com/__up "where the upload goes (Cloudflare: may be blocked; then n/a)"
+p_def out_dir --log-dir req  logdir -    "folder for the log and the CSV"
+p_parse "$@"
+P_SUMMARY_QUIET=1
+p_complete
+num() { case "$1" in *K) echo $(( ${1%K} * 1000 )) ;; *M) echo $(( ${1%M} * 1000000 )) ;; 0) echo 0 ;; *) echo "" ;; esac; }
+bytes=$(num "$bytes_arg"); upb=$(num "$up_arg")
+[ -n "$bytes" ] && [ -n "$upb" ] || { echo "error: --bytes/--upload like 500K or 20M (upload 0 = none)" >&2; exit 2; }
+stamp=$(date -u +%Y%m%d-%H%M%S)
+log="$out_dir/EVIDENCE-speed-$label-$stamp.txt"; csv="${log%.txt}.csv"
+f_begin speed-test.sh 1.0 "$log" "mode: $label"
+echo "Expected time: about 1-2 minutes."
+echo "label,round,metric,value" > "$csv"
+rec() { echo "$label,$1,$2,$3" >> "$csv"; }
+sec() { printf '\n---- %s ----\n' "$1"; }
+
+sec "The way out"
+ifc=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}'); gw=$(route -n get default 2>/dev/null | awk '/gateway:/ {print $2}')
+echo "  interface ${ifc:-?}, gateway ${gw:-?}"
+wifi=$(networksetup -listallhardwareports 2>/dev/null | awk '/Hardware Port: Wi-Fi/ {getline; print $2}')
+if [ -n "$ifc" ] && [ "$ifc" = "$wifi" ]; then
+  system_profiler SPAirPortDataType -detailLevel basic 2>/dev/null | awk '/Current Network Information:/ {c = 1; next} c && /Other Local Wi-Fi Networks:/ {exit}
+    c && /PHY Mode:|Channel:|Signal \/ Noise:|Transmit Rate:/ { sub(/^ +/, ""); print "  Wi-Fi " $0 }' | head -n 4
+else echo "  not on Wi-Fi (cable or adapter)"; fi
+cores=$(ps -axo comm= | grep -ciE '(^|/)(xray|sing-box|v2rayn)$' || true)
+echo "  VPN app on this Mac: $([ "$cores" -gt 0 ] && echo 'running' || echo 'none')"
+seen=$(f_public_ip_timed); echo "  websites see: $seen"
+
+for r in $(seq 1 "$runs"); do
+  sec "Round $r of $runs"
+  if [ -n "$gw" ]; then
+    p=$(ping -c 10 -i 0.2 -t 8 "$gw" 2>/dev/null | awk -F'[/ ]' '/packets transmitted/ {loss = $0; sub(/.*received, /, "", loss); sub(/ packet loss.*/, "", loss)} /round-trip/ {avg = $(NF-2)} END {print avg " " loss}')
+    set -- $p
+    echo "  gateway delay: ${1:-?} ms, loss ${2:-?}"; rec "$r" gateway_ms "${1:-}"
+  fi
+  for site in www.google.com www.amazon.com; do
+    t=$(curl -s -o /dev/null --max-time 10 -w '%{time_appconnect}' "https://$site/" 2>/dev/null || echo "")
+    ms=$(awk -v t="${t:-0}" 'BEGIN { printf "%d", t * 1000 }')
+    echo "  connection setup to $site: ${ms} ms"; rec "$r" "setup_ms_${site#www.}" "$ms"
+  done
+  while IFS= read -r u; do
+    [ -n "$u" ] || continue
+    o=$(curl -s -r "0-$((bytes - 1))" --max-time 90 -o /dev/null -w '%{http_code} %{size_download} %{speed_download}' "$u" 2>/dev/null || echo "000 0 0")
+    set -- $o
+    host=${u#https://}; host=${host%%/*}
+    if { [ "$1" = 206 ] || [ "$1" = 200 ]; } && [ "${2%.*}" -ge "$bytes" ]; then
+      m=$(awk -v s="$3" 'BEGIN { printf "%.1f", s * 8 / 1e6 }'); echo "  download $bytes_arg from $host: $m Mbit/s"; rec "$r" "down_mbit_$host" "$m"
+    else echo "  download from $host: FAIL (HTTP $1, ${2%.*} bytes)"; rec "$r" "down_mbit_$host" ""; fi
+  done <<< "$urls"
+  if [ "$upb" -gt 0 ]; then
+    o=$(head -c "$upb" /dev/zero | curl -s --max-time 90 -o /dev/null -w '%{http_code} %{speed_upload}' --data-binary @- "$up_url" 2>/dev/null || echo "000 0")
+    set -- $o
+    if [ "$1" = 200 ]; then m=$(awk -v s="$2" 'BEGIN { printf "%.1f", s * 8 / 1e6 }'); echo "  upload $up_arg: $m Mbit/s"; rec "$r" up_mbit "$m"
+    else echo "  upload: n/a (HTTP $1; the upload target may be blocked here)"; rec "$r" up_mbit ""; fi
+  fi
+done
+
+sec "Medians over $runs round(s)"
+fail=0
+for m in $(tail -n +2 "$csv" | cut -d, -f3 | sort -u); do
+  vals=$(awk -F, -v k="$m" '$3 == k && $4 != "" {print $4}' "$csv" | sort -n)
+  n=$(grep -c . <<< "$vals" || true)
+  if [ "$n" -eq 0 ]; then echo "  $m: no value"; case "$m" in down_*) fail=1 ;; esac; continue; fi
+  med=$(awk -v n="$n" 'NR == int((n + 1) / 2) {print; exit}' <<< "$vals")
+  echo "  $m: $med  (min $(head -n 1 <<< "$vals"), max $(tail -n 1 <<< "$vals"), $n value(s))"
+done
+echo "  CSV: $csv"
+f_end "$([ "$fail" -eq 0 ] && echo "MEASURED: $label" || echo "MEASURED, A SOURCE NEVER WORKED: $label")" "$fail"

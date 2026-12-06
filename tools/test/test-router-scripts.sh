@@ -3,6 +3,8 @@
 # Test for router/state.sh and router/set-lan.sh (POSIX sh) in an OpenWrt 25.12.6 container, and for
 # mac/run-on-router.sh with a stub ssh. Router-only commands (mount, logread, reboot) are stubs that record calls.
 # The ready mark is a symbolic link to its number, as fstools writes it (a plain file in v1.0 hid a bug).
+# wan-mac.sh: show, clone, restore, a bad MAC.
+# perf.sh: processor, radio, channel load, a device; cleanup.sh: list, apply, settings untouched.
 # wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
 # Cases: state READY / NOT READY with an unclean last start, root password not set; set-lan refuses while the storage
@@ -28,6 +30,9 @@ docker cp "$root/router/set-lan.sh" "$cid:/tmp/set-lan.sh" >/dev/null
 docker cp "$root/router/uplink.sh" "$cid:/tmp/uplink.sh" >/dev/null
 docker cp "$root/router/wifi.sh" "$cid:/tmp/wifi.sh" >/dev/null
 docker cp "$root/router/join-wifi.sh" "$cid:/tmp/join-wifi.sh" >/dev/null
+docker cp "$root/router/perf.sh" "$cid:/tmp/perf.sh" >/dev/null
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null
 inct 'mkdir -p /stub /overlay && touch /etc/config/network /etc/config/dhcp
 uci -q get network.lan >/dev/null || { uci set network.lan=interface; uci set network.lan.ipaddr=192.168.1.1/24; uci commit network; }
 printf "#!/bin/sh\necho \"/dev/ubi0_2 on /overlay type ubifs (rw,noatime)\"\n" > /stub/mount
@@ -222,6 +227,49 @@ rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/join-wifi.sh --join 
 run j5 sh /tmp/join-wifi.sh --forget
 [[ "$(cat "$tmp/j5.rc")" -eq 0 ]] && ! inct 'uci -q get wireless.wwan' >/dev/null && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan" \
   && ok "join-wifi --forget: wwan removed from wireless, network and the firewall" || { bad "join-wifi forget (exit $(cat "$tmp/j5.rc"))"; cat "$tmp/j5.out"; }
+
+# perf.sh: processor, memory, the WAN link speed, a radio with its channel load and one device
+inct 'cat > /stub/iwinfo <<"EOF"
+#!/bin/sh
+case "$1 $2" in
+  " ") printf "phy1-ap0  ESSID: \"WORK\"\n" ;;
+  "phy1-ap0 info") printf "phy1-ap0  ESSID: \"WORK\"\n  Channel: 36 (5.180 GHz)  HT Mode: HE80\n  Tx-Power: 20 dBm  Link Quality: unknown/70\n  Signal: unknown  Noise: -91 dBm\n" ;;
+  "phy1-ap0 assoclist") printf "02:00:00:00:12:34  -48 dBm / -91 dBm (SNR 43)  0 ms ago\n\tRX: 960.7 MBit/s, HE-MCS 9, 80MHz, HE-NSS 2  100 Pkts.\n\tTX: 1201.0 MBit/s, HE-MCS 11, 80MHz, HE-NSS 2  80 Pkts.\n" ;;
+esac
+EOF
+cat > /stub/iw <<"EOF"
+#!/bin/sh
+case "$*" in *survey*) printf "Survey data from phy1-ap0\n\tfrequency:\t\t\t5180 MHz [in use]\n\tnoise:\t\t\t\t-91 dBm\n\tchannel active time:\t\t1000 ms\n\tchannel busy time:\t\t250 ms\n\tchannel receive time:\t\t200 ms\n\tchannel transmit time:\t\t50 ms\n" ;; *) echo "country RU: DFS-ETSI" ;; esac
+EOF
+printf "#!/bin/sh\necho 12345\n" > /stub/pidof
+chmod +x /stub/iwinfo /stub/iw /stub/pidof'
+run p1 FAKE_WAN_ADDR=192.0.2.105 sh /tmp/perf.sh --sample 1
+[[ "$(cat "$tmp/p1.rc")" -eq 0 ]] && has p1 'processor busy over 1s: [0-9]+ % of all cores' && has p1 'memory: [0-9]+ MB used' && has p1 'phy1-ap0: "WORK", Channel: 36' \
+  && has p1 'channel 5180 MHz: busy 25 % \(of it this router sending 5 %\)' && has p1 'device ...12:34: signal -48 dBm, link down 1201.0 / up 960.7 MBit/s' \
+  && ok "perf: processor, memory, radio with channel load and a device's signal and rates" || { bad "perf (exit $(cat "$tmp/p1.rc"))"; cat "$tmp/p1.out"; }
+run p2 sh /tmp/perf.sh --sample x
+[[ "$(cat "$tmp/p2.rc")" -eq 2 ]] && ok "perf: a bad --sample is refused" || bad "perf bad sample"
+
+# cleanup.sh: lists by default, removes with --apply, never touches settings
+inct 'mkdir -p /tmp/kit && echo x > /tmp/kit/a.apk; echo h > /root/.ash_history; echo s > /tmp/state.sh; cp /etc/config/network /tmp/network.keep'
+run c1 sh /tmp/cleanup.sh
+[[ "$(cat "$tmp/c1.rc")" -eq 0 ]] && has c1 'LISTED: [0-9]+ item' && has c1 '/tmp/kit' && has c1 '/root/.ash_history' && inct 'test -d /tmp/kit && test -f /root/.ash_history' \
+  && ok "cleanup: the default lists, removes nothing" || { bad "cleanup dry run"; cat "$tmp/c1.out"; }
+run c2 sh /tmp/cleanup.sh --apply
+[[ "$(cat "$tmp/c2.rc")" -eq 0 ]] && has c2 'CLEANED' && ! inct 'test -e /tmp/kit || test -e /root/.ash_history || test -e /tmp/state.sh' && inct 'cmp -s /etc/config/network /tmp/network.keep' \
+  && ok "cleanup --apply: kit, scripts and history removed, settings untouched" || { bad "cleanup apply"; cat "$tmp/c2.out"; }
+
+# wan-mac.sh: show, clone (a device section created for the WAN device), restore, a bad MAC refused
+inct 'uci set network.wan=interface; uci set network.wan.device=eth0; uci set network.wan.proto=dhcp; uci commit network; rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+run m1 sh /tmp/wan-mac.sh --show
+[[ "$(cat "$tmp/m1.rc")" -eq 0 ]] && has m1 'WAN device eth0: address in use' && has m1 'its own' && ok "wan-mac --show: the WAN device and that it uses its own address" || { bad "wan-mac show"; cat "$tmp/m1.out"; }
+run m2 sh /tmp/wan-mac.sh --clone 02:AA:BB:CC:DD:EE
+[[ "$(cat "$tmp/m2.rc")" -eq 0 ]] && has m2 'CLONED: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(inct "uci -q show network | grep -c \"macaddr='02:aa:bb:cc:dd:ee'\"")" -eq 1 ]] \
+  && ok "wan-mac --clone: the WAN device's macaddr set (lower case), network reloaded" || { bad "wan-mac clone"; cat "$tmp/m2.out"; }
+run m3 sh /tmp/wan-mac.sh --restore
+[[ "$(cat "$tmp/m3.rc")" -eq 0 ]] && has m3 'RESTORED' && [[ "$(inct "uci -q show network | grep -c macaddr")" -eq 0 ]] && ok "wan-mac --restore: the borrowed address removed" || { bad "wan-mac restore"; cat "$tmp/m3.out"; }
+run m4 sh /tmp/wan-mac.sh --clone nonsense
+[[ "$(cat "$tmp/m4.rc")" -eq 2 ]] && ok "wan-mac: a bad MAC refused" || bad "wan-mac bad mac"
 
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
 mkdir -p "$tmp/bin" "$tmp/remote"

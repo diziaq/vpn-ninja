@@ -207,4 +207,20 @@ rc=$(FAKE_EXIT=none FAKE_RES=none FAKE_CORES="" run "$tmp/v3" "$root/mac/router-
 rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" run "$tmp/v4" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NOT A ROUTER TEST' "$tmp/v4" && ok "router-vpn-check: a VPN client on the Mac is refused as a router test" || { bad "router-vpn-check client (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v4"; }
 
+# 17. speed-test.sh: rounds, medians, a CSV with every value, the address websites see
+rc=$(FAKE_EXIT=$srv FAKE_CORES="" run "$tmp/sp1" "$root/mac/speed-test.sh" --label beryl-lan --runs 2 --bytes 10M --upload 1M --log-dir "$L")
+spcsv=$(find "$L" -name 'EVIDENCE-speed-beryl-lan-*.csv' | head -n 1)
+[[ "$rc" == 0 ]] && grep -q "websites see: $srv" "$tmp/sp1" && grep -q 'Round 2 of 2' "$tmp/sp1" && grep -qE 'down_mbit_proof.ovh.net: [0-9.]+ +\(min' "$tmp/sp1" \
+  && [[ -n "$spcsv" ]] && [[ "$(grep -c '^beryl-lan,' "$spcsv")" -ge 8 ]] && grep -q 'Status:     MEASURED: beryl-lan' "$tmp/sp1" \
+  && ok "speed-test: 2 rounds, medians, CSV with every value, exit address shown" || { bad "speed-test (exit $rc)"; tail -n 25 "$tmp/sp1"; }
+rc=$(run "$tmp/sp2" "$root/mac/speed-test.sh" --label x --bytes 5Q --log-dir "$L")
+[[ "$rc" == 2 ]] && ok "speed-test: a bad size is refused" || bad "speed-test bad size (exit $rc)"
+
+# 18. speed-compare.sh: one table from two modes' CSVs
+mkdir -p "$tmp/sc"; printf 'label,round,metric,value\nm1,1,down_mbit_a,10\nm1,2,down_mbit_a,30\nm1,3,down_mbit_a,20\n' > "$tmp/sc/EVIDENCE-speed-m1-1.csv"
+printf 'label,round,metric,value\nm2,1,down_mbit_a,50\nm2,1,gateway_ms,4\n' > "$tmp/sc/EVIDENCE-speed-m2-2.csv"
+rc=$(run "$tmp/scmp" "$root/mac/speed-compare.sh" --from "$tmp/sc" --log-dir "$tmp/sc")
+[[ "$rc" == 0 ]] && grep -qE '^down_mbit_a +20 +50$' "$tmp/scmp" && grep -qE '^gateway_ms +- +4$' "$tmp/scmp" \
+  && ok "speed-compare: medians per mode side by side, missing values as -" || { bad "speed-compare (exit $rc)"; cat "$tmp/scmp"; }
+
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

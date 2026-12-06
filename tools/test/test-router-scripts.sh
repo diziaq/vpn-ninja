@@ -4,6 +4,7 @@
 # mac/run-on-router.sh with a stub ssh. Router-only commands (mount, logread, reboot) are stubs that record calls.
 # The ready mark is a symbolic link to its number, as fstools writes it (a plain file in v1.0 hid a bug).
 # wan-mac.sh: show, set with a backup, restore from it, install, a damaged backup, a bad MAC.
+# mode-switch.sh: learn, pause and resume once each, install and remove idempotent, a foreign handler refused.
 # perf.sh: processor, radio, channel load, a device; snapshot.sh: read-only, anomaly; cleanup.sh: list, apply, settings untouched.
 # wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
@@ -347,6 +348,47 @@ run m9 sh /usr/bin/wan-mac --install
   && ok "wan-mac --install: /usr/bin/wan-mac, kept in sysupgrade.conf, once, also when run again from there" || { bad "wan-mac install"; cat "$tmp/m8.out" "$tmp/m9.out"; }
 run m4 sh /tmp/wan-mac.sh --set nonsense
 [[ "$(cat "$tmp/m4.rc")" -eq 2 ]] && ok "wan-mac: a bad MAC refused" || bad "wan-mac bad mac"
+
+# mode-switch.sh: learn, then act (pause and resume once each, by the mark), install and remove idempotent, a
+# foreign handler refused; Podkop's init script is a stub that records its calls
+docker cp "$root/router/mode-switch.sh" "$cid:/tmp/mode-switch.sh" >/dev/null
+inct 'mkdir -p /etc/rc.button /etc/init.d; rm -f /etc/rc.button/BTN_0 /etc/mode-switch.conf /etc/mode-switch.paused /tmp/mode-switch.last /tmp/podkop.calls /etc/sysupgrade.conf
+cat > /etc/init.d/podkop <<"EOF"
+#!/bin/sh
+[ "$1" = enabled ] || echo "$1" >> /tmp/podkop.calls
+case "$1" in enable) touch /tmp/podkop.enabled ;; disable) rm -f /tmp/podkop.enabled ;; enabled) [ -f /tmp/podkop.enabled ] ;; esac
+EOF
+chmod +x /etc/init.d/podkop; touch /tmp/podkop.enabled'
+flip() { docker exec "$cid" sh -c "ACTION=$1 PATH=/stub:\$PATH sh /etc/rc.button/BTN_0"; }
+pcalls() { inct 'cat /tmp/podkop.calls 2>/dev/null | tr "\n" " "'; }
+run ms1 sh /tmp/mode-switch.sh --install
+flip pressed
+run ms2 sh /tmp/mode-switch.sh --show
+[[ "$(cat "$tmp/ms1.rc")" -eq 0 ]] && has ms1 'INSTALLED \(learning\)' && inct 'test -x /etc/rc.button/BTN_0' && [[ -z "$(pcalls)" ]] && has ms2 'Last position reported: pressed' \
+  && [[ "$(inct 'grep -c -e BTN_0 -e mode-switch /etc/sysupgrade.conf')" -eq 3 ]] \
+  && ok "mode-switch --install (learning): the handler records the position, Podkop untouched, kept in sysupgrade.conf" || { bad "mode-switch learn"; cat "$tmp/ms1.out" "$tmp/ms2.out"; }
+run ms3 sh /tmp/mode-switch.sh --install --vpn-on pressed
+run ms3b sh /tmp/mode-switch.sh --install --vpn-on pressed
+[[ "$(cat "$tmp/ms3.rc")" -eq 0 ]] && has ms3 'INSTALLED: VPN on at position pressed' && has ms3b 'UNCHANGED' && [[ -z "$(pcalls)" ]] \
+  && ok "mode-switch --install --vpn-on: set without moving Podkop; again: unchanged" || { bad "mode-switch install side"; cat "$tmp/ms3.out" "$tmp/ms3b.out"; }
+flip released; flip released
+[[ "$(pcalls)" == "stop disable " ]] && inct 'test -f /etc/mode-switch.paused' && ok "mode-switch: the other position pauses once (stop, disable, mark); repeated: nothing" || bad "mode-switch pause ($(pcalls))"
+run ms4 sh /tmp/mode-switch.sh --show
+has ms4 'Paused by the switch: YES' && has ms4 'does not start at boot' && ok "mode-switch --show: paused, Podkop not started at boot" || { bad "mode-switch show paused"; cat "$tmp/ms4.out"; }
+inct 'rm -f /tmp/podkop.calls'; flip pressed; flip pressed
+[[ "$(pcalls)" == "enable start " ]] && ! inct 'test -f /etc/mode-switch.paused' && ok "mode-switch: back to the VPN side resumes once (enable, start, mark removed); repeated: nothing" || bad "mode-switch resume ($(pcalls))"
+inct 'rm -f /tmp/podkop.calls'; flip released; inct 'rm -f /tmp/podkop.calls'
+run ms5 sh /tmp/mode-switch.sh --remove
+run ms6 sh /tmp/mode-switch.sh --remove
+[[ "$(cat "$tmp/ms5.rc")" -eq 0 ]] && has ms5 'REMOVED' && [[ "$(pcalls)" == "enable start " ]] && ! inct 'test -e /etc/rc.button/BTN_0 || test -e /etc/mode-switch.conf || test -e /etc/mode-switch.paused' \
+  && [[ "$(inct 'grep -c -e BTN_0 -e mode-switch /etc/sysupgrade.conf' || true)" -eq 0 ]] && has ms6 'UNCHANGED: nothing installed' \
+  && ok "mode-switch --remove: a pause undone, handler and settings gone, sysupgrade.conf cleaned; again: unchanged" || { bad "mode-switch remove ($(pcalls))"; cat "$tmp/ms5.out"; }
+inct 'echo "#!/bin/sh" > /etc/rc.button/BTN_0'
+run ms7 sh /tmp/mode-switch.sh --install --vpn-on pressed
+run ms8 sh /tmp/mode-switch.sh --install --vpn-on sideways
+[[ "$(cat "$tmp/ms7.rc")" -eq 1 ]] && has ms7 'REFUSED: /etc/rc.button/BTN_0 exists and was not written by this script' && [[ "$(cat "$tmp/ms8.rc")" -eq 2 ]] \
+  && ok "mode-switch: a handler not written by it refused; a bad side refused" || { bad "mode-switch refusals"; cat "$tmp/ms7.out" "$tmp/ms8.out"; }
+inct 'rm -f /etc/rc.button/BTN_0 /etc/init.d/podkop /tmp/podkop.calls /tmp/podkop.enabled'
 
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
 mkdir -p "$tmp/bin" "$tmp/remote"

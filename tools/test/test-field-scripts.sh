@@ -50,12 +50,13 @@ case "$a" in
 esac'
 stub netstat 'echo "Routing tables"; echo "Destination Gateway Flags Netif"; echo "default 192.168.1.1 UGScg en0"
 [ -n "${FAKE_TUN:-}" ] && { echo "0/1 192.0.2.1 UGSc $FAKE_TUN"; echo "128.0/1 192.0.2.1 UGSc $FAKE_TUN"; }; true'
-stub route 'case "$*" in *192.168.1.1*) printf "  interface: %s\n" "${FAKE_RES_IF:-en0}" ;; *) printf "   gateway: 192.168.1.1\n  interface: en0\n" ;; esac'
+stub route 'case "$*" in *10.77.0.1*) printf "  interface: %s\n" "${FAKE_ROUTER_IF:-en0}" ;; *192.168.1.1*) printf "  interface: %s\n" "${FAKE_RES_IF:-en0}" ;; *) printf "   gateway: 192.168.1.1\n  interface: en0\n" ;; esac'
 stub lsof 'exit 1'
-stub ifconfig 'echo "en0: flags=8863"; [ -n "${FAKE_TUN:-}" ] && printf "%s: flags=8051\n\tinet 192.0.2.1 --> 192.0.2.1 netmask 0xffffff00\n" "$FAKE_TUN"; true'
-stub ping 'case "$*" in *1.1.1.1*) [ "${FAKE_PING:-ok}" = ok ] || { echo "3 packets transmitted, 0 packets received, 100.0% packet loss"; exit 2; } ;; esac
+stub ifconfig 'echo "en0: flags=8863"; [ -n "${FAKE_ADAPTER:-}" ] && printf "%s: flags=8863\n\tinet %s netmask 0xffffff00\n" ${FAKE_ADAPTER}; [ -n "${FAKE_TUN:-}" ] && printf "%s: flags=8051\n\tinet 192.0.2.1 --> 192.0.2.1 netmask 0xffffff00\n" "$FAKE_TUN"; true'
+stub arp '[ -n "${FAKE_ARP:-}" ] && echo "? (10.77.0.1) at $FAKE_ARP on en7 ifscope [ethernet]"; true'
+stub ping 'case "$*" in *10.77.0.1*) [ "${FAKE_ROUTER_PING:-ok}" = ok ] || { echo "2 packets transmitted, 0 packets received, 100.0% packet loss"; exit 2; } ;; *1.1.1.1*) [ "${FAKE_PING:-ok}" = ok ] || { echo "3 packets transmitted, 0 packets received, 100.0% packet loss"; exit 2; } ;; esac
 echo "3 packets transmitted, 3 packets received, 0.0% packet loss"'
-stub nc '[ "${FAKE_TCP:-ok}" = ok ]'
+stub nc '[ -n "${FAKE_SSH_GREET:-}" ] && echo "$FAKE_SSH_GREET"; [ "${FAKE_TCP:-ok}" = ok ]'
 export PATH="$tmp/bin:$PATH"
 
 own=198.51.100.7; srv=203.0.113.10; locres=203.0.113.53; tunres=192.0.2.53
@@ -179,5 +180,21 @@ grep -q 'C FAIL tcp ok 0.07s, no TLS answer' "$tmp/w6" && ok "watch: relay TCP o
 rc=$(FAKE_EXIT=$srv FAKE_VIA=$srv FAKE_CORES="$core1" FAKE_SYSPROXY=1 run "$tmp/w4" "$root/mac/watch-vpn.sh" --log-dir "$L" --label w --interval 5 --duration 4s)
 grep -q '| proxy HTTPS ' "$tmp/w4" && ok "watch: system proxy column (set)" || { bad "watch proxy column"; grep -m1 'route' "$tmp/w4"; }
 grep -q '| proxy off' "$tmp/w1" && ok "watch: system proxy column (off)" || bad "watch proxy off"
+
+# 15. router-reach.sh: reachable, through a tunnel, no address in range, not answering
+rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="SSH-2.0-dropbear" FAKE_CORES="" run "$tmp/r1" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'REACHABLE: en7 (10.77.0.2) is in 10.77.0.x, the route uses en7' "$tmp/r1" && grep -q 'Status:     REACHABLE' "$tmp/r1" && ok "router-reach: REACHABLE" || { bad "router-reach reachable (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r1"; }
+rc=$(FAKE_ADAPTER="" FAKE_ROUTER_IF=utun4 FAKE_SSH_GREET="" FAKE_CORES="$core1" run "$tmp/r2" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'VIA A TUNNEL: traffic to 10.77.0.1 goes into utun4' "$tmp/r2" && grep -q 'Also no interface is in 10.77.0.x yet' "$tmp/r2" && ok "router-reach: VIA A TUNNEL, with the missing address named" || { bad "router-reach tunnel (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r2"; }
+rc=$(FAKE_ADAPTER="" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r3" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NO ADDRESS: no interface has an address in 10.77.0.x' "$tmp/r3" && grep -q 'Renew DHCP Lease' "$tmp/r3" && ok "router-reach: NO ADDRESS" || { bad "router-reach no address (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r3"; }
+rc=$(FAKE_ADAPTER="en7 169.254.75.8" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r5" "$root/mac/router-reach.sh" --log-dir "$L")
+grep -q 'en7 has a self-assigned address' "$tmp/r5" && grep -q "LAN socket (the one NOT marked WAN)" "$tmp/r5" && grep -q 'IP address 10.77.0.2, subnet mask 255.255.255.0' "$tmp/r5" \
+  && ok "router-reach: self-assigned address: WAN socket and manual address named" || { bad "router-reach self-assigned"; sed -n '/Verdict/,$p' "$tmp/r5"; }
+rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="" FAKE_CORES="" run "$tmp/r4" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NOT ANSWERING' "$tmp/r4" && grep -q 'A device answers at 10.77.0.1 but SSH does not greet' "$tmp/r4" && ok "router-reach: NOT ANSWERING, a device there" || { bad "router-reach not answering (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r4"; }
+rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="" FAKE_CORES="" FAKE_ROUTER_PING=fail FAKE_ARP="" run "$tmp/r6" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'Nothing at all answers at 10.77.0.1' "$tmp/r6" && grep -q 'router-reach.sh --router 192.168.1.1' "$tmp/r6" && grep -q 'recovery mode' "$tmp/r6" \
+  && ok "router-reach: nothing at the address: the other address, then recovery mode" || { bad "router-reach nothing"; sed -n '/The router/,$p' "$tmp/r6"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

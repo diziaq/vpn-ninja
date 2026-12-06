@@ -1476,6 +1476,7 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
       <tr><td>Two units: which one to set up first?</td><td>A flashed unit can no longer be returned; a new one can.</td><td>The already flashed one; the new one stays in its box until the first passes steps 4 and 6 (<a href="#setup-units">Two units</a>).</td></tr>
       <tr><td>"When do I unplug?" after <code>reboot</code> or a flash.</td><td>Two different plugs: the router's <b>power</b> (dangerous while it writes) and the <b>network cable</b> (always harmless).</td><td><span class="danger"><b>Never the power</b></span> while it flashes or reboots. Wait the minutes the step names, then replug only the network cable at the Mac's adapter.</td></tr>
       <tr><td>After the router's address changed, the Mac still shows the old range, or nothing opens.</td><td>The Mac keeps its old address until it asks again.</td><td>Replug the network cable; in System Settings &rarr; Network &rarr; the adapter &rarr; Details click <b>Renew DHCP Lease</b>. The address must start with the router's range (<code>192.168.1.</code>, later <code>10.77.0.</code>).</td></tr>
+      <tr><td><code>ssh root@10.77.0.1</code> ends at once: <b>"Connection closed by 10.77.0.1 port 22"</b>.</td><td>Traffic to the router does not take the cable: a VPN client's tunnel (v2rayN with Tun) claims a big block of addresses, answers the connection itself and closes it; or the Mac has no address in the router's range yet.</td><td>On the Mac, in the repository folder: <code>bash mac/router-reach.sh</code> (10 seconds). It says which: quit the VPN client, or replug the network cable and Renew DHCP Lease, or wait for the router.</td></tr>
       <tr><td><code>ssh</code> warns that the <b>host key changed</b>, or asks to trust a new one.</td><td>A router is recognised by a key; a fresh system has a new key, a new address looks like a new machine.</td><td>After a flash: <code>ssh-keygen -R 192.168.1.1</code>, then connect again. After the address change: answer <code>yes</code>.</td></tr>
       <tr><td>OpenWrt's own sing-box cannot connect: <b>"reality verification failed"</b>.</td><td>OpenWrt 25.12.6 ships sing-box 1.13, which leaves out a newer key exchange our servers require (L50).</td><td>Install <b>podkop-engine</b> from the kit (step 5); <code>sing-box version</code> must show <code>1.14.6-pdk-r30</code>.</td></tr>
       <tr><td>The link works on one network but not on another (e.g. MTS).</td><td>Some networks block traffic that pretends to be Chrome (fingerprint <code>chrome</code>, L52). 360, qq and random failed too (L59).</td><td>Change <code>fp=chrome</code> to <code>fp=firefox</code> in the link before pasting it into Podkop or a client.</td></tr>
@@ -1578,6 +1579,14 @@ reboot</code></pre>
     <li>On the <b>Mac</b> <code>ssh root@10.77.0.1</code>; answer <code>yes</code> to the host-key question (the same router under a new address), then the new root password.</li>
   </ol>
   <p>The browser address is now <code>http://10.77.0.1</code>. Use <code>10.77.0.1</code> wherever this guide says <code>192.168.1.1</code> after this point.</p>
+  <div class="callout"><p><b>If it goes wrong</b></p><ul>
+    <li><code>ssh</code> ends at once with <b>"Connection closed by &hellip; port 22"</b>: on the Mac, in the repository folder, <code>bash mac/router-reach.sh</code> (or <code>bash mac/router-reach.sh --router 192.168.1.1</code> before the address change). It works without internet and says which of the cases below it is.</li>
+    <li><b>"Connection refused"</b> or no answer: the router is still starting (wait 1 minute; <span class="danger"><b>never its power</b></span>), the cable is in WAN instead of LAN, or the Mac has no address in the router's range (replug the network cable at the Mac's adapter, Renew DHCP Lease).</li>
+    <li><b>A VPN client is running</b> (v2rayN, a Terminal sing-box): quit it first; its tunnel can swallow the connection to the router.</li>
+    <li><code>passwd</code>: nothing appears while typing (normal). "Passwords do not match": run <code>passwd</code> again.</li>
+    <li>After the address change the Mac keeps <code>192.168.1.x</code> however often you replug and Renew: give the adapter an address by hand for a moment (System Settings &rarr; Network &rarr; the adapter &rarr; Details &rarr; TCP/IP &rarr; Manually: <code>10.77.0.2</code>, <code>255.255.255.0</code>, router <code>10.77.0.1</code>), connect, run <code>uci get network.lan.ipaddr</code> (must print <code>10.77.0.1</code>), then set the adapter back to <b>Using DHCP</b>.</li>
+    <li>Root password forgotten: recovery mode (<a href="#setup-recovery">1b</a>) puts a fresh system on; then start again at step 2.</li>
+  </ul></div>
 </section>
 
 <section id="setup-uplink" aria-labelledby="setup-uplink-h">
@@ -1592,6 +1601,12 @@ reboot</code></pre>
     <li>Check with <code>ping -c 3 1.1.1.1</code> on the router.</li>
   </ol>
   <p class="small">The router's own Wi-Fi then runs on the same channel as that network (one radio does both). A login page (captive portal) in a hotel must be completed from a laptop connected to the router, before Podkop is on, or with the laptop on the hotel Wi-Fi directly. Automatic switching between known networks (travelmate) comes with the setup script later; not needed for the first test.</p>
+  <div class="callout"><p><b>If it goes wrong</b></p><ul>
+    <li><code>ping -c 3 1.1.1.1</code> loses every packet: try <code>ping -c 3 8.8.8.8</code>; some networks block Cloudflare (1.1.1.1) at times (L58), so one working is enough.</li>
+    <li>Both fail: check the cable is in the <b>WAN</b> socket (the one marked WAN) and the home router's socket lights up; then on the router <code>ifstatus wan | grep '"address"'</code> must show an address. None: the home router gives no address over that cable (try another of its sockets), or your line needs a login (PPPoE): stop and ask.</li>
+    <li>Pings to addresses work but later downloads by name fail: the router may not have the right time yet; wait 2 minutes, or set it with the <code>ntpd</code> line in step 5.</li>
+    <li>Joining a Wi-Fi: the scan shows nothing: the radio is switched off; Enable it first (step 4), then scan. "Wrong password" or no connection: re-enter it; a hotel login page needs a laptop on the hotel Wi-Fi directly.</li>
+  </ul></div>
 </section>
 
 <section id="setup-wifi" aria-labelledby="setup-wifi-h">
@@ -1618,6 +1633,12 @@ iwinfo</code></pre>
   </table>
   </div>
   <p class="small">A CN unit that fails W1&ndash;W3 after setting the country stays SPARE; note the output and ask. Later the setup script adds the second network DIRECT (no tunnel) and moves the router to its own address range.</p>
+  <div class="callout"><p><b>If it goes wrong</b></p><ul>
+    <li><b>WORK</b> does not appear on the phone: the radio is not enabled, or Save &amp; Apply was not pressed; on the router <code>wifi</code> reloads Wi-Fi; <code>iwinfo</code> must list two WORK interfaces.</li>
+    <li><code>iw reg get</code> still shows <b>CN</b> after setting the country: this CN unit keeps its region; note the output, keep it as SPARE and ask.</li>
+    <li>A device sees WORK but cannot join: re-enter the key; an old device may not handle WPA3: set Wireless Security to WPA2-PSK.</li>
+    <li>The Mac's Wi-Fi joins WORK by itself: fine, but keep using the cable for setup steps.</li>
+  </ul></div>
 </section>
 
 <section id="setup-podkop" aria-labelledby="setup-podkop-h">
@@ -1657,6 +1678,16 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
 <pre><code>/usr/bin/podkop show_version
 /usr/bin/podkop global_check</code></pre>
   <p class="small">Option names are from Podkop's documentation (podkop.net, 2026-11). Untested here: that a Vision link pastes as-is, and that URLTest with several links works on the standard sing-box (the README mentions an alternative build for "fallback links"). If the link is refused, ask; the fallback is the "Outbound Config" type with a sing-box JSON outbound.</p>
+  <div class="callout"><p><b>If it goes wrong</b></p><ul>
+    <li><code>scp</code> ends with "Connection closed": as in step 2, <code>bash mac/router-reach.sh</code>.</li>
+    <li><code>scp</code> complains about "subsystem" or "sftp": type it exactly as shown, with <code>-O</code>.</li>
+    <li>The checksum line prints <b>FAILED</b> for a file: copy again: on the router <code>rm -rf /tmp/kit</code>, then the <code>scp</code> line again on the Mac.</li>
+    <li><code>apk add</code> says "UNTRUSTED signature": <code>--allow-untrusted</code> was left out. Any other error (conflict, space): copy the message, not the link, and ask.</li>
+    <li><code>sing-box version</code> shows <b>1.13</b>: OpenWrt's own sing-box got in: <code>apk add --allow-untrusted /tmp/kit/podkop-engine_*.apk</code>, then check again.</li>
+    <li>No <b>Podkop</b> under Services: reload the page (Cmd+Shift+R); still missing: on the router <code>service rpcd restart</code>, reload.</li>
+    <li>Podkop refuses the link: copy the error message (never the link) and ask; the fallback is the "Outbound Config" type with a sing-box JSON outbound (made by <code>mac/vless-to-singbox.sh --mode proxy</code>).</li>
+    <li>Devices on WORK have no internet after Save &amp; Apply: Services &rarr; Podkop &rarr; Stop. Internet back: the link or the server is the problem; check the server later, with internet on the Mac (<code>docs/FIELD-CHECK.md</code> step 3). Still none: step 3 again.</li>
+  </ul></div>
 </section>
 
 <section id="setup-verify" aria-labelledby="setup-verify-h">

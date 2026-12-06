@@ -1,0 +1,198 @@
+# Cookbook: small maintenance tasks, one recipe each
+
+For the user. Each recipe: **By script** (in this repository's folder on the Mac; load the paths once per Terminal
+window with `source .private/paths.env`) and **By hand** (any computer with a terminal and a browser, nothing else
+needed), then **Check**. Some tasks have only the manual way.
+
+Before any router task: the computer on the router (cable in a LAN socket, or the WORK Wi-Fi), VPN apps quit.
+Addresses: router `10.77.0.1`; a server `<server>` (from the password manager or `.private/servers.md`).
+Always: **never unplug the router's power** while it writes (the network cable is always safe); passwords, keys and
+links only in the password manager. Words: **ssh** = commands on the router or server from your terminal; **LuCI** =
+the router's web page `http://10.77.0.1`.
+
+---
+
+## Router
+
+### Change the router's root password
+- **By hand (terminal):** `ssh root@10.77.0.1` (current password) &rarr; `passwd` &rarr; type the new one twice (nothing is shown) &rarr; `exit`.
+- **By hand (browser):** LuCI &rarr; System &rarr; Administration &rarr; Router Password &rarr; twice &rarr; Save.
+- **Check:** `ssh root@10.77.0.1` accepts only the new one.
+
+### Change the Wi-Fi key of WORK
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country RU` (the key is asked hidden).
+- **By hand (browser):** LuCI &rarr; Network &rarr; Wireless &rarr; **Edit** on the first WORK line &rarr; Wireless Security &rarr; Key &rarr; Save; the same on the second WORK line &rarr; **Save &amp; Apply**.
+- **Check:** a phone forgets WORK, joins again with the new key. Every device needs the new key once.
+
+### Change the Wi-Fi country (GE in Georgia, RU in Russia)
+- **By script:** the Wi-Fi key recipe with `--country GE` (type the same key).
+- **By hand (terminal):** `ssh root@10.77.0.1`, then:
+  ```
+  uci set wireless.radio0.country='GE'
+  uci set wireless.radio1.country='GE'
+  uci commit wireless
+  wifi reload
+  ```
+- **Check:** on the router `iw reg get`: the first `country` line shows GE.
+
+### Put a new server link into the router (new link, new SNI, another server)
+- **By hand (browser):** take the server's current Vision link (port 443) from the password manager; in it change `fp=chrome` to `fp=firefox` &rarr; LuCI &rarr; Services &rarr; Podkop &rarr; Link: replace &rarr; **Save &amp; Apply**.
+- **Check by script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/podkop-check.sh` (ALL PASSED), then `bash mac/router-vpn-check.sh --server-ip <server>` (THROUGH THE SERVER).
+- **Check by hand:** on the router `/usr/bin/podkop global_check`: no ❌ except FakeIP; on the computer `curl -s https://checkip.amazonaws.com` prints the server's address.
+
+### Pause or resume the VPN on the router
+- **By hand (browser):** LuCI &rarr; Services &rarr; Podkop &rarr; **Stop** (resume: **Start**).
+- **By hand (terminal):** `ssh root@10.77.0.1 /etc/init.d/podkop stop` (resume: `... start`).
+- **Check:** `curl -s https://checkip.amazonaws.com` shows your own address while paused, the server's after Start.
+
+### Reboot the router
+- **By hand:** `ssh root@10.77.0.1 reboot` (the command, never the power); wait 2 minutes.
+- **Check by script:** `bash mac/router-reach.sh` (REACHABLE). **By hand:** `ping -c 3 10.77.0.1` answers; LuCI opens.
+
+### Is the router healthy (keeps its settings)?
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/state.sh` &rarr; `Status: READY`.
+- **By hand:** `ssh root@10.77.0.1`, then `readlink /overlay/.fs_state` (must print `2`) and `mount | grep overlay` (must show `ubifs`, not `tmpfs`).
+
+### Does the router have internet?
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` &rarr; `Status: ONLINE`.
+- **By hand:** `ssh root@10.77.0.1`, then:
+  ```
+  ifstatus wan | grep '"address"'
+  wget -q -O /dev/null --no-check-certificate https://8.8.8.8 && echo CONNECTS
+  ```
+  The first shows the WAN address (none: check the WAN cable); the second must print `CONNECTS` (a failed `ping` alone means nothing).
+
+### The computer cannot reach the router
+- **By script:** `bash mac/router-reach.sh` (works offline) &rarr; follow its verdict.
+- **By hand:** 1) quit VPN apps; 2) the cable in the router's socket NOT marked WAN; 3) the computer's network settings: the cable adapter's address must start with `10.77.0.` (else: unplug and plug back the cable at the computer; on a Mac Network &rarr; the adapter &rarr; Details &rarr; Renew DHCP Lease); 4) `ping -c 3 10.77.0.1`.
+
+### ssh says "REMOTE HOST IDENTIFICATION HAS CHANGED"
+- **By hand:** only after you re-flashed the router: `ssh-keygen -R 10.77.0.1` (or `192.168.1.1`), connect again, answer `yes`. If you did NOT re-flash: stop and ask.
+
+### Back up the router's settings
+- **By hand (browser):** LuCI &rarr; System &rarr; Backup / Flash Firmware &rarr; **Generate archive**.
+- **By hand (terminal):** `ssh root@10.77.0.1 sysupgrade -b /tmp/backup.tar.gz`, then on the computer `scp -O root@10.77.0.1:/tmp/backup.tar.gz .`
+- **Then:** store the file in the password manager (it holds the link and the Wi-Fi key), delete the local copy.
+
+### Set up a router from scratch
+- **By script:** `bash mac/router-guide.sh` (every step guided; `--list` prints the checklist).
+- **By hand:** the Router setup tab of `docs/index.html` (works offline).
+
+---
+
+## Router cosmetics (nothing here affects the VPN)
+
+Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi changes drop the Wi-Fi devices for a few seconds.
+
+### Wi-Fi name (instead of WORK)
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country RU --ssid <new name>` (type the same key).
+- **By hand (terminal):** `ssh root@10.77.0.1`, then:
+  ```
+  uci set wireless.default_radio0.ssid='NEWNAME'
+  uci set wireless.default_radio1.ssid='NEWNAME'
+  uci commit wireless
+  wifi reload
+  ```
+- **Check:** devices see the new name and join it once (with the same key).
+
+### Different names for 2.4 GHz and 5 GHz
+- **By hand:** the Wi-Fi name recipe with a different name on each of the two lines (`default_radio0` is 2.4 GHz, `default_radio1` is 5 GHz), or LuCI &rarr; Network &rarr; Wireless &rarr; Edit &rarr; ESSID.
+
+### Smaller Wi-Fi reach (a flat, less visible)
+- **By hand (browser):** LuCI &rarr; Network &rarr; Wireless &rarr; Edit &rarr; Device Configuration &rarr; Advanced Settings &rarr; Maximum transmit power: e.g. 14 dBm.
+- **By hand (terminal):** `uci set wireless.radio1.txpower='14'`, the same for `radio0`, `uci commit wireless`, `wifi reload`.
+
+### Router name (shown in device lists)
+- **By hand:** LuCI &rarr; System &rarr; System &rarr; General &rarr; Hostname. Or on the router: `uci set system.@system[0].hostname='travel'`, `uci commit system`, `/etc/init.d/system reload`.
+
+### Time zone
+- **By hand:** LuCI &rarr; System &rarr; System &rarr; General &rarr; Timezone.
+
+### Web page language (Russian)
+- **By hand:** LuCI &rarr; System &rarr; System &rarr; Language and Style. Podkop's own page in Russian: on the Mac `scp -O .private/downloads/router-kit/luci-i18n-podkop-ru-0.7.24.apk root@10.77.0.1:/tmp/`, then on the router `apk add --allow-untrusted /tmp/luci-i18n-podkop-ru-0.7.24.apk`.
+
+### The lights
+- **By hand:** LuCI &rarr; System &rarr; LED Configuration (e.g. a light off at night).
+
+### A fixed address for one device
+- **By hand:** LuCI &rarr; Network &rarr; DHCP and DNS &rarr; Static Leases &rarr; Add: the device's MAC, an address in `10.77.0.x`.
+
+### Hide the Wi-Fi name
+- Not recommended: devices then search for it actively wherever they are, which is more visible, not less.
+
+---
+
+## Server
+
+`ssh` to a server needs the project's key: `ssh -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts root@<server>` (written below as **ssh-server**).
+
+### Show the server's current links
+- **By hand:** `ssh-server cat /root/vpn-links.txt` (on your screen only) &rarr; copy both lines into the password manager.
+
+### New keys and new links (a link may have leaked)
+- **By script:** `bash mac/run-on-server.sh --name C --ip <server> --script server/rotate-keys.sh` (new client ID, Reality keys, short ID, XHTTP path; the old links stop at once).
+- **By hand:** copy the script and run it: `scp -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts server/rotate-keys.sh root@<server>:/root/`, then `ssh-server bash /root/rotate-keys.sh`.
+- **Then:** show the links (above); update the password manager, v2rayN, the router (new link recipe), sing-box configs.
+- **Check:** a client with the new link works; the old one does not.
+
+### Every client times out although the server looks healthy
+- **By script:** `bash mac/run-on-server.sh --name C --ip <server> --script server/reality-check.sh` &rarr; it names the cause.
+- **By hand:** `ssh-server`, then:
+  ```
+  d=$(grep -o '"dest": *"[^"]*"' /usr/local/etc/xray/config.json | head -n 1 | cut -d'"' -f4); h=${d%:*}
+  curl -s -o /dev/null --max-time 10 -w '%{http_code}\n' "https://$h/"
+  curl -s -o /dev/null --max-time 10 -w '%{http_code}\n' --resolve "$h:443:127.0.0.1" "https://$h/"
+  ```
+  Both must print a number like `200`. `000` on the first: the server cannot reach its camouflage site (swap it, below).
+
+### Swap to a healthy camouflage site
+- **VPN on the computer not through this server meanwhile** (restarting Xray cuts such a session).
+- **By script:** `bash mac/run-on-server.sh --name C --ip <server> --script server/change-camouflage.sh` (the stored ranked list, about 30 seconds, asks `yes`; `-- --camouflage <name>` for a chosen one).
+- **By hand:** `ssh-server`; pick a new site from `cat /var/lib/vpn-ninja/camouflage-ranked-*.tsv` (first column); then, with OLD and NEW the old and new names:
+  ```
+  cp /usr/local/etc/xray/config.json /root/config.bak; cp /root/vpn-links.txt /root/links.bak
+  sed -i 's/OLD/NEW/g' /usr/local/etc/xray/config.json /root/vpn-links.txt
+  xray run -test -c /usr/local/etc/xray/config.json && systemctl restart xray
+  ```
+  Undo if anything fails: `cp /root/config.bak /usr/local/etc/xray/config.json; cp /root/links.bak /root/vpn-links.txt; systemctl restart xray`.
+- **Then:** every client needs the new `sni` (show the links, above).
+- **Check:** the second `curl` of the recipe above prints `200`.
+
+### Refresh the camouflage candidates
+- **By script:** `bash mac/run-on-server.sh --name C --ip <server> --script server/find-camouflage.sh` (`-- --rescan` for a fresh scan).
+- **By hand:** not practical (a scan of 254 addresses); use the stored list above.
+
+### General health
+- **By script:** `bash mac/check-server.sh --name C --ip <server>` &rarr; `server warnings: 0`.
+- **By hand:** `ssh-server`, then `systemctl is-active xray` (active), `ss -ltn | grep -E ':443|:8443'` (both listed), `journalctl -u xray -n 20 --no-pager`, `df -h /`, `free -m`.
+
+### A tester's own client ID (D-19)
+- Not built yet (`server/manage-clients.sh` is planned). Ask.
+
+---
+
+## Mac
+
+### Is v2rayN really carrying the traffic?
+- **By script:** `bash mac/field-client-check.sh --quick --label now` &rarr; `VPN OK`.
+- **By hand:** `curl -s https://checkip.amazonaws.com` must print the server's address, not yours.
+
+### Something stayed after quitting a VPN app
+- **By script:** `bash mac/clean-state.sh` &rarr; `CLEAN`, else it prints the fix.
+- **By hand:** `ps -axo pid,user,comm | grep -iE 'xray|sing-box|v2rayn'` (nothing should be listed; a leftover: `sudo kill <pid>`), then `netstat -rn -f inet | grep utun` (nothing with a number like `1` or `128.0/1`); still there: Wi-Fi off and on.
+
+### DNS through the tunnel (a Mac without the router)
+- **By hand:** `networksetup -setdnsservers Wi-Fi 1.1.1.1`; back to normal (hotel login pages): `networksetup -setdnsservers Wi-Fi Empty`.
+- **Check:** `dig +short TXT o-o.myaddr.l.google.com` no longer prints your provider's resolver (compare once with the VPN off).
+
+### A sing-box config from a link
+- **By script:** `bash mac/vless-to-singbox.sh --fingerprint firefox - > .private/secrets/<name>.json` &rarr; paste the link, Enter, Ctrl+D (Docker running). Run with v2rayN quit: `sudo sing-box run -c .private/secrets/<name>.json`.
+- **By hand:** not practical; use v2rayN instead (add the link, Tun on).
+
+### Failures that come and go
+- **By script:** `bash mac/watch-vpn.sh --label <what> --relay C=<server>:443:<camouflage name>` while you use the VPN.
+- **By hand:** `while true; do date; curl -s --max-time 8 https://checkip.amazonaws.com; echo; sleep 10; done` (Ctrl+C stops); note when the address disappears.
+
+### Test every link from this network
+- **By script:** `bash mac/diagnose-links.sh ~/vpn-field/links.txt --fingerprints firefox` (VPN off).
+- **By hand:** in v2rayN, select all servers &rarr; right-click &rarr; Test real delay; `-1` = not working from here.

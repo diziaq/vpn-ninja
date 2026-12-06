@@ -61,6 +61,16 @@ the router's web page `http://10.77.0.1`.
 - **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/state.sh` &rarr; `Status: READY`.
 - **By hand:** `ssh root@10.77.0.1`, then `readlink /overlay/.fs_state` (must print `2`) and `mount | grep overlay` (must show `ubifs`, not `tmpfs`).
 
+### The MODE switch as a VPN pause (optional)
+For a hotel login page or to tell a VPN problem from a line problem, without a computer. Not installed by default.
+- **By script:** learn the sides first: `bash mac/run-on-router.sh --router 10.77.0.1 --script router/mode-switch.sh -- --install`,
+  move the switch to the side for "VPN on", `... -- --show` (prints `pressed` or `released`), then
+  `... -- --install --vpn-on <that word>`. The other side stops Podkop and keeps it off across a restart; back resumes.
+  `... -- --show` tells the state; `... -- --remove` undoes it (and a pause).
+- **By hand:** `ssh root@10.77.0.1`, then `/etc/init.d/podkop stop; /etc/init.d/podkop disable` (pause) or
+  `/etc/init.d/podkop enable; /etc/init.d/podkop start` (resume); the switch itself needs the script.
+- **Check:** `bash mac/router-vpn-check.sh --server-ip <server>` (THROUGH THE SERVER when on, NOT THROUGH when paused).
+
 ### Storage and memory: a snapshot (anything unusual, what could go)
 - **By script (read-only, safe on a working router):** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh`
   (`-- --top 25` for longer lists) &rarr; `Status: SNAPSHOT: no anomaly`, or the anomalies with their thresholds

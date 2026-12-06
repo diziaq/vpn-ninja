@@ -103,7 +103,9 @@ TPLINK-2195 runs at 100 Mbit/s. OVH and Hetzner are reachable only through the V
 Mbit/s (before: 1 Mbit/s, downloads 2-4 Mbit/s). BERYL straight on the provider's line, wearing TPLINK-2195's WAN MAC
 (its own is not let through, L62): WAN link 1000 Mbit/s, through the VPN 59.6 / 57.3, OVH 65.9, Hetzner 63.4, about the
 same as behind TPLINK-2195 (66.7 / 55.1 at 100 Mbit/s): the 100 Mbit/s sockets are not what limits the VPN today.
-Decided: BERYL stays behind TPLINK-2195 (D-25). Charts and conclusions: the Speed results tab
+Decided: BERYL stays behind TPLINK-2195 (D-25). **BERYL-150F prepared (2026-12-07):** kit and image checksums
+verified, the router scripts reviewed and fixed (L68), every one tested in the OpenWrt container, the MODE switch as an
+optional VPN pause (`router/mode-switch.sh`); the run order: `docs/BERYL-150F-RUN.md`. Charts and conclusions: the Speed results tab
 (`docs/src/gen_speed.py`, data `evidence/speed-2026-12-06/`). Open: cleanup on BERYL.
 
 ## Known issues and lessons

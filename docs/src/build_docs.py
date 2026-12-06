@@ -46,6 +46,7 @@ TABS = [
     ("camouflage", "Camouflage", "CAMOUFLAGE.md", "How Reality depends on its camouflage site; server C's case; guards."),
     ("macsettings", "macOS VPN settings", "MACOS-VPN-SETTINGS.md", "DNS and client settings on a macOS computer, alone and behind the router."),
     ("v2rayn", "v2rayN", "V2RAYN-MACOS.md", "The VPN client on a personal computer: install, connect, troubleshoot."),
+    ("beryl2", "BERYL-150F run", "BERYL-150F-RUN.md", "The second router: every procedure in order, with what each must say."),
     ("newserver", "New server", "NEW-SERVER.md", "The runbook for a new server."),
     ("glossary", "Glossary", "GLOSSARY.md", "Every project term."),
     ("v1", "Plan v1 (history)", "plan-v1-gated-rollout.html", "The original gated plan of 2026-11-05; superseded by the Plan tab."),

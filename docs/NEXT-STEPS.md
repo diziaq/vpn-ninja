@@ -10,8 +10,10 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 0. **BERYL-7C95 stays as it is** (user, 2026-12-06): working, behind TPLINK-2195 (D-25); no more scripts run on it,
    no cleanup, no wan-mac install. The speed series is done (Speed results tab).
-1. **BERYL-150F: the guided setup and every setup script tested on it** (next): `bash mac/router-guide.sh --log-dir
-   <folder>` from step mac, all 13 steps (step tools installs `wan-mac`). Then on it, each run twice (the second must
+1. **BERYL-150F: the guided setup and every setup script tested on it** (next; prepared 2026-12-07, the run order with
+   every command and expected result: [BERYL-150F-RUN.md](BERYL-150F-RUN.md)): `bash mac/router-guide.sh --log-dir
+   <folder>` from step mac, all 13 steps (step tools installs `wan-mac`); the MODE switch (`router/mode-switch.sh`,
+   learn its sides first). Then on it, each run twice (the second must
    change nothing and say so, no reload): `router/set-lan.sh` (ALREADY SET), `router/wifi.sh -- --apply` ("already in
    place", no Wi-Fi drop), `router/wan-mac.sh -- --install`, `wan-mac --set <a test MAC address>` then `--restore` (UNCHANGED
    the second time; interactive: `wan-mac --set` with no MAC address typed on the router asks until valid; NOT TESTED in

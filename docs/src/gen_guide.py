@@ -103,7 +103,23 @@ STEPS = [
               "Tested in a systemd Ubuntu 24.04 container and with stubs, then run on server A (1 Dec): 0 warnings, second run changed nothing.", "Journal report on A (2 Dec): 61 % firewall drop lines and an Xray access log with destinations; both switched off by the scripts."],
          evidence=["server/harden-server.sh", "server/health-check.sh", "tools/test/test-server-scripts.sh"],
          lessons=["L32", "L33", "L34", "L35", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49", "L50", "L51", "L52", "L53"], better=["Write the health check before the first server, so a baseline exists from day one."]),
-    dict(id="serverB", n=13, title="Server B", date="next", status="next", stage="Second server",
+    dict(id="serverC", n=13, title="Server C, and its camouflage fix", date="2-6 Dec", status="done", stage="Server C",
+         result="C replaces A (D-23). Its camouflage site went silent toward C on 5 Dec (every handshake stalled); now on a self-steal-like neighbour, with tools to detect and swap in 30 seconds.",
+         goal="A pristine second server, set up with the kit alone, and proof that the kit finds and fixes what breaks.",
+         did=["Baseline, setup v1.5, health 0 warnings (2-3 Dec).",
+              "5 Dec: every client timed out while Xray looked healthy; reality-check.sh named it: C could not reach its camouflage site. Moved twice (the second, a hoster VPS name, failed in windows), then to a self-steal-like site from find-camouflage.sh.",
+              "change-camouflage.sh survives the SSH cut its own Xray restart causes, and re-runs idempotently (L60)."],
+         evidence=["docs/CAMOUFLAGE.md", "server/reality-check.sh", "server/change-camouflage.sh", "server/find-camouflage.sh"],
+         lessons=["L55", "L56", "L57", "L59", "L60"], better=["Check the camouflage relay from the server in the health check, not only from clients."]),
+    dict(id="macclient", n=14, title="Mac client and field checks", date="5 Dec", status="done", stage="Mac client",
+         result="v2rayN works with Tun; DNS through the tunnel after one setting; scripts tell a working VPN from one that only shows connected.",
+         goal="A reliable client on the personal Mac, and tools that prove each link from any network.",
+         did=["v2rayN 7.25.6 installed; the 'own address' cause found (no system proxy with Tun off).",
+              "DNS leak found and fixed (a resolver off the local subnet); Cloudflare blocked at times on this network, so checks probe two networks.",
+              "field-baseline, field-client-check, watch-vpn, clean-state, diagnose-links; FIELD-CHECK.md."],
+         evidence=["docs/FIELD-CHECK.md", "docs/MAC-SETTINGS.md", "docs/V2RAYN-MACOS.md"],
+         lessons=["L53", "L54", "L58"], better=["Measure DNS separately from the exit address from the start."]),
+    dict(id="serverB", n=13, title="Server B", date="later", status="planned", stage="Second server",
          result="Second provider for failover; G2 completes when B passes 2b + monitor.",
          goal="A second server at a different provider, so one blocked address does not cut us off.",
          did=["Market check 2026-11-12: BuyVM dropped (frozen on a home ISP and mobile in community data); "
@@ -111,7 +127,7 @@ STEPS = [
               "Next: buy Webdock (clean Ubuntu 24.04); phase 2a for its address; setup-server.sh v1.5; phase 2b + monitor."],
          evidence=["docs/NEXT-STEPS.md item 1", "docs/FACTS.md (market check 2026-11-12)", "docs/DECISIONS.md (D-21)"],
          lessons=["L13", "L26", "L27", "L28", "L29"], better=[]),
-    dict(id="monv12", n=14, title="Monitor v1.2", date="next", status="next", stage="Second server",
+    dict(id="monv12", n=14, title="Monitor v1.2", date="planned", status="planned", stage="Second server",
          result="Large downloads every ~15 min; optional fingerprint rotation.",
          goal="Measure real capacity and catch stalls that only hit big transfers.",
          did=["Add a 20 MB download per link every 6th cycle, reported separately; test in Docker like v1.1."],
@@ -131,19 +147,36 @@ STEPS = [
          goal="AWS Client VPN is OpenVPN-based (blocked directly); measure it, and give phones a second protocol.",
          did=["AmneziaWG 3.1 only (never the Xray container: port conflict); temporary OpenVPN server on B, 10 min from a friend's phone."],
          evidence=["docs/NEXT-STEPS.md item 5"], lessons=[], better=[]),
-    dict(id="router", n=18, title="Router kit + twin test", date="planned", status="planned", stage="Router",
+    dict(id="router", n=18, title="Router kit + twin test", date="3 Dec", status="done", stage="Router",
          result="Ready-to-flash kit; sing-box twin passes from Russia.",
          goal="Have the router configuration proven before the router exists in Russia.",
          did=["Manual setup guide written, OpenWrt 25.12.6 and Podkop 0.7.24 cached. The Georgian pilot (D-20) is a Global order that has not arrived, so no hardware test before departure.",
               "Next: setup-router.sh and the sing-box twin on the Russian PC; the first real unit is set up in Russia."],
          evidence=["docs/router-setup.html", "docs/NEXT-STEPS.md item 6"], lessons=[], better=[]),
-    dict(id="buyRouter", n=19, title="Order and check routers", date="24 Nov", status="next", stage="Router",
+    dict(id="buyRouter", n=19, title="Order and check routers", date="24 Nov-5 Dec", status="done", stage="Router",
          result="2 units kept (main + spare) after the arrival check.",
          goal="Genuine GL-MT3000 units waiting at a pickup point on arrival.",
          did=["Global units could not be had in Georgia or Russia (orders: ~1 month, not guaranteed), so CN units became acceptable as MAIN (D-22).",
               "2026-11-24: two new CN units ordered from two sellers in different cities (6,000 RUB with adapter and a 3-month Avito Guarantee; the other cable only), via Avito Delivery to a pickup point, expected in the first week of December.",
               "Next: inspect at the pickup point (label, MAC prefix 94:83:C4), then the arrival check and setup steps 1-4 with Wi-Fi checks W1-W3."],
          evidence=["docs/router-arrival-check.html", "docs/DECISIONS.md (D-22)"], lessons=["L23", "L30", "L31"], better=[]),
+    dict(id="beryl1", n=20, title="BERYL-7C95 set up and verified", date="6 Dec", status="done", stage="Router",
+         result="OpenWrt + Podkop through server C: about 47 Mbit/s, recovers from reboot and cable cuts, works as a repeater on any Wi-Fi.",
+         goal="The first router, set up from the offline kit, every step a script with a check.",
+         did=["Lost settings after the first reboot (storage not ready, L61); the provider line tied to the home router (L62); passwords echoed by the router (L63): each became a script fix.",
+              "router-guide.sh: the whole setup guided; COOKBOOK.md; the Travel section for any Wi-Fi."],
+         evidence=["docs/router-setup.html", "mac/router-guide.sh", "docs/COOKBOOK.md"],
+         lessons=["L61", "L62", "L63"], better=["Wait for the router's storage to be ready before any setting."]),
+    dict(id="speed", n=21, title="Speed, tuning, the provider line", date="now", status="next", stage="Router",
+         result="Every mode measured the same way; the best way to connect BERYL decided; leftovers cleaned.",
+         goal="Reproducible numbers per mode (TP-Link Wi-Fi/LAN, BERYL by cable, WORK, repeater, provider line) before the second router.",
+         did=["speed-test.sh, speed-compare.sh, perf.sh, wan-mac.sh, cleanup.sh; SPEED.md modes M1-M8."],
+         evidence=["docs/SPEED.md"], lessons=[], better=[]),
+    dict(id="beryl2", n=22, title="BERYL-150F with the guided setup", date="next", status="planned", stage="Router",
+         result="The spare set up by router-guide.sh alone: its first real run.",
+         goal="Prove the guided setup on a fresh unit.",
+         did=["bash mac/router-guide.sh from step mac; restore BERYL-7C95's backup or set up fresh."],
+         evidence=["mac/router-guide.sh"], lessons=[], better=[]),
     dict(id="domain", n=20, title="Own domain (self-steal)", date="later", status="later", stage="Later",
          result="Camouflage under our control; name and address agree.",
          goal="Stop depending on a stranger's site for the disguise.",
@@ -235,6 +268,18 @@ def detail(s, lessons):
     parts.append('<p class="files"><b>Files:</b> ' + ", ".join(f"<code>{e(x)}</code>" for x in s["evidence"]) + "</p>")
     parts.append('<p class="back"><a href="#path">Back to the path</a></p></section>')
     return "".join(parts)
+
+
+PHASE_LANE = {   # stage -> (phase, lane) for the Map tab's journey
+    "Prepare": ("Prepare", "probes"), "Probe Russia": ("Prepare", "probes"),
+    "Server A": ("Servers", "server"), "Prove from Russia": ("Servers", "probes"), "Operate": ("Servers", "server"),
+    "Server C": ("Servers", "server"), "Second server": ("Servers", "server"),
+    "Mac client": ("Clients", "mac"), "Router": ("Routers", "router"),
+    "Others": ("Russia", "people"), "Arrive": ("Russia", "people"), "Later": ("Maintain", "server"),
+}
+for _i, _s in enumerate(STEPS):
+    _s["n"] = _i + 1
+    _s["phase"], _s["lane"] = PHASE_LANE[_s["stage"]]
 
 
 def build():

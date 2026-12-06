@@ -81,7 +81,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    `tools/test/test-check-server.sh`, `tools/test/test-run-on-server.sh` (stubs). Say plainly what could not be tested.
 5. **Record progress** after each result: `docs/STATUS.md`, `docs/DECISIONS.md` (new D-number), `docs/LESSONS.md`
    (new L-number for every problem met), then rebuild the handbook: `python3 docs/src/build_docs.py` (add or update
-   the step in the `STEPS` list of `docs/src/gen_guide.py`; hand-written pages are `docs/src/pages/*.html`; never edit
+   the step in the `STEPS` list of `docs/src/gen_guide.py`, which also drives the Map tab's journey and its YOU ARE HERE (the first
+   `next` step; a new stage needs its phase and lane in `PHASE_LANE`); device states and situations live in `docs/src/gen_map.py`; hand-written pages are `docs/src/pages/*.html`; never edit
    `docs/index.html`). Each topic lives in one page: link to it (`router-setup.html#flash` becomes a tab link) instead
    of repeating it. Bump script versions with a reason.
    In user-facing docs, link the **first mention** of each entity (a file, key, term) to its entry in the shared glossary

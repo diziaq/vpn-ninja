@@ -480,6 +480,8 @@ body{margin:0;background:var(--sh-surface)}
 #tab-setup .card p{margin:0;font-size:.9rem}
 #tab-setup .callout{border-left:4px solid var(--accent);background:var(--surface-2);padding:var(--s3) var(--s4);margin:var(--s4) 0;max-width:var(--measure)}
 #tab-setup .callout p:last-child{margin:0}
+#tab-setup .callout.danger{border-left-color:var(--critical);background:#fbeeed}
+#tab-setup .danger,#tab-setup .callout.danger b{color:var(--critical)}
 #tab-setup ol.steps>li{margin-bottom:var(--s3)}
 #tab-setup footer.prov{margin-top:var(--s7);border-top:1px solid var(--rule);padding-top:var(--s3);font-size:.85rem;color:var(--ink-2)}
 #tab-setup footer.prov summary{cursor:pointer}
@@ -1399,6 +1401,8 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
   <ol>
     <li><a href="#setup-summary">Summary</a></li>
     <li><a href="#setup-cn">Global or CN</a></li>
+    <li><a href="#setup-problems">Problems met, fixes</a></li>
+    <li><a href="#setup-units">Two units: which first</a></li>
     <li><a href="#setup-kit">0. Kit and downloads</a></li>
     <li><a href="#setup-flash">1. Install OpenWrt</a></li>
     <li><a href="#setup-recovery">1b. Recovery mode</a></li>
@@ -1421,6 +1425,9 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
     <div><div class="big">~60 min</div><div class="big-label">first unit, with internet available</div></div>
     <div><div class="big">25.12.6</div><div class="big-label">official OpenWrt, sysupgrade image (checksum below)</div></div>
     <div><div class="big">0.7.24</div><div class="big-label">Podkop release (2026-10-11), podkop-engine (sing-box 1.14.6)</div></div>
+  </div>
+  <div class="callout danger">
+    <p><b>Power: never unplug the router's power while it flashes, reboots or saves settings</b> (from "Confirm"/"Update firmware"/<code>reboot</code> until it answers again, at least the minutes each step names). A cut there can leave it unbootable. The only planned power actions are in recovery mode (1b: power off before, power on with the reset button held), when nothing is being written. Everything this guide says about "replug" means the <b>network cable at the Mac's adapter</b>: pulling it is harmless at any moment.</p>
   </div>
   <div class="callout">
     <p><b>Before step 1:</b> the unit has passed the <a href="#arrival-counter">arrival check</a> (A1&ndash;A8 and B1&ndash;B7). Flash only a unit you are keeping. Secrets (VLESS links, Wi-Fi and admin passwords) come from the password manager and never go into files or chat.</p>
@@ -1446,6 +1453,59 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
   </div>
 </section>
 
+<section id="setup-problems" aria-labelledby="setup-problems-h">
+  <h2 id="setup-problems-h">Problems met so far, and their fixes (read this first)</h2>
+  <p>Words used below, in plain terms:
+    <b>router</b> = the small GL-MT3000 box; <b>LAN port</b> = the router socket for your own devices, <b>WAN port</b> = the socket for the internet coming in (labelled on the case);
+    <b>IP address</b> = a device's number on a network (like <code>192.168.8.2</code>); the router hands one out by itself (<b>DHCP</b>);
+    <b>flashing</b> = replacing the router's whole system with another one; <b>OpenWrt</b> = the open system we put on it, <b>LuCI</b> = its web page;
+    <b>SSH</b> = typing commands on the router from the Mac's Terminal (<code>ssh root@&hellip;</code>);
+    <b>Podkop</b> = the router add-on that sends traffic through our server; <b>link</b> = the <code>vless://</code> line from the password manager that tells a client how to reach the server;
+    <b>camouflage site</b> = a real website whose identity our server borrows; <b>SNI</b> = the site name a client says it visits (<code>sni=</code> in the link);
+    <b>fingerprint</b> = which browser a client pretends to be (<code>fp=</code> in the link).</p>
+  <div class="table-wrap">
+  <table>
+    <caption>What we saw, why, and what to do (2026-12-05/06)</caption>
+    <thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>The MacBook has no network socket for a cable.</td><td>Recent MacBooks only have USB-C.</td><td>A USB-C Ethernet adapter; driver-free models in <code>docs/ETHERNET-ADAPTERS.md</code>. Every one we tried was recognised at once.</td></tr>
+      <tr><td>Adapter plugged in, macOS shows <b>yellow "Self-assigned IP"</b> (address starting <code>169.254.</code>).</td><td>The cable and adapter work, but the router gives out no address: the cable is in the WAN socket, or the router runs as a repeater or extender.</td><td>Move the cable to the other socket; still yellow: type the address by hand (<code>192.168.8.2</code>, mask <code>255.255.255.0</code>, router <code>192.168.8.1</code>). Step by step: the <b>Adapter check</b> tab, fixes A and B.</td></tr>
+      <tr><td>With the router on the cable, the Mac has no internet (this chat stops).</td><td>macOS sends internet traffic to the cable first, and the router has no internet yet.</td><td>System Settings &rarr; Network &rarr; <b>&hellip;</b> &rarr; <b>Set Service Order</b> &rarr; Wi-Fi above the adapter. The router stays reachable over the cable. This guide also works offline: <code>docs/index.html</code>, Router setup tab.</td></tr>
+      <tr><td>The stock page asks <b>"Set Up Your Admin Password"</b>.</td><td>A new unit's stock system has no password yet.</td><td>Set one (save it in the password manager): it is needed only to reach the upgrade page and disappears with the stock system.</td></tr>
+      <tr><td>A unit flashed to OpenWrt (through its own Wi-Fi, in repeater mode) <b>shows no Wi-Fi</b> any more.</td><td>Normal: a fresh OpenWrt starts with Wi-Fi switched off. The unit is fine.</td><td>Use the cable: laptop into its LAN port, <code>http://192.168.1.1</code> or <code>ssh root@192.168.1.1</code>. Step 4 switches Wi-Fi on.</td></tr>
+      <tr><td>Two units: which one to set up first?</td><td>A flashed unit can no longer be returned; a new one can.</td><td>The already flashed one; the new one stays in its box until the first passes steps 4 and 6 (<a href="#setup-units">Two units</a>).</td></tr>
+      <tr><td>"When do I unplug?" after <code>reboot</code> or a flash.</td><td>Two different plugs: the router's <b>power</b> (dangerous while it writes) and the <b>network cable</b> (always harmless).</td><td><span class="danger"><b>Never the power</b></span> while it flashes or reboots. Wait the minutes the step names, then replug only the network cable at the Mac's adapter.</td></tr>
+      <tr><td>After the router's address changed, the Mac still shows the old range, or nothing opens.</td><td>The Mac keeps its old address until it asks again.</td><td>Replug the network cable; in System Settings &rarr; Network &rarr; the adapter &rarr; Details click <b>Renew DHCP Lease</b>. The address must start with the router's range (<code>192.168.1.</code>, later <code>10.77.0.</code>).</td></tr>
+      <tr><td><code>ssh</code> warns that the <b>host key changed</b>, or asks to trust a new one.</td><td>A router is recognised by a key; a fresh system has a new key, a new address looks like a new machine.</td><td>After a flash: <code>ssh-keygen -R 192.168.1.1</code>, then connect again. After the address change: answer <code>yes</code>.</td></tr>
+      <tr><td>OpenWrt's own sing-box cannot connect: <b>"reality verification failed"</b>.</td><td>OpenWrt 25.12.6 ships sing-box 1.13, which leaves out a newer key exchange our servers require (L50).</td><td>Install <b>podkop-engine</b> from the kit (step 5); <code>sing-box version</code> must show <code>1.14.6-pdk-r30</code>.</td></tr>
+      <tr><td>The link works on one network but not on another (e.g. MTS).</td><td>Some networks block traffic that pretends to be Chrome (fingerprint <code>chrome</code>, L52). 360, qq and random failed too (L59).</td><td>Change <code>fp=chrome</code> to <code>fp=firefox</code> in the link before pasting it into Podkop or a client.</td></tr>
+      <tr><td>A client logs <b>"certificate is valid for &lt;one name&gt;, not &lt;another&gt;"</b> and nothing works.</td><td>The link is old: the server got a new camouflage site and accepts only the new SNI (L60).</td><td>Take the server's current link: <code>cat /root/vpn-links.txt</code> on the server (step 3c of <code>docs/FIELD-CHECK.md</code>); update the password manager and every client, the router included.</td></tr>
+      <tr><td>Everything worked, then <b>every connection times out</b> ("context deadline exceeded"); the server looks healthy.</td><td>The server could no longer reach its camouflage site, so every handshake stalls (server C, 2026-12-05; <code>docs/CAMOUFLAGE.md</code>).</td><td><code>server/reality-check.sh</code> names it; <code>server/change-camouflage.sh</code> moves the server to a healthy site in about 30 seconds; then update the links (row above).</td></tr>
+      <tr><td>A server change over SSH stops half-way ("Connection closed").</td><td>The Mac's own VPN ran through that server, and restarting the server's VPN cut the session (L60).</td><td>Before changing a server: VPN off, or connected through the other server. The scripts finish their job anyway now.</td></tr>
+      <tr><td>"What is my IP" sites or <code>1.1.1.1</code> fail while other sites open.</td><td>Some networks block Cloudflare at times (L58); many such sites run on Cloudflare.</td><td>Judge by two sites on different networks; the project scripts already do.</td></tr>
+      <tr><td>The VPN works, but the provider still sees which sites you look up.</td><td>The lookups (DNS) go around the tunnel to the local router (L54).</td><td>On the router: Podkop's DNS settings (step 5) and check V7. On a Mac without the router: <code>docs/MAC-SETTINGS.md</code>.</td></tr>
+      <tr><td>A pasted command block did something extra, or a name in a command turned into a link.</td><td>Copying more lines than needed; chat apps turn names into links (L18).</td><td>Paste one block at a time, exactly as shown; this guide avoids bare site names in commands.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="setup-units" aria-labelledby="setup-units-h">
+  <h2 id="setup-units-h">Two CN units: which one first (2026-12-06)</h2>
+  <p>Unit 1 was flashed to OpenWrt through its own Wi-Fi while it ran as a repeater, and serves no Wi-Fi since. Unit 2 is new and shows the stock page <b>Set Up Your Admin Password</b>.</p>
+  <ol>
+    <li><b>Start with unit 1.</b> It is no longer returnable anyway; unit 2 stays untouched in its box, so it keeps its return option until unit 1 has passed steps 4 (W1-W3) and 6.</li>
+    <li><b>No Wi-Fi on unit 1 is expected:</b> a fresh OpenWrt starts with Wi-Fi switched off (step 4 switches it on). Reach it over the cable only: laptop into its <b>LAN</b> port, browser <code>http://192.168.1.1</code>.</li>
+    <li>On the Mac <code>ssh root@192.168.1.1</code> (step 2), then <code>cat /etc/openwrt_release</code> and <code>ubus call system board</code>:
+      <ul>
+        <li><code>25.12.6</code> and <code>glinet,gl-mt3000</code>, and you flashed the kit's file (checksum in step 1): go on with step 2 (password, own address range), then 3-7.</li>
+        <li>Another version, or unsure which file was flashed: flash again from our checked image with recovery mode (<a href="#setup-recovery">1b</a>), then step 2.</li>
+        <li><code>192.168.1.1</code> does not open: try <code>http://192.168.8.1</code> (still stock: path A); neither opens: recovery mode (1b).</li>
+      </ul></li>
+    <li><b>Unit 2 later:</b> path A (step 1), then steps 2 and 7: restore unit 1's backup, install Podkop, run step 6.</li>
+  </ol>
+</section>
+
 <section id="setup-kit" aria-labelledby="setup-kit-h">
   <h2 id="setup-kit-h">0. Kit and downloads (Mac, while internet works)</h2>
   <p>Needed: the router, a USB-C charger of 5 V / 3 A or more, the Ethernet cable from the box, a laptop with an Ethernet port or a USB-C Ethernet adapter (driver-free models: <code>docs/ETHERNET-ADAPTERS.md</code>), internet for the router (a cable from another router, or a Wi-Fi network you know the password of), the VLESS links from the password manager.</p>
@@ -1469,12 +1529,12 @@ shasum -a 256 openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgr
   <p class="callout"><b>Which path:</b> the unit shows GL.iNet's page at <code>192.168.8.1</code>: path A. The unit shows an OpenWrt page (LuCI) at <code>192.168.1.1</code> instead, for example because the seller preinstalled OpenWrt: <b>path B</b>, always, so that the system comes from our checked image and not from the seller.</p>
   <h3>Path A: from the stock GL.iNet page (try first)</h3>
   <ol class="steps">
-    <li><b>Cable.</b> Router powered, laptop plugged into the <b>LAN</b> port (not WAN), laptop Wi-Fi off. On the work Mac, disconnect GlobalProtect from its menu first.</li>
-    <li><b>Browser:</b> open <code>http://192.168.8.1</code> and log in with the admin password set during the arrival check.</li>
+    <li><b>Cable.</b> Router powered, laptop plugged into the <b>LAN</b> port (not WAN). To keep the laptop's internet (and this guide's chat) on Wi-Fi meanwhile: System Settings &rarr; Network &rarr; <b>&hellip;</b> (bottom) &rarr; <b>Set Service Order</b> &rarr; drag <b>Wi-Fi</b> above the Ethernet adapter &rarr; OK. The router's addresses (192.168.8.x, later 192.168.1.x and 10.77.0.x) stay reachable over the cable as long as the home network uses another range. Otherwise switch Wi-Fi off. On the work Mac, disconnect GlobalProtect from its menu first.</li>
+    <li><b>Browser:</b> open <code>http://192.168.8.1</code> and log in with the admin password set during the arrival check. If the page shows <b>Set Up Your Admin Password</b> instead (the arrival check did not set one), set one now from the password manager: it is needed only to reach the upgrade page and disappears with the stock firmware.</li>
     <li>Left menu <b>SYSTEM &rarr; Upgrade</b>, tab <b>Local Upgrade</b>. Choose the <code>&hellip;squashfs-sysupgrade.bin</code> file.</li>
     <li><b>Untick "Keep Settings".</b> GL.iNet settings must not be carried into OpenWrt.</li>
-    <li>Confirm the install. <b>Do not unplug power</b> for 5 minutes. The LED blinks, then settles.</li>
-    <li>The router now lives at <code>192.168.1.1</code>. Unplug and replug the cable so the laptop picks up a new address, then go to step 2.</li>
+    <li>Confirm the install. <span class="danger"><b>Do not unplug the router's power for 5 minutes.</b></span> The LED blinks, then settles.</li>
+    <li>The router now lives at <code>192.168.1.1</code>. After the 5 minutes, unplug the <b>network cable at the Mac's adapter</b> (not the power), wait 5 seconds, plug it back: the adapter's address (System Settings &rarr; Network &rarr; the adapter &rarr; Details) must now start with <code>192.168.1.</code>; if not, click <b>Renew DHCP Lease</b> there. Then go to step 2.</li>
   </ol>
   <p class="small">GL.iNet's documentation describes Local Upgrade for its own firmware files; whether the stock page accepts an official OpenWrt file is not documented (widely done by users; on a CN unit unknown). If it refuses the file, use path B; nothing has changed on the router.</p>
 </section>
@@ -1483,12 +1543,12 @@ shasum -a 256 openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgr
   <h2 id="setup-recovery-h">1b. Path B: recovery mode (U-Boot web page)</h2>
   <p>Use it when path A refuses the file, after a failed flash, or to go back to GL.iNet firmware. It cannot be broken by a bad image: you can always repeat it. Source: GL.iNet "debrick" documentation (dated 2026-10-22).</p>
   <ol class="steps">
-    <li><b>Power off</b> the router. Laptop cable into the <b>LAN</b> port; nothing in WAN.</li>
+    <li><b>Power off</b> the router (safe here: it is not writing anything). Laptop cable into the <b>LAN</b> port; nothing in WAN.</li>
     <li><b>Laptop address (Mac):</b> System Settings &rarr; Network &rarr; the Ethernet adapter &rarr; Details &rarr; TCP/IP &rarr; Configure IPv4: <b>Manually</b>. IP address <code>192.168.1.2</code>, Subnet mask <code>255.255.255.0</code>, Router <code>192.168.1.1</code>. Turn off any VPN or proxy on the laptop (GlobalProtect disconnected).</li>
     <li><b>Hold the reset button</b> firmly with a pin, and while holding it, plug in power. The <b>blue LED flashes 6 times, then turns solid white</b>: release the button. <span class="small">GL.iNet notes that other production batches can show different colours or blink patterns; release when the pattern changes.</span></li>
     <li><b>Browser:</b> <code>http://192.168.1.1</code> shows a plain upgrade page. <b>Choose file</b> &rarr; the <code>&hellip;squashfs-sysupgrade.bin</code> &rarr; <b>Update firmware</b>.</li>
-    <li>Wait about <b>3 minutes</b>; do not unplug power.</li>
-    <li>Set the Mac back to <b>Using DHCP</b> (same settings page), replug the cable, go to step 2.</li>
+    <li>Wait about <b>3 minutes</b>; <span class="danger"><b>do not unplug the router's power</b></span> (it is writing the new system).</li>
+    <li>Set the Mac back to <b>Using DHCP</b> (same settings page), unplug and plug back the network cable at the Mac's adapter, check the address starts with <code>192.168.1.</code> (else <b>Renew DHCP Lease</b>), go to step 2.</li>
   </ol>
   <p class="small">GL.iNet documents this page for its own firmware; that it also accepts the official OpenWrt sysupgrade image is reported by users, not documented (UNVERIFIED). If it is refused, stop and ask (see "When stuck").</p>
 </section>
@@ -1510,7 +1570,14 @@ passwd</code></pre>
 <pre><code>uci set network.lan.ipaddr='10.77.0.1'
 uci commit network
 reboot</code></pre>
-  <p>Wait 1 minute, replug the laptop cable, then on the <b>Mac</b> <code>ssh root@10.77.0.1</code>; the browser address is now <code>http://10.77.0.1</code>. Use <code>10.77.0.1</code> wherever this guide says <code>192.168.1.1</code> after this point.</p>
+  <p class="callout danger"><b>After <code>reboot</code>: do not touch the router's power.</b> The SSH session ends by itself ("Connection closed").</p>
+  <ol>
+    <li>Wait about <b>1 minute</b> (the light blinking, then steady, is a sign it is up; go by the minute).</li>
+    <li>Unplug the <b>network cable at the Mac's adapter</b>, wait 5 seconds, plug it back.</li>
+    <li>The adapter's address must now start with <code>10.77.0.</code> (System Settings &rarr; Network &rarr; the adapter &rarr; Details); if it still shows <code>192.168.1.</code>, click <b>Renew DHCP Lease</b> there.</li>
+    <li>On the <b>Mac</b> <code>ssh root@10.77.0.1</code>; answer <code>yes</code> to the host-key question (the same router under a new address), then the new root password.</li>
+  </ol>
+  <p>The browser address is now <code>http://10.77.0.1</code>. Use <code>10.77.0.1</code> wherever this guide says <code>192.168.1.1</code> after this point.</p>
 </section>
 
 <section id="setup-uplink" aria-labelledby="setup-uplink-h">
@@ -1556,8 +1623,8 @@ iwinfo</code></pre>
 <section id="setup-podkop" aria-labelledby="setup-podkop-h">
   <h2 id="setup-podkop-h">5. Podkop: send everything through the server</h2>
   <h3>Install from the offline kit (works with or without internet)</h3>
-  <p>On the <b>Mac</b>, from the folder that holds <code>router-kit</code>:</p>
-<pre><code>scp -O -r router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
+  <p>On the <b>Mac</b>, in the repository folder:</p>
+<pre><code>scp -O -r .private/downloads/router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
   <p>On the <b>router</b>:</p>
 <pre><code>cd /tmp/kit &amp;&amp; sha256sum -c SHA256SUMS | grep -v ': OK$'
 apk add --allow-untrusted /tmp/kit/*.apk
@@ -1567,7 +1634,7 @@ sing-box version | head -n 1</code></pre>
   <p>Requires internet in the router (step 3). On the <b>router</b>, set the clock (certificate checks fail without it), then install Podkop with its official script:</p>
 <pre><code>ntpd -q -p 0.openwrt.pool.ntp.org
 sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/main/install.sh)</code></pre>
-  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the Mac, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
+  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O .private/downloads/router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the Mac, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
   <p class="small">If the install script or the package server is unreachable, use the offline kit above instead.</p>
 
   <p><b>Browser:</b> reload, then <b>Services &rarr; Podkop</b>. In the main section:</p>
@@ -1577,8 +1644,8 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
     <thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead>
     <tbody>
       <tr><td>Connection type</td><td><b>Proxy</b></td><td>VLESS is a proxy link, not a VPN interface.</td></tr>
-      <tr><td>Configuration Type</td><td><b>Connection URL</b> while only server A exists; <b>URLTest</b> once server B exists</td><td>URLTest picks the working link automatically (failover).</td></tr>
-      <tr><td>Link(s)</td><td>The <b>Vision</b> link of server A (port 443) from the password manager; with URLTest also server B's Vision link</td><td>Only Vision links; the XHTTP link (port 8443) is a test variant and needs a special sing-box build.</td></tr>
+      <tr><td>Configuration Type</td><td><b>Connection URL</b> while only one server exists; <b>URLTest</b> once server B exists</td><td>URLTest picks the working link automatically (failover).</td></tr>
+      <tr><td>Link(s)</td><td>The <b>Vision</b> link (port 443) of the server in use (C since D-23; its current link with the current <code>sni</code>: L60), with <code>fp=chrome</code> changed to <code>fp=firefox</code> (chrome fails on some Russian networks, L52, L59); with URLTest also server B's Vision link</td><td>Only Vision links; the XHTTP link (port 8443) is a test variant and needs a special sing-box build.</td></tr>
       <tr><td>Fully Routed IPs</td><td><code>10.77.0.0/24</code> (the router's LAN range, see <a href="#setup-lan-range">own address range</a>)</td><td>Sends <b>all</b> traffic of every device on WORK through the tunnel, not only listed sites.</td></tr>
       <tr><td>Source Network Interface</td><td><code>br-lan</code> (default)</td><td>The bridge that WORK belongs to.</td></tr>
       <tr><td>DNS Protocol Type, DNS Server, Bootstrap DNS Server</td><td><b>DoT</b>, <code>1.1.1.1</code>, <code>77.88.8.8</code></td><td>The router's own lookups encrypted, so the provider can neither read nor fake them. Podkop's guide calls foreign DoT &ldquo;unstable recently&rdquo;: if names stop resolving, use UDP <code>77.88.8.8</code>. Checked by V7. The Mac side: <code>docs/MAC-SETTINGS.md</code>.</td></tr>
@@ -1600,10 +1667,10 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
     <thead><tr><th>&#10003;</th><th>#</th><th>Where</th><th>Check</th><th>Pass</th></tr></thead>
     <tbody>
       <tr><td class="ck"><input type="checkbox" aria-label="V1 done"></td><td>V1</td><td>Browser</td><td>Services &rarr; Podkop &rarr; Diagnostics &rarr; <b>Run diagnostics</b></td><td>No red items. A failing "FakeIP" item is expected when everything is routed (Fully Routed IPs).</td></tr>
-      <tr><td class="ck"><input type="checkbox" aria-label="V2 done"></td><td>V2</td><td>Phone on WORK, mobile data off</td><td>Open an "what is my IP" page (e.g. ifconfig.me)</td><td>Shows <b>server A's</b> address (compare with the password manager entry), not the local provider.</td></tr>
+      <tr><td class="ck"><input type="checkbox" aria-label="V2 done"></td><td>V2</td><td>Phone on WORK, mobile data off</td><td>Open an "what is my IP" page (e.g. ifconfig.me)</td><td>Shows the <b>server's</b> address (C's while C is in use) (compare with the password manager entry), not the local provider.</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="V3 done"></td><td>V3</td><td>Phone on WORK</td><td>A 2&ndash;3 minute video, a speed test</td><td>Plays smoothly; speed roughly like the Russian-PC test (7&ndash;11 Mbit/s or better).</td></tr>
-      <tr><td class="ck"><input type="checkbox" aria-label="V4 done"></td><td>V4</td><td>Router</td><td><code>reboot</code>, wait 2 minutes, repeat V2</td><td>Works again without touching anything.</td></tr>
-      <tr><td class="ck"><input type="checkbox" aria-label="V5 done"></td><td>V5</td><td>Router</td><td>Unplug WAN for 1 minute, plug back, repeat V2 after 1 minute</td><td>Recovers by itself.</td></tr>
+      <tr><td class="ck"><input type="checkbox" aria-label="V4 done"></td><td>V4</td><td>Router</td><td><code>reboot</code> (the command; <span class="danger">never the power</span>), wait 2 minutes, repeat V2</td><td>Works again without touching anything.</td></tr>
+      <tr><td class="ck"><input type="checkbox" aria-label="V5 done"></td><td>V5</td><td>Router</td><td>Unplug the <b>WAN network cable</b> (not the power) for 1 minute, plug back, repeat V2 after 1 minute</td><td>Recovers by itself.</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="V6 done"></td><td>V6</td><td>Phone</td><td>Leave connected overnight</td><td>Still works in the morning.</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="V7 done"></td><td>V7</td><td>Mac on WORK, v2rayN quit</td><td>In Terminal: <code>dig +short TXT o-o.myaddr.l.google.com</code> (the resolver Google sees); compare with the same command on the provider's network without VPN</td><td>A different address from the provider's resolver: DNS goes through the server, not the local provider.</td></tr>
     </tbody>
@@ -1628,7 +1695,7 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
 <section id="setup-stuck" aria-labelledby="setup-stuck-h">
   <h2 id="setup-stuck-h">When stuck</h2>
   <div class="cards">
-    <article class="card"><h3>Page does not open</h3><p>Check the cable is in LAN, Wi-Fi is off, GlobalProtect is disconnected, and the Mac is on DHCP (except during 1b). Replug the cable.</p></article>
+    <article class="card"><h3>Page does not open</h3><p>Check the cable is in LAN, Wi-Fi is first in the service order (or off), GlobalProtect is disconnected, and the Mac is on DHCP (except during 1b). Unplug and plug back the network cable at the Mac's adapter (never the router's power); check the adapter's address range; Renew DHCP Lease.</p></article>
     <article class="card"><h3>Flash failed, LED odd</h3><p>Nothing is lost: do 1b. Recovery mode normally lives in a separate part of the flash that an upgrade does not touch.</p></article>
     <article class="card"><h3>No internet after Podkop</h3><p>Services &rarr; Podkop &rarr; Stop; if internet returns, the link or server is the problem (check V2 from the phone app with the same link).</p></article>
     <article class="card"><h3>Need help in a new session</h3><p>Open the project in Claude Code and say "router setup, step N, here is the output". Paste output, never links or passwords.</p></article>

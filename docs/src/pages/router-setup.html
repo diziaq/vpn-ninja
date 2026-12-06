@@ -136,6 +136,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
     <li><a href="#podkop">5. Podkop</a></li>
     <li><a href="#verify">6. Verify</a></li>
     <li><a href="#backup">7. Backup, spare</a></li>
+    <li><a href="#travel">Travel: any Wi-Fi</a></li>
     <li><a href="#stock">8. Back to stock</a></li>
     <li><a href="#stuck">When stuck</a></li>
   </ol>
@@ -331,6 +332,11 @@ passwd</code></pre>
 <pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh</code></pre>
   <p>It must end with <code>Status: ONLINE</code>; otherwise its verdict names the missing part (no WAN address, no internet beyond the gateway, no names). By hand on the router: <code>ping -c 3 8.8.8.8</code>.</p>
   <h3>Option 2: someone else's Wi-Fi (hotel, apartment without cable)</h3>
+  <p><b>By script</b> (recommended; the computer on WORK by Wi-Fi or on the LAN cable): list the networks in range, then join one (its password asked hidden), check:</p>
+<pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --scan
+bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "&lt;network name&gt;"
+bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh</code></pre>
+  <p>Expected: <code>JOINED AND ONLINE</code>, then <code>ONLINE</code> (it checks the Wi-Fi uplink when no cable is in WAN). Back to the cable only: <code>-- --forget</code>. State: <code>-- --status</code>. By hand in the browser:</p>
   <ol class="steps">
     <li><b>Browser:</b> Network &rarr; Wireless. On the radio of the band you want (2.4 GHz reaches further) click <b>Scan</b>.</li>
     <li>Next to the network click <b>Join Network</b>. Do <b>not</b> tick "Replace wireless configuration". Name: <code>wwan</code>. Enter its password. Firewall zone: <b>wan</b>. Submit, then Save &amp; Apply.</li>
@@ -349,7 +355,7 @@ passwd</code></pre>
   <h2 id="wifi-h">4. Wi-Fi from the router</h2>
   <p><b>By script</b> (recommended), on the <b>Mac</b> in the repository folder. First look (read-only), then set it up: it asks the root password once, then the Wi-Fi key <b>hidden</b> (never shown or logged; from the password manager, 8-63 characters), sets the values below on both radios, switches them on and checks the result:</p>
 <pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
-bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country GE</code></pre>
+bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country GE</code></pre>
   <p>(<code>RU</code> instead of <code>GE</code> once in Russia.) It must end with <code>APPLIED: 2 access points running</code>; then W3 below with a phone. The same by hand in the browser:</p>
   <p>Fresh OpenWrt usually starts with Wi-Fi switched off. <b>Browser:</b> Network &rarr; Wireless. For <b>each radio</b> (2.4 GHz and 5 GHz) click <b>Edit</b>:</p>
   <ol class="steps">
@@ -462,6 +468,64 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
     <li><b>Browser:</b> System &rarr; Backup / Flash Firmware &rarr; <b>Generate archive</b>. The file contains the VLESS link and Wi-Fi passwords: store it in the password manager as an attachment, not in the project or a chat.</li>
     <li><b>Spare unit:</b> steps 1 and 2 on the spare, then System &rarr; Backup / Flash Firmware &rarr; <b>Restore backup</b> with that archive. Then install Podkop (step 5, install part only; settings come from the backup) and run step 6. Same model, so the backup restores 1:1. Do this only after the spare's return window has closed, or once you are sure to keep it.</li>
   </ol>
+</section>
+
+<section id="travel" aria-labelledby="travel-h">
+  <h2 id="travel-h">Travel: the router on any Wi-Fi, from any computer or phone (no scripts)</h2>
+  <p>In a hotel or a flat without a cable, the router takes its internet from that place's Wi-Fi and keeps serving <b>WORK</b> through the server. Proven on unit 1 (2026-12-06): no cables, exit at the server, about 47 Mbit/s. Everything below needs only a browser, or a terminal with <code>ssh</code>. Two things to know: one radio does both jobs, so WORK on that band moves to the other network's channel (WORK drops for a few seconds while it switches); and the router's power stays plugged in throughout.</p>
+  <h3>1. Get onto the router</h3>
+  <ol>
+    <li>Power the router (USB-C, 5 V / 3 A). Wait 2 minutes.</li>
+    <li>Join the Wi-Fi <b>WORK</b> with its key (password manager) from a laptop or phone; or plug a laptop into the router's LAN socket. Quit any VPN app on that device.</li>
+    <li>Browser: <code>http://10.77.0.1</code> &rarr; log in as <b>root</b> with the router's root password.</li>
+  </ol>
+  <h3>2. Join the place's Wi-Fi (browser)</h3>
+  <ol>
+    <li><b>Network &rarr; Wireless</b>. On the radio whose band the place's Wi-Fi uses (2.4 GHz reaches further; unsure: try 2.4 GHz first), click <b>Scan</b>.</li>
+    <li>Find the place's network (strongest signal: the number closest to 0, e.g. -55 better than -80) &rarr; <b>Join Network</b>.</li>
+    <li>In the form: leave <b>Replace wireless configuration</b> unticked; <b>Name of the new network</b> <code>wwan</code>; <b>WPA passphrase</b>: the place's Wi-Fi password (empty for an open network); <b>Create / Assign firewall-zone</b>: <code>wan</code> &rarr; <b>Submit</b>.</li>
+    <li>On the next page keep the defaults &rarr; <b>Save</b> &rarr; then at the top <b>Save &amp; Apply</b>. WORK drops for a few seconds; rejoin it if your device does not by itself.</li>
+  </ol>
+  <h3>3. Check</h3>
+  <ul>
+    <li><b>Network &rarr; Interfaces</b>: the line <b>WWAN</b> shows an IPv4 address and received bytes growing.</li>
+    <li>On the device on WORK, open a "what is my IP" page (e.g. <code>https://checkip.amazonaws.com</code>): it must show the <b>server's</b> address, not the place's.</li>
+    <li>From a terminal: <code>ssh root@10.77.0.1</code>, then <code>ifstatus wwan | grep '"address"'</code> (an address) and <code>wget -q -O /dev/null --no-check-certificate https://8.8.8.8 &amp;&amp; echo CONNECTS</code>.</li>
+  </ul>
+  <h3>4. If it does not work</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>What you see</th><th>Do</th></tr></thead>
+    <tbody>
+      <tr><td>The place's network is not in the scan.</td><td>Scan on the other radio; move the router nearer to the place's access point; names are exact (capitals, spaces).</td></tr>
+      <tr><td>WWAN gets no address.</td><td>Wrong password: Network &rarr; Wireless &rarr; Edit on the <code>wwan</code> row &rarr; Wireless Security &rarr; Key &rarr; Save &amp; Apply. Weak signal (below -80): move the router.</td></tr>
+      <tr><td>WWAN has an address, but nothing loads (a hotel with a <b>login page</b>).</td><td>Services &rarr; Podkop &rarr; <b>Stop</b>; on the device on WORK open any plain <code>http://</code> address (e.g. <code>http://neverssl.com</code>); the login page appears: accept it; then Podkop &rarr; <b>Start</b>.</td></tr>
+      <tr><td>Sites load, but show the place's address, not the server's.</td><td>Podkop is stopped: Services &rarr; Podkop &rarr; Start. Still: the server's link (cookbook "Put a new server link into the router").</td></tr>
+      <tr><td>Nothing loads, with Podkop stopped too.</td><td>The place's Wi-Fi itself has no internet: check with a phone on it directly.</td></tr>
+      <tr><td>WORK disappears and does not come back within a minute.</td><td>Reboot the router: <code>ssh root@10.77.0.1 reboot</code>, or, only if you cannot reach it at all, its power: unplug, wait 10 seconds, plug in (nothing is being written then).</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The same by terminal (any computer with ssh)</h3>
+  <p><code>ssh root@10.77.0.1</code>, then (replace the name and the password; <code>2g</code> radio is <code>radio0</code>, 5 GHz <code>radio1</code>):</p>
+<pre><code>uci set wireless.wwan=wifi-iface
+uci set wireless.wwan.device='radio0'
+uci set wireless.wwan.mode='sta'
+uci set wireless.wwan.network='wwan'
+uci set wireless.wwan.ssid='Place WiFi name'
+uci set wireless.wwan.encryption='psk2'
+uci set wireless.wwan.key='the password'
+uci set network.wwan=interface
+uci set network.wwan.proto='dhcp'
+uci add_list firewall.@zone[1].network='wwan'
+uci commit; wifi reload; /etc/init.d/network reload</code></pre>
+  <p class="small">An open network: <code>encryption='none'</code> and no key line. <code>@zone[1]</code> is the wan zone on a fresh OpenWrt (check: <code>uci get firewall.@zone[1].name</code> prints <code>wan</code>). The password is then in this terminal's scrollback: clear it (Cmd+K on a Mac).</p>
+  <h3>Back to the cable only (leaving)</h3>
+  <ul>
+    <li><b>Browser:</b> Network &rarr; Wireless &rarr; <b>Remove</b> on the <code>wwan</code> row; Network &rarr; Interfaces &rarr; <b>Delete</b> on WWAN &rarr; Save &amp; Apply.</li>
+    <li><b>Terminal:</b> <code>uci delete wireless.wwan; uci delete network.wwan; uci del_list firewall.@zone[1].network='wwan'; uci commit; wifi reload; /etc/init.d/network reload</code></li>
+    <li>With the Mac's scripts: <code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --forget</code> (joining by script: <code>--scan</code>, then <code>--secret "Password of the network" -- --join --ssid "&lt;name&gt;"</code>).</li>
+  </ul>
+  <h3>Rename WORK (optional)</h3>
+  <p>Over the LAN cable (devices on WORK drop at the rename). Browser: Network &rarr; Wireless &rarr; Edit on each of the two WORK rows &rarr; Interface Configuration &rarr; <b>ESSID</b> &rarr; Save; then Save &amp; Apply. Script: <code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU --ssid "&lt;new name&gt;"</code> (type the same key). Devices then join the new name once with the same key.</p>
 </section>
 
 <section id="stock" aria-labelledby="stock-h">

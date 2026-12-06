@@ -1,9 +1,9 @@
 #!/bin/sh
 # shellcheck disable=SC2086,SC2018,SC2019  # uci section names are plain identifiers; country codes are ASCII letters
-# wifi.sh v1.0 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
+# wifi.sh v1.1 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
 # POSIX sh, not bash: it runs on the router. From the Mac:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
-#   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country GE
+#   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country GE
 #
 # --check (read-only): per radio its band, country, channel, width and on/off; per network name its radio, security
 #   and on/off; the regulatory country actually in force (W1: must not be CN on a CN unit) and the running access
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$mode" ] || { echo "error: --check or --apply is required"; exit 2; }
 echo "==== EVIDENCE ===="
-echo "Script:     router/wifi.sh v1.0"
+echo "Script:     router/wifi.sh v1.1"
 echo "Parameters: --$mode${country:+ --country=$country} --ssid=$ssid"
 
 check() {
@@ -64,7 +64,10 @@ if [ "$state" != 2 ]; then
 fi
 # the key: asked hidden, never echoed, never written to the log (only to the router's settings)
 printf 'Wi-Fi key for %s (from the password manager, 8-63 characters; nothing is shown while typing): ' "$ssid"
-stty -echo 2>/dev/null; read -r key; stty echo 2>/dev/null; echo
+if [ -t 0 ]; then   # typed on a terminal: only when echo can really be switched off (BusyBox may lack stty, L63)
+    command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the Mac: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
+    stty -echo; read -r key; stty echo; echo
+  else read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
 len=$(printf '%s' "$key" | wc -c | tr -d ' ')
 if [ "$len" -lt 8 ] || [ "$len" -gt 63 ]; then echo "The key has $len characters; 8 to 63 are needed."; echo; echo "Status:     REFUSED: key length"; echo "==== END ===="; exit 1; fi
 for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do

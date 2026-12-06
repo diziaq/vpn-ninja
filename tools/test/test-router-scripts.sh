@@ -27,6 +27,7 @@ docker cp "$root/router/state.sh" "$cid:/tmp/state.sh" >/dev/null
 docker cp "$root/router/set-lan.sh" "$cid:/tmp/set-lan.sh" >/dev/null
 docker cp "$root/router/uplink.sh" "$cid:/tmp/uplink.sh" >/dev/null
 docker cp "$root/router/wifi.sh" "$cid:/tmp/wifi.sh" >/dev/null
+docker cp "$root/router/join-wifi.sh" "$cid:/tmp/join-wifi.sh" >/dev/null
 inct 'mkdir -p /stub /overlay && touch /etc/config/network /etc/config/dhcp
 uci -q get network.lan >/dev/null || { uci set network.lan=interface; uci set network.lan.ipaddr=192.168.1.1/24; uci commit network; }
 printf "#!/bin/sh\necho \"/dev/ubi0_2 on /overlay type ubifs (rw,noatime)\"\n" > /stub/mount
@@ -171,6 +172,57 @@ else
   echo "skip kit-install: no kit in .private/downloads/router-kit/apk-25.12.6"
 fi
 
+# join-wifi.sh: scan, join (password hidden, wwan in the wan zone, online), status, forget, a missing network
+inct 'cat > /etc/config/firewall <<"EOF"
+config zone "lan_zone"
+	option name "lan"
+	list network "lan"
+config zone "wan_zone"
+	option name "wan"
+	list network "wan"
+EOF
+cat > /stub/iwinfo <<"EOF"
+#!/bin/sh
+case "$2" in
+  scan) case "$1" in
+    phy0-ap0) printf "Cell 01 - Address: 02:00:00:00:00:01\n          ESSID: \"Hotel WiFi\"\n          Mode: Master  Channel: 6\n          Signal: -61 dBm  Quality: 49/70\n          Encryption: WPA2 PSK (CCMP)\nCell 02 - Address: 02:00:00:00:00:02\n          ESSID: \"Cafe\"\n          Mode: Master  Channel: 11\n          Signal: -75 dBm  Quality: 35/70\n          Encryption: none\n" ;;
+    phy1-ap0) printf "Cell 01 - Address: 02:00:00:00:00:03\n          ESSID: \"Hotel WiFi\"\n          Mode: Master  Channel: 44\n          Signal: -70 dBm  Quality: 40/70\n          Encryption: WPA2 PSK (CCMP)\n" ;;
+  esac ;;
+esac
+EOF
+printf "#!/bin/sh\ncat <<J\n{ \"radio0\": { \"interfaces\": [ { \"ifname\": \"phy0-ap0\" } ] }, \"radio1\": { \"interfaces\": [ { \"ifname\": \"phy1-ap0\" } ] } }\nJ\n" > /stub/ubus
+cat > /stub/jsonfilter <<"EOF"
+#!/bin/sh
+r=$(echo "$2" | sed -n "s/^@\.\([a-z0-9]*\)\..*/\1/p"); [ "$r" = radio0 ] && echo phy0-ap0; [ "$r" = radio1 ] && echo phy1-ap0; true
+EOF
+cat > /stub/ifstatus <<"EOF"
+#!/bin/sh
+if [ "$1" = wwan ]; then [ -n "$FAKE_WWAN_ADDR" ] || { [ -n "$(uci -q get network.wwan)" ] && echo "{ \"up\": false }" && exit 0; exit 1; }
+  printf "{ \"up\": true, \"ipv4-address\": [ { \"address\": \"%s\" } ], \"route\": [ { \"nexthop\": \"192.0.2.1\" } ] }\n" "$FAKE_WWAN_ADDR"; exit 0; fi
+[ -n "$FAKE_WAN_ADDR" ] || { echo "{ \"up\": false }"; exit 0; }
+printf "{ \"up\": true, \"l3_device\": \"eth1\", \"ipv4-address\": [ { \"address\": \"%s\", \"mask\": 24 } ], \"route\": [ { \"target\": \"0.0.0.0\", \"mask\": 0, \"nexthop\": \"%s\" } ] }\n" "$FAKE_WAN_ADDR" "${FAKE_WAN_GW:-192.0.2.1}"
+EOF
+chmod +x /stub/iwinfo /stub/ubus /stub/jsonfilter /stub/ifstatus
+rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+run j1 sh /tmp/join-wifi.sh --scan
+[[ "$(cat "$tmp/j1.rc")" -eq 0 ]] && has j1 'Hotel WiFi +channel 6 +signal -61' && has j1 'Cafe +channel 11' && has j1 'Hotel WiFi +channel 44' \
+  && ok "join-wifi --scan: networks per band with channel, signal, security" || { bad "join-wifi scan (exit $(cat "$tmp/j1.rc"))"; cat "$tmp/j1.out"; }
+docker cp "$root/router/join-wifi.sh" "$cid:/tmp/join-wifi.sh" >/dev/null
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --join --ssid "Hotel WiFi"' <<< "hotelpass1" > "$tmp/j2.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'JOINED AND ONLINE: "Hotel WiFi" on radio0' "$tmp/j2.out" && [[ "$(inct 'uci -q get wireless.wwan.mode')" == sta ]] \
+  && [[ "$(inct 'uci -q get wireless.wwan.encryption')" == psk2 ]] && inct "uci -q get firewall.wan_zone.network | grep -qw wwan" && [[ "$(inct 'uci -q get network.wwan.proto')" == dhcp ]] \
+  && ok "join-wifi --join: the strongest band chosen, sta + psk2, dhcp, in the wan zone, online" || { bad "join-wifi join (exit $rc)"; cat "$tmp/j2.out"; }
+! grep -q hotelpass1 "$tmp/j2.out" && ok "join-wifi --join: the password never appears in the output" || bad "join-wifi password shown"
+run j3 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --status
+has j3 'Status: +ONLINE through the Wi-Fi uplink' && ok "join-wifi --status: online" || { bad "join-wifi status"; cat "$tmp/j3.out"; }
+run j6 FAKE_WAN_ADDR= FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/uplink.sh
+has j6 'uplink: wwan \(Wi-Fi' && has j6 'Status: +ONLINE' && ok "uplink --iface auto: no cable, the Wi-Fi uplink checked" || { bad "uplink wwan"; cat "$tmp/j6.out"; }
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/join-wifi.sh --join --ssid "Nowhere"' <<< "x" > "$tmp/j4.out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] && grep -q 'NOT FOUND: no network named "Nowhere"' "$tmp/j4.out" && ok "join-wifi --join: a network not in range is named" || bad "join-wifi not found (exit $rc)"
+run j5 sh /tmp/join-wifi.sh --forget
+[[ "$(cat "$tmp/j5.rc")" -eq 0 ]] && ! inct 'uci -q get wireless.wwan' >/dev/null && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan" \
+  && ok "join-wifi --forget: wwan removed from wireless, network and the firewall" || { bad "join-wifi forget (exit $(cat "$tmp/j5.rc"))"; cat "$tmp/j5.out"; }
+
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
 mkdir -p "$tmp/bin" "$tmp/remote"
 cat > "$tmp/bin/ssh" <<EOF
@@ -194,6 +246,12 @@ lg=$(find "$tmp/logs" -name 'EVIDENCE-router-hello-*.txt' | head -n 1)
   && ok "run-on-router: copied, ran with the options, logged, exit code passed, one shared connection" || { bad "run-on-router (exit $rc)"; cat "$tmp/r.out"; }
 rc=0; FAKE_COPY_FAIL=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs2" < /dev/null > "$tmp/r2.out" 2>&1 || rc=$?
 [[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 192.168.1.1' "$tmp/r2.out" && ok "run-on-router: a failed copy ends with exit 4 and the next check" || { bad "run-on-router copy failure (exit $rc)"; cat "$tmp/r2.out"; }
+# --secret: asked on the Mac, handed to the script on its input; never left in the log even if the script prints it
+printf '#!/bin/sh\nread -r k\necho "router got ${#k} characters"\necho "careless: $k"\n' > "$root/router/.test-$$/takes.sh"
+rc=0; printf 'Sup3rSecret!\n' | RUN_ON_ROUTER_NO_TTY=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/takes.sh" --log-dir "$tmp/logs4" --secret "Key" > "$tmp/r4.out" 2>&1 || rc=$?
+lg4=$(find "$tmp/logs4" -name 'EVIDENCE-router-takes-*.txt' | head -n 1)
+[[ "$rc" -eq 0 ]] && grep -q 'router got 12 characters' "$lg4" && ! grep -q 'Sup3rSecret!' "$lg4" && grep -q 'careless: \*\*\*\*' "$lg4" && grep -q 'masked in the log' "$lg4" \
+  && ok "run-on-router --secret: handed over on input, masked in the log even when printed" || { bad "run-on-router --secret (exit $rc)"; cat "$tmp/r4.out"; }
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script server/health-check.sh --log-dir "$tmp/logs3" < /dev/null > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "run-on-router: only router/*.sh scripts" || bad "run-on-router accepted a server script (exit $rc)"
 

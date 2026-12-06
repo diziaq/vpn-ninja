@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# router-vpn-check.sh v1.0 - from a Mac behind the travel router (cable or WORK Wi-Fi), with no VPN client running:
+# router-vpn-check.sh v1.1 - from a Mac behind the travel router (cable or WORK Wi-Fi), with no VPN client running:
 # does the router send this Mac's traffic and DNS through the server? Read-only. Router setup step 6 (V2, V7).
 #
 # Checks: no VPN client on the Mac (it would test itself, not the router); what websites see (two address services on
@@ -9,6 +9,7 @@
 #   THROUGH THE SERVER   websites see --server-ip;
 #   NOT THROUGH          websites see another address (the router sends this Mac direct);
 #   NO INTERNET          nothing answers (Podkop down, the server's relay down: Router setup "When stuck").
+# v1.1: the resolver lookup is tried 3 times (behind Podkop it went unanswered in 2 of 3 runs on 2026-12-06).
 # Writes <log-dir>/EVIDENCE-router-vpn-<label>-<time>.txt.
 #
 # Usage:  bash mac/router-vpn-check.sh --server-ip <the server's address> [--label V2] [--bytes 10M] [--log-dir DIR]
@@ -32,7 +33,7 @@ p_complete
 case "$bytes_arg" in *K) bytes=$(( ${bytes_arg%K} * 1000 )) ;; *M) bytes=$(( ${bytes_arg%M} * 1000000 )) ;;
   *) echo "error: --bytes '$bytes_arg' is not like 500K or 10M" >&2; exit 2 ;; esac
 log="$out_dir/EVIDENCE-router-vpn-$label-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-vpn-check.sh 1.0 "$log" "$label, expected exit $server"
+f_begin router-vpn-check.sh 1.1 "$log" "$label, expected exit $server"
 echo "Expected time: about 30 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 
@@ -47,7 +48,7 @@ echo "  $seen"
 ip="${seen%% *}"
 
 sec "DNS (V7)"
-res=$(f_resolver_seen)
+res="no answer"; for _ in 1 2 3; do res=$(f_resolver_seen); [ "$res" != "no answer" ] && break; sleep 2; done   # the TXT lookup is sometimes unanswered at first
 echo "  resolver Google sees for this Mac's lookups: $res  (must not be the local provider's resolver)"
 echo "  resolvers macOS uses: $(f_resolver_routes | tr '\n' ';' | sed 's/;$//; s/;/; /g')"
 

@@ -20,7 +20,7 @@ the router's web page `http://10.77.0.1`.
 - **Check:** `ssh root@10.77.0.1` accepts only the new one.
 
 ### Change the Wi-Fi key of WORK
-- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country RU` (the key is asked hidden).
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU` (the key is asked hidden).
 - **By hand (browser):** LuCI &rarr; Network &rarr; Wireless &rarr; **Edit** on the first WORK line &rarr; Wireless Security &rarr; Key &rarr; Save; the same on the second WORK line &rarr; **Save &amp; Apply**.
 - **Check:** a phone forgets WORK, joins again with the new key. Every device needs the new key once.
 
@@ -48,6 +48,14 @@ the router's web page `http://10.77.0.1`.
 ### Reboot the router
 - **By hand:** `ssh root@10.77.0.1 reboot` (the command, never the power); wait 2 minutes.
 - **Check by script:** `bash mac/router-reach.sh` (REACHABLE). **By hand:** `ping -c 3 10.77.0.1` answers; LuCI opens.
+
+### Use the router on someone else's Wi-Fi (hotel, cafe; no cable)
+- **By script:** list, join (the password is asked hidden), check:
+  `bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --scan`, then `bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "<name>"`, then `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` (ONLINE). Back to the cable only: `... -- --forget`.
+- **By hand (browser):** LuCI &rarr; Network &rarr; Wireless &rarr; **Scan** on a radio &rarr; **Join Network** next to it &rarr; leave "Replace wireless configuration" unticked &rarr; Name `wwan`, its password, Firewall zone `wan` &rarr; Submit &rarr; Save &amp; Apply.
+- **From any computer or phone, no scripts, step by step with every failure:** the Router setup tab, section "Travel: the router on any Wi-Fi".
+- **A login page (hotel):** Services &rarr; Podkop &rarr; Stop; on a device on WORK open any `http://` address, accept the page; then Podkop &rarr; Start.
+- **Check:** `bash mac/router-vpn-check.sh --server-ip <server>` (THROUGH THE SERVER); by hand `curl -s https://checkip.amazonaws.com` prints the server's address.
 
 ### Is the router healthy (keeps its settings)?
 - **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/state.sh` &rarr; `Status: READY`.
@@ -85,7 +93,7 @@ the router's web page `http://10.77.0.1`.
 Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi changes drop the Wi-Fi devices for a few seconds.
 
 ### Wi-Fi name (instead of WORK)
-- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country RU --ssid <new name>` (type the same key).
+- **By script:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU --ssid <new name>` (type the same key).
 - **By hand (terminal):** `ssh root@10.77.0.1`, then:
   ```
   uci set wireless.default_radio0.ssid='NEWNAME'

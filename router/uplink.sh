@@ -1,5 +1,5 @@
 #!/bin/sh
-# uplink.sh v1.1 - read-only: does the router have internet on its WAN side, and if not, which part is missing?
+# uplink.sh v1.2 - read-only: does the router have internet on its WAN side, and if not, which part is missing?
 # POSIX sh, not bash: it runs on the router. From the Mac:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh
 #
@@ -11,23 +11,36 @@
 #   NO NAMES       addresses answer, names do not (DNS): wait a minute, or check Podkop's DNS later;
 #   NO INTERNET    WAN has an address but nothing beyond the gateway answers;
 #   NO WAN ADDRESS the WAN side got no address: cable in WAN? the home router hands out addresses? (PPPoE: ask).
+# v1.2: --iface wan|wwan|auto: checks the Wi-Fi uplink of router/join-wifi.sh too (auto: the cable, else Wi-Fi).
 # v1.1: a real HTTPS connection by address decides, not ping (the provider on unit 1's line ignored ping); names
 #       answering while nothing connects is named: a line tied to another device (2026-12-06).
 # Exit: 0 ONLINE, 1 otherwise, 2 not an OpenWrt system.
 # no test of bash-isms: tested by tools/test/test-router-scripts.sh in an OpenWrt container.
 
 [ -f /etc/openwrt_release ] || { echo "error: not an OpenWrt system"; exit 2; }
+iface=auto
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --iface) iface="${2:-}"; shift 2 ;;
+    *) echo "error: unknown option $1 (accepted: --iface wan|wwan|auto)"; exit 2 ;;
+  esac
+done
+if [ "$iface" = auto ]; then   # the cable (wan) unless it has no address and a Wi-Fi uplink (wwan, router/join-wifi.sh) exists
+  iface=wan
+  ifstatus wan 2>/dev/null | grep -q '"address": "[0-9]' || { ifstatus wwan >/dev/null 2>&1 && iface=wwan; }
+fi
 echo "==== EVIDENCE ===="
-echo "Script:     router/uplink.sh v1.1"
+echo "Script:     router/uplink.sh v1.2"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC (router clock)"
 
 echo
 echo "---- WAN side ----"
-wan=$(ifstatus wan 2>/dev/null)
+wan=$(ifstatus "$iface" 2>/dev/null)
 up=$(echo "$wan" | grep -o '"up": [a-z]*' | head -n 1 | awk '{print $2}')
 addr=$(echo "$wan" | sed -n 's/.*"address": "\([0-9.]*\)".*/\1/p' | head -n 1)
 gw=$(echo "$wan" | sed -n 's/.*"nexthop": "\([0-9.]*\)".*/\1/p' | head -n 1)
 dev=$(echo "$wan" | sed -n 's/.*"l3_device": "\([^"]*\)".*/\1/p' | head -n 1)
+echo "  uplink: $iface ($( [ "$iface" = wwan ] && echo 'Wi-Fi, router/join-wifi.sh' || echo 'the WAN cable'))"
 echo "  WAN interface: up=${up:-?}, device ${dev:-?}, address ${addr:-none}, gateway ${gw:-none}"
 lan=$(uci -q get network.lan.ipaddr)
 echo "  LAN address: ${lan:-?}"
@@ -54,7 +67,8 @@ echo "  router clock year: $year$([ "$year" -lt 2026 ] && echo '  (far off: cert
 echo
 echo "---- Verdict ----"
 if [ -z "$addr" ]; then
-  echo "  NO WAN ADDRESS: the WAN side got no address."
+  echo "  NO WAN ADDRESS: the $iface side got no address."
+  [ "$iface" = wwan ] && echo "  Wi-Fi uplink: wrong password, a weak signal, or a login page network: router/join-wifi.sh --status."
   echo "  Check: the cable from the home router is in the socket marked WAN, and its other end in a LAN socket of the"
   echo "  home router (lights on at both ends). Unplug and plug it back. Still nothing: the home router may need a login"
   echo "  (PPPoE) or give no addresses on that socket: stop and ask. Or join a Wi-Fi instead (Router setup, step 3)."

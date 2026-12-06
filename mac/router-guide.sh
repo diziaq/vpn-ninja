@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329,SC2001,SC2016  # parameters from lib/params.sh; steps are called as st_$cur; sed indents help; the ps check runs in its own sh
-# router-guide.sh v1.0 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
+# router-guide.sh v1.1 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
 #
 # Every step shows PREPARE (what must be true first), ACT (what you do, or what the guide runs), CHECK (the committed
 # script that measures it), EXPECTED and IF UNEXPECTED (built from every case met while setting up unit 1, 2026-12-05/06:
@@ -9,6 +9,7 @@
 # --from STEP resumes. --list prints every step card and runs nothing (a printable checklist).
 # Needs no internet (the server's address and the kit come as parameters). Writes its own log plus each check's log.
 #
+# v1.1: the Wi-Fi key is asked on the Mac (run-on-router.sh --secret): the router echoed it into the log (L63).
 # Usage:  bash mac/router-guide.sh [--list] [--from STEP] [--server-ip IP] [--kit DIR] [--country RU] [--log-dir DIR]
 #         (VPN_LOG_DIR, VPN_KIT supply --log-dir and --kit: source .private/paths.env)
 # Steps:  mac flash ready password lan uplink wifi kit podkop verify resilience backup
@@ -159,14 +160,14 @@ EOF
 
 st_wifi() { card wifi "the router's Wi-Fi WORK" <<EOF
 P: a new Wi-Fi key in the password manager (8-63 characters): devices type it once to join WORK.
-A: the guide runs router/wifi.sh --apply --country $country: root password, then the Wi-Fi key (hidden, never logged).
+A: the guide runs router/wifi.sh --apply --country $country: the Wi-Fi key asked hidden on the Mac, then the root password.
 C: router/wifi.sh: two access points with power; the region in force (W1); then a phone (W3).
 E: APPLIED: 2 access points running; W1 not CN; the phone joins WORK and holds 5 GHz two rooms away.
 U: W1 still CN: this CN unit stays SPARE (note the output, ask). Fewer than 2 running: --check again in a minute.
    Old devices cannot join: WPA2-PSK instead (Router setup step 4).
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped wifi"; return 0; }
-  checked "Run the step again; see Router setup step 4." onrouter "$router" router/wifi.sh --apply --country "$country" || return 0
+  checked "Run the step again; see Router setup step 4." bash "$S/mac/run-on-router.sh" --router "$router" --script router/wifi.sh --log-dir "$out_dir" --secret "Wi-Fi key for WORK" -- --apply --country "$country" || return 0
   if confirm "W3: does a phone see WORK, join it, and hold it two rooms away?"; then passed="$passed wifi"; else skipped="$skipped wifi(W3)"; fi; }
 
 st_kit() { card kit "Podkop from the offline kit" <<'EOF'
@@ -242,7 +243,7 @@ if [ "$list" -eq 1 ]; then
   for cur in $STEPS; do "st_$cur"; done; hr; exit 0
 fi
 log="$out_dir/EVIDENCE-router-guide-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-guide.sh 1.0 "$log"
+f_begin router-guide.sh 1.1 "$log"
 echo "Steps: $STEPS. Progress file: $out_dir/router-guide.state (--from STEP resumes)."
 started=0; [ -z "$from" ] && started=1
 for cur in $STEPS; do

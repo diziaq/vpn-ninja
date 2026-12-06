@@ -172,6 +172,12 @@ STEPS = [
          goal="Reproducible numbers per mode (TP-Link Wi-Fi/LAN, BERYL by cable, WORK, repeater, provider line) before the second router.",
          did=["speed-test.sh, speed-compare.sh, perf.sh, wan-mac.sh, cleanup.sh; SPEED.md modes M1-M8."],
          evidence=["docs/SPEED.md"], lessons=[], better=[]),
+    dict(id="runbook", n=22, title="Generic runbook (guide/)", date="after speed", status="planned", stage="Runbook",
+         result="A reusable handbook for any country and situation of this kind, without this project's dates and names.",
+         goal="Anyone can set up and operate the same system from scratch, with the same rigour, using engineering terms instead of this case's specifics.",
+         did=["Map first; build-once procedures; operate; troubleshoot by symptom; reference. Prepare, act, check, expected, if unexpected; script and by hand.",
+              "Generic terms: restrictive network, blocked site, unreachable service, home router, travel router, camouflage site."],
+         evidence=["docs/NEXT-STEPS.md (Now, item 2)"], lessons=[], better=[]),
     dict(id="beryl2", n=22, title="BERYL-150F with the guided setup", date="next", status="planned", stage="Router",
          result="The spare set up by router-guide.sh alone: its first real run.",
          goal="Prove the guided setup on a fresh unit.",
@@ -276,6 +282,7 @@ PHASE_LANE = {   # stage -> (phase, lane) for the Map tab's journey
     "Server C": ("Servers", "server"), "Second server": ("Servers", "server"),
     "Mac client": ("Clients", "mac"), "Router": ("Routers", "router"),
     "Others": ("Russia", "people"), "Arrive": ("Russia", "people"), "Later": ("Maintain", "server"),
+    "Runbook": ("Maintain", "probes"),
 }
 for _i, _s in enumerate(STEPS):
     _s["n"] = _i + 1

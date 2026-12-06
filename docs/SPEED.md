@@ -4,12 +4,21 @@ For the user, with the Mac, BERYL-7C95 (set up), TPLINK-2195 (TP-Link TL-WR940N,
 line). Terms: [glossary](GLOSSARY.md). Goal: numbers that can be repeated, per mode, and a decision on how BERYL is
 best connected (behind TPLINK-2195, on the provider's line itself, or by Wi-Fi).
 
+## The easy way: all modes in one sitting
+
+`bash mac/speed-series.sh --log-dir <new folder>` walks every mode below in the order with the fewest cable changes.
+Before each mode it **stops and shows what to plug where** (and which Wi-Fi, which app), waits for Enter (`s` skips the
+mode, `q` quits), then measures; BERYL's root password is asked once. It does the router actions itself (Podkop stop and
+start, joining TPLINK-2195's Wi-Fi with its password asked hidden, borrowing and restoring the WAN MAC) and ends with the
+comparison table. `--list` prints all mode cards; `--only "tplink-wifi tplink-lan"` or `--from beryl-lan` pick some.
+About 30-45 minutes. Then zip the folder and send it.
+
 ## How to measure (the same every time)
 
 - One place (the desk the Mac and routers sit on), the same time of day for a comparison, nothing else downloading.
 - **v2rayN quit** in every mode except M8 (a VPN app on the Mac would test itself, not the routers).
 - Every mode: `bash mac/speed-test.sh --label <mode>` in the repository folder (3 rounds, about 1-2 minutes): delay
-  to the gateway, connection setup, downloads from two sources (not Cloudflare), an upload, the address websites
+  to the gateway, connection setup, downloads from five sources (Google's download CDN, Selectel, OVH, Hetzner, Tele2; not Cloudflare; others with `--url`), each probed first: a source that does not answer 1 KB within 3 seconds is skipped and recorded as unreachable for that round (which sources a network blocks is itself a result), an upload, the address websites
   see, the Mac's Wi-Fi link. Small on purpose (D-24).
 - BERYL modes, in a second Terminal window **while** the test runs:
   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/perf.sh -- --sample 10` (processor, the engine's
@@ -83,7 +92,12 @@ which settings to change) is made from it and recorded in STATUS and DECISIONS.
 On 2026-12-06 BERYL on the provider's line got a provider address and name lookups, but no traffic, while TPLINK-2195
 works on that line (L62). Most likely the provider lets through only a registered hardware (MAC) address. Steps:
 
-1. **TPLINK-2195's WAN MAC:** its web page (the address printed on its sticker; with the Mac on its Wi-Fi it is the Mac's router address: System Settings &rarr; Network &rarr; Wi-Fi &rarr; Details &rarr; TCP/IP &rarr; Router) &rarr; Status
+1. **TPLINK-2195's WAN MAC** (the Mac on TPLINK-2195's Wi-Fi or a yellow LAN socket): browser **`http://192.168.0.1`**
+   (TPLINK-2195's address, measured on 2026-12-06; if it does not open: System Settings &rarr; Network &rarr; Wi-Fi &rarr;
+   Details &rarr; TCP/IP &rarr; Router shows it) &rarr; log in with its admin password (if never changed: the sticker or
+   `admin` / `admin`) &rarr; the **Status** page &rarr; section **WAN** &rarr; **MAC Address** (the newer TP-Link interface:
+   Advanced &rarr; Status &rarr; Internet). Menu names from memory (UNVERIFIED): tell the agent what the page shows. Write the
+   MAC down (not a secret, but keep it out of chats).
    &rarr; the WAN/Internet section &rarr; MAC Address. Write it down (not a secret, but keep it out of chats).
 2. **Swap the line:** the provider's cable out of TPLINK-2195's blue WAN socket into **BERYL's WAN** socket. TPLINK-2195 is
    then offline (only one device with that MAC on the line at a time).
@@ -113,7 +127,7 @@ works on that line (L62). Most likely the provider lets through only a registere
 | M2 or M3 at about 94 Mbit/s and `perf.sh` WAN link 100 | TPLINK-2195's sockets are the limit: BERYL on the provider's line (above) | the cable back |
 | M8 above M3 | the Mac's own VPN is faster than the router's: the router's processor or the TPLINK path; see the rows above | |
 
-TPLINK-2195 itself (no shell; its web page): keep its firmware current, its Wi-Fi channel the least used (its own
+TPLINK-2195 itself (no shell; its web page `http://192.168.0.1`): keep its firmware current, its Wi-Fi channel the least used (its own
 scan), width 20 MHz on a crowded 2.4 GHz band; nothing there affects BERYL behind its LAN socket except the 100 Mbit/s
 sockets (as far as recalled for this model).
 
@@ -123,4 +137,4 @@ sockets (as far as recalled for this model).
   (removes the setup leftovers: the kit copy, script copies, logs, shell history; never settings). Back to the cable
   only if the repeater stays unused: `... router/join-wifi.sh -- --forget`.
 - The Mac: the speed CSVs and logs stay in the log folder (they hold addresses: keep them out of git and chats).
-- TPLINK-2195: nothing to clean; a reboot from its web page if it was slow.
+- TPLINK-2195: nothing to clean; a reboot from its web page (`http://192.168.0.1` &rarr; System Tools &rarr; Reboot; menu name from memory) if it was slow.

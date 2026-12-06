@@ -6,7 +6,7 @@
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --restore
 # Why: on the provider's line itself BERYL got an address and name lookups but no traffic, while the home router works
 # there (L62): providers often let through only the registered device's WAN MAC. Borrowing that MAC (from the home
-# router's status page: "WAN MAC" / "Internet MAC") proves it in one try; the lasting fix is asking the provider to
+# router's status page, TPLINK-2195: http://192.168.0.1 -> Status -> WAN -> MAC Address) proves it in one try; the lasting fix is asking the provider to
 # register BERYL's own (docs/SPEED.md, "BERYL on the provider's line"). Only one of the two devices on the line at a
 # time. --clone / --restore change the WAN device's macaddr, reload the network, and refuse while the settings storage
 # is not ready (L61). Exit: 0 done, 1 refused, 2 wrong usage.

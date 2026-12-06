@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119,SC2086,SC2009  # parameters from lib/params.sh; f_public_ip_timed takes optional curl options; curl fields split on purpose
-# speed-test.sh v1.0 - the same speed measurements in any network mode, so modes can be compared (docs/SPEED.md).
+# speed-test.sh v1.2 - the same speed measurements in any network mode, so modes can be compared (docs/SPEED.md).
 #
 # Once per run: which way the Mac sends traffic (interface, gateway), its Wi-Fi link when on Wi-Fi (band, channel,
 # signal, noise, link rate), and the address websites see (two services on different networks: the VPN server's, or
 # not). Then --runs rounds of: delay and loss to the gateway; connection setup (TCP+TLS) to two sites; a download of
 # --bytes from each --url (not Cloudflare: blocked at times, L58); an upload of --upload. At the end the median of each
 # measurement, and a CSV with every value: <log-dir>/EVIDENCE-speed-<label>-<time>.csv beside the log.
+# v1.2: every source probed first (1 KB within 3 s) and skipped when silent, so the list keeps sources unreachable at
+#       times; their reachability per round is recorded (reach_<host>); the run fails only when no source works.
+# v1.1: default sources reachable from a restrictive network (OVH and Hetzner were not: Google's download CDN and
+#       Selectel, checked 2026-12-06); a failed connection setup is FAIL, not 0 ms; host names of http:// sources.
 # Small on purpose: every test through the VPN is also one connection to the server's camouflage site (D-24).
 #
 # Usage:  bash mac/speed-test.sh --label <mode, e.g. beryl-lan> [--runs 3] [--bytes 20M] [--upload 5M]
 #                                [--url URL ...] [--up-url URL] [--log-dir DIR]   (VPN_LOG_DIR supplies --log-dir)
 # Time: about 1-2 minutes with the defaults (depends on the speed).
 # Works with the bash macOS ships (3.2); built-in tools only.
-# Exit: 0 measured (every download worked at least once), 1 a source never worked, 2 wrong usage.
+# Exit: 0 measured (at least one source downloaded), 1 no source reachable, 2 wrong usage.
 set -u
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
@@ -24,8 +28,11 @@ p_def label   --label   req  name   -    "the mode measured, e.g. tplink-wifi5, 
 p_def runs    --runs    opt  int:1-10 3  "rounds"
 p_def bytes_arg --bytes opt  size   20M  "download per source and round (K or M)"
 p_def up_arg  --upload  opt  size   5M   "upload per round (K or M; 0 = none)"
-p_def urls    --url     list url    "https://proof.ovh.net/files/1Gb.dat
-https://fsn1-speed.hetzner.com/1GB.bin" "files to download ranges of (not Cloudflare)"
+p_def urls    --url     list url    "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg
+https://speedtest.selectel.ru/100MB
+https://proof.ovh.net/files/1Gb.dat
+https://fsn1-speed.hetzner.com/1GB.bin
+http://speedtest.tele2.net/100MB.zip" "files to download ranges of (not Cloudflare); each probed first, skipped if silent"
 p_def up_url  --up-url  opt  url    https://speed.cloudflare.com/__up "where the upload goes (Cloudflare: may be blocked; then n/a)"
 p_def out_dir --log-dir req  logdir -    "folder for the log and the CSV"
 p_parse "$@"
@@ -36,7 +43,7 @@ bytes=$(num "$bytes_arg"); upb=$(num "$up_arg")
 [ -n "$bytes" ] && [ -n "$upb" ] || { echo "error: --bytes/--upload like 500K or 20M (upload 0 = none)" >&2; exit 2; }
 stamp=$(date -u +%Y%m%d-%H%M%S)
 log="$out_dir/EVIDENCE-speed-$label-$stamp.txt"; csv="${log%.txt}.csv"
-f_begin speed-test.sh 1.0 "$log" "mode: $label"
+f_begin speed-test.sh 1.2 "$log" "mode: $label"
 echo "Expected time: about 1-2 minutes."
 echo "label,round,metric,value" > "$csv"
 rec() { echo "$label,$1,$2,$3" >> "$csv"; }
@@ -63,14 +70,22 @@ for r in $(seq 1 "$runs"); do
   fi
   for site in www.google.com www.amazon.com; do
     t=$(curl -s -o /dev/null --max-time 10 -w '%{time_appconnect}' "https://$site/" 2>/dev/null || echo "")
-    ms=$(awk -v t="${t:-0}" 'BEGIN { printf "%d", t * 1000 }')
-    echo "  connection setup to $site: ${ms} ms"; rec "$r" "setup_ms_${site#www.}" "$ms"
+    if awk -v t="${t:-0}" 'BEGIN { exit !(t > 0) }'; then
+      ms=$(awk -v t="$t" 'BEGIN { printf "%d", t * 1000 }'); echo "  connection setup to $site: ${ms} ms"; rec "$r" "setup_ms_${site#www.}" "$ms"
+    else echo "  connection setup to $site: FAIL (no connection within 10 s)"; rec "$r" "setup_ms_${site#www.}" ""; fi
   done
   while IFS= read -r u; do
     [ -n "$u" ] || continue
+    host=${u#*://}; host=${host%%/*}
+    # a probe of the first 1 KB within 3 seconds: a source that does not answer is not worth a download (some
+    # sources are unreachable from a restrictive network; which ones is itself a result)
+    pc=$(curl -s -r 0-1023 --connect-timeout 3 --max-time 3 -o /dev/null -w '%{http_code}' "$u" 2>/dev/null || true)
+    if [ "$pc" != 206 ] && [ "$pc" != 200 ]; then
+      echo "  source $host: unreachable (no answer in 3 s), skipped"; rec "$r" "reach_$host" 0; continue
+    fi
+    rec "$r" "reach_$host" 1
     o=$(curl -s -r "0-$((bytes - 1))" --max-time 90 -o /dev/null -w '%{http_code} %{size_download} %{speed_download}' "$u" 2>/dev/null || echo "000 0 0")
     set -- $o
-    host=${u#https://}; host=${host%%/*}
     if { [ "$1" = 206 ] || [ "$1" = 200 ]; } && [ "${2%.*}" -ge "$bytes" ]; then
       m=$(awk -v s="$3" 'BEGIN { printf "%.1f", s * 8 / 1e6 }'); echo "  download $bytes_arg from $host: $m Mbit/s"; rec "$r" "down_mbit_$host" "$m"
     else echo "  download from $host: FAIL (HTTP $1, ${2%.*} bytes)"; rec "$r" "down_mbit_$host" ""; fi
@@ -85,12 +100,15 @@ done
 
 sec "Medians over $runs round(s)"
 fail=0
-for m in $(tail -n +2 "$csv" | cut -d, -f3 | sort -u); do
+for m in $(tail -n +2 "$csv" | cut -d, -f3 | grep -v '^reach_' | sort -u); do
   vals=$(awk -F, -v k="$m" '$3 == k && $4 != "" {print $4}' "$csv" | sort -n)
   n=$(grep -c . <<< "$vals" || true)
-  if [ "$n" -eq 0 ]; then echo "  $m: no value"; case "$m" in down_*) fail=1 ;; esac; continue; fi
+  if [ "$n" -eq 0 ]; then echo "  $m: no value"; continue; fi
   med=$(awk -v n="$n" 'NR == int((n + 1) / 2) {print; exit}' <<< "$vals")
   echo "  $m: $med  (min $(head -n 1 <<< "$vals"), max $(tail -n 1 <<< "$vals"), $n value(s))"
 done
+awk -F, '$3 ~ /^down_mbit_/ && $4 != "" {ok = 1} END {exit !ok}' "$csv" || fail=1
+reach=$(awk -F, '$3 ~ /^reach_/ { h = $3; sub(/^reach_/, "", h); t[h]++; s[h] += $4 } END { for (h in t) printf "%s %d/%d; ", h, s[h], t[h] }' "$csv")
+echo "  sources reachable (rounds): ${reach:-none probed}"
 echo "  CSV: $csv"
-f_end "$([ "$fail" -eq 0 ] && echo "MEASURED: $label" || echo "MEASURED, A SOURCE NEVER WORKED: $label")" "$fail"
+f_end "$([ "$fail" -eq 0 ] && echo "MEASURED: $label" || echo "NO SOURCE REACHABLE: $label")" "$fail"

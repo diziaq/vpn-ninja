@@ -6,6 +6,26 @@ Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setu
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).
 
+## Now: the speed series, then the generic runbook
+
+1. **Speed series** (BERYL-7C95, TPLINK-2195): `bash mac/speed-series.sh --log-dir <folder>` (docs/SPEED.md); then the
+   decision how BERYL is connected, tuning only where a number shows it, `router/cleanup.sh -- --apply`.
+2. **Generic runbook in `guide/`** (after 1; **WRITE**, not yet started): new documentation for anyone setting up the same
+   kind of system for any country and situation, built from everything proven here. Principles:
+   - **Same as now:** a reader with no network knowledge; every procedure as prepare, act, check, expected, if
+     unexpected; each task by script and by hand; one topic per page, linked, not repeated; exact addresses and commands;
+     what is proven and what is not, marked.
+   - **Generic, not this case:** no dates, countries, providers, hosters, device names or people. Engineering terms
+     instead: "restrictive network" (filters or blocks traffic), "blocked site", "unreachable service", "the home router"
+     (the box on the provider's line), "the travel router", "the VPN server", "the camouflage site", "the provider's line
+     tied to one device", "a network that blocks a CDN at times". Values as placeholders (`<SERVER_IP>`, `<ROUTER_LAN>`).
+   - **Reviewed structure:** start from a map (what the parts are, which order, where you are), then build-once
+     procedures (server, client, router), then operate (checks, speed, maintenance), then troubleshoot (by symptom), then
+     reference (scripts, terms, decisions with their reasons, lessons as general rules). The incidents met here become
+     symptom entries and general rules, not stories.
+   - The current `docs/` stays as this project's record; `guide/` is the reusable handbook (its own index, offline,
+     built the same way).
+
 ## 0. Server A: check on 2026-12-03 after 07:00 EET
 
 - `bash mac/check-server.sh --name C --ip <ip>`: the 2 security updates installed (health v1.2 shows the install run), and

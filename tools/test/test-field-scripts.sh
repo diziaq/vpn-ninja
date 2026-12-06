@@ -25,6 +25,7 @@ case "$a" in
   *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] && [ "${FAKE_CF:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*) case "${FAKE_RELAY:-ok}" in ok) printf "0.07 0.15" ;; tcponly) printf "0.07 0.000000"; exit 28 ;; *) printf "0.000000 0.000000"; exit 28 ;; esac ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
+  *-r\ 0-1023*) case "$a" in *"${FAKE_SILENT:-no-such-host}"*) exit 28 ;; esac; printf 206 ;;
   *-r\ 0-*) printf "206 10000000 2.0" ;;
   *http_code*) printf "200 0.05 0.20 0.30" ;;
 esac'
@@ -210,9 +211,14 @@ rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" run "$tmp/v4" "$root/ma
 # 17. speed-test.sh: rounds, medians, a CSV with every value, the address websites see
 rc=$(FAKE_EXIT=$srv FAKE_CORES="" run "$tmp/sp1" "$root/mac/speed-test.sh" --label beryl-lan --runs 2 --bytes 10M --upload 1M --log-dir "$L")
 spcsv=$(find "$L" -name 'EVIDENCE-speed-beryl-lan-*.csv' | head -n 1)
-[[ "$rc" == 0 ]] && grep -q "websites see: $srv" "$tmp/sp1" && grep -q 'Round 2 of 2' "$tmp/sp1" && grep -qE 'down_mbit_proof.ovh.net: [0-9.]+ +\(min' "$tmp/sp1" \
+[[ "$rc" == 0 ]] && grep -q "websites see: $srv" "$tmp/sp1" && grep -q 'Round 2 of 2' "$tmp/sp1" && grep -qE 'down_mbit_dl.google.com: [0-9.]+ +\(min' "$tmp/sp1" && grep -q 'sources reachable (rounds): ' "$tmp/sp1" \
   && [[ -n "$spcsv" ]] && [[ "$(grep -c '^beryl-lan,' "$spcsv")" -ge 8 ]] && grep -q 'Status:     MEASURED: beryl-lan' "$tmp/sp1" \
   && ok "speed-test: 2 rounds, medians, CSV with every value, exit address shown" || { bad "speed-test (exit $rc)"; tail -n 25 "$tmp/sp1"; }
+rc=$(FAKE_EXIT=$srv FAKE_CORES="" FAKE_SILENT=selectel run "$tmp/sp3" "$root/mac/speed-test.sh" --label quick --runs 1 --bytes 10M --upload 0 --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'source speedtest.selectel.ru: unreachable (no answer in 3 s), skipped' "$tmp/sp3" && grep -q 'speedtest.selectel.ru 0/1' "$tmp/sp3" && grep -q 'dl.google.com 1/1' "$tmp/sp3" \
+  && ok "speed-test: a silent source is probed (3 s), skipped and recorded; the rest measured" || { bad "speed-test silent source (exit $rc)"; tail -n 15 "$tmp/sp3"; }
+rc=$(FAKE_EXIT=$srv FAKE_CORES="" FAKE_SILENT=http run "$tmp/sp4" "$root/mac/speed-test.sh" --label none --runs 1 --bytes 10M --upload 0 --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NO SOURCE REACHABLE' "$tmp/sp4" && ok "speed-test: no source reachable: exit 1, said so" || { bad "speed-test none reachable (exit $rc)"; tail -n 6 "$tmp/sp4"; }
 rc=$(run "$tmp/sp2" "$root/mac/speed-test.sh" --label x --bytes 5Q --log-dir "$L")
 [[ "$rc" == 2 ]] && ok "speed-test: a bad size is refused" || bad "speed-test bad size (exit $rc)"
 

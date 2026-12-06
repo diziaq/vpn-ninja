@@ -3,6 +3,7 @@
 # Test for router/state.sh and router/set-lan.sh (POSIX sh) in an OpenWrt 25.12.6 container, and for
 # mac/run-on-router.sh with a stub ssh. Router-only commands (mount, logread, reboot) are stubs that record calls.
 # The ready mark is a symbolic link to its number, as fstools writes it (a plain file in v1.0 hid a bug).
+# wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
 # Cases: state READY / NOT READY with an unclean last start, root password not set; set-lan refuses while the storage
 # is not ready, changes and "reboots" when ready (mask kept), says ALREADY SET, does nothing unconfirmed; run-on-router
@@ -25,6 +26,7 @@ inct() { docker exec "$cid" sh -c "$1"; }
 docker cp "$root/router/state.sh" "$cid:/tmp/state.sh" >/dev/null
 docker cp "$root/router/set-lan.sh" "$cid:/tmp/set-lan.sh" >/dev/null
 docker cp "$root/router/uplink.sh" "$cid:/tmp/uplink.sh" >/dev/null
+docker cp "$root/router/wifi.sh" "$cid:/tmp/wifi.sh" >/dev/null
 inct 'mkdir -p /stub /overlay && touch /etc/config/network /etc/config/dhcp
 uci -q get network.lan >/dev/null || { uci set network.lan=interface; uci set network.lan.ipaddr=192.168.1.1/24; uci commit network; }
 printf "#!/bin/sh\necho \"/dev/ubi0_2 on /overlay type ubifs (rw,noatime)\"\n" > /stub/mount
@@ -95,6 +97,80 @@ run u5 FAKE_WAN_ADDR=192.0.2.105 FAKE_NET=ok FAKE_TCP=down sh /tmp/uplink.sh
   && ok "uplink: names answer, nothing connects: a line tied to another device, with the fix" || { bad "uplink tied line (exit $(cat "$tmp/u5.rc"))"; cat "$tmp/u5.out"; }
 has u4 'WARNING: WAN and LAN are in the same range \(10.77.0.x\)' && ok "uplink: WAN in the LAN's range warned" || { bad "uplink range clash"; cat "$tmp/u4.out"; }
 
+# wifi.sh: a fresh OpenWrt wireless config (two radios off, two open access points), stubs for iw, iwinfo, wifi
+inct 'cat > /etc/config/wireless <<"EOF"
+config wifi-device "radio0"
+	option type "mac80211"
+	option band "2g"
+	option channel "1"
+	option htmode "HE20"
+	option disabled "1"
+config wifi-device "radio1"
+	option type "mac80211"
+	option band "5g"
+	option channel "36"
+	option htmode "HE80"
+	option disabled "1"
+config wifi-iface "default_radio0"
+	option device "radio0"
+	option network "lan"
+	option mode "ap"
+	option ssid "OpenWrt"
+	option encryption "none"
+config wifi-iface "default_radio1"
+	option device "radio1"
+	option network "lan"
+	option mode "ap"
+	option ssid "OpenWrt"
+	option encryption "none"
+EOF
+printf "#!/bin/sh\necho \"country \${FAKE_REG:-GE}: DFS-ETSI\"\n" > /stub/iw
+printf "#!/bin/sh\nfor r in 0 1; do echo \"phy\$r-ap0 ESSID: \\\"WORK\\\"\"; echo \"  Mode: Master  Channel: 3\$r\"; echo \"  Tx-Power: 20 dBm\"; done\n" > /stub/iwinfo
+printf "#!/bin/sh\necho wifi \$* >> /tmp/wifi.calls\n" > /stub/wifi
+chmod +x /stub/iw /stub/iwinfo /stub/wifi'
+run w1 sh /tmp/wifi.sh --check
+[[ "$(cat "$tmp/w1.rc")" -eq 0 ]] && has w1 'radio0: band 2g, country not set, channel 1, width HE20, OFF' && has w1 'default_radio1: name OpenWrt on radio1' \
+  && ok "wifi --check: radios and networks of a fresh config listed, OFF shown" || { bad "wifi check (exit $(cat "$tmp/w1.rc"))"; cat "$tmp/w1.out"; }
+inct 'rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country ge' <<< "secretkey-123" > "$tmp/w2.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'APPLIED: 2 access points running' "$tmp/w2.out" && [[ "$(inct 'uci -q get wireless.radio1.country')" == GE ]] \
+  && [[ "$(inct 'uci -q get wireless.default_radio0.ssid')" == WORK ]] && [[ "$(inct 'uci -q get wireless.default_radio1.encryption')" == sae-mixed ]] \
+  && ! inct 'uci -q get wireless.radio0.disabled' >/dev/null && inct 'grep -q reload /tmp/wifi.calls' \
+  && ok "wifi --apply: country, channels, WORK with WPA2/WPA3, radios on, reloaded" || { bad "wifi apply (exit $rc)"; cat "$tmp/w2.out"; }
+! grep -q 'secretkey-123' "$tmp/w2.out" && ok "wifi --apply: the key never appears in the output" || bad "wifi key shown"
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "short" > "$tmp/w3.out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] && grep -q 'REFUSED: key length' "$tmp/w3.out" && ok "wifi --apply: a key under 8 characters refused" || bad "wifi short key (exit $rc)"
+inct 'rm -f /overlay/.fs_state; ln -s 1 /overlay/.fs_state'
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "secretkey-123" > "$tmp/w4.out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] && grep -q 'REFUSED: storage not ready' "$tmp/w4.out" && ok "wifi --apply: refused while the storage is not ready" || bad "wifi not ready (exit $rc)"
+inct 'rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+run w5 FAKE_REG=CN sh /tmp/wifi.sh --check
+has w5 'still CN: on a CN unit keep it as SPARE' && ok "wifi --check: a CN region still in force is flagged (W1)" || { bad "wifi CN"; cat "$tmp/w5.out"; }
+
+# kit-install.sh: the real kit's checksums are checked for real; apk and sing-box are stand-ins (the container is not
+# the router's package set; the real offline install of this kit was proven by tools/fetch-router-kit.sh's own test)
+kitdir="$root/.private/downloads/router-kit/apk-25.12.6"
+if [[ -f "$kitdir/SHA256SUMS" ]]; then
+  kc=$(docker run -d --network none --label vpn-ninja-test=1 "$img" sleep 600 2>/dev/null)
+  docker cp "$kitdir" "$kc:/tmp/kit" >/dev/null; docker cp "$root/router/kit-install.sh" "$kc:/tmp/kit-install.sh" >/dev/null
+  docker exec "$kc" sh -c 'mkdir -p /stub
+printf "#!/bin/sh\ncase \"\$1\" in add) echo \"OK: 52 packages\" ;; info) echo \"\$3\" ;; esac\n" > /stub/apk
+printf "#!/bin/sh\necho \"sing-box version \${FAKE_SB:-1.14.6-pdk-r30}\"\n" > /stub/sing-box
+chmod +x /stub/apk /stub/sing-box'
+  krun() { local l="$1" rc=0; shift; docker exec "$kc" sh -c "PATH=/stub:\$PATH $*" > "$tmp/$l.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$l.rc"; }
+  krun k1 sh /tmp/kit-install.sh --kit /tmp/kit
+  [[ "$(cat "$tmp/k1.rc")" -eq 0 ]] && grep -q 'Status:     INSTALLED: sing-box version 1.14.6-pdk' "$tmp/k1.out" && grep -q 'all [0-9]* files match' "$tmp/k1.out" \
+    && ok "kit-install: real kit checksums all match; installed; podkop-engine version proven" || { bad "kit-install (exit $(cat "$tmp/k1.rc"))"; tail -n 20 "$tmp/k1.out"; }
+  krun k3 FAKE_SB=1.13.21 sh /tmp/kit-install.sh --kit /tmp/kit
+  [[ "$(cat "$tmp/k3.rc")" -eq 1 ]] && grep -q 'not podkop-engine 1.14.6-pdk' "$tmp/k3.out" && ok "kit-install: OpenWrt's own sing-box 1.13 is refused (L50)" || { bad "kit-install old sing-box (exit $(cat "$tmp/k3.rc"))"; tail -n 6 "$tmp/k3.out"; }
+  docker exec "$kc" sh -c 'f=$(ls /tmp/kit/*.apk | head -n 1); printf x >> "$f"'
+  krun k2 sh /tmp/kit-install.sh --kit /tmp/kit
+  [[ "$(cat "$tmp/k2.rc")" -eq 1 ]] && grep -q 'FAILED: kit files do not match their checksums' "$tmp/k2.out" && ok "kit-install: a damaged kit file stops it before installing" || { bad "kit-install damaged (exit $(cat "$tmp/k2.rc"))"; tail -n 8 "$tmp/k2.out"; }
+  docker rm -f "$kc" >/dev/null 2>&1
+else
+  echo "skip kit-install: no kit in .private/downloads/router-kit/apk-25.12.6"
+fi
+
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
 mkdir -p "$tmp/bin" "$tmp/remote"
 cat > "$tmp/bin/ssh" <<EOF
@@ -120,5 +196,13 @@ rc=0; FAKE_COPY_FAIL=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" -
 [[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 192.168.1.1' "$tmp/r2.out" && ok "run-on-router: a failed copy ends with exit 4 and the next check" || { bad "run-on-router copy failure (exit $rc)"; cat "$tmp/r2.out"; }
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script server/health-check.sh --log-dir "$tmp/logs3" < /dev/null > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "run-on-router: only router/*.sh scripts" || bad "run-on-router accepted a server script (exit $rc)"
+
+# router-kit-install.sh: a folder that is not the kit is refused; a failed copy ends with exit 4 and the next check
+mkdir -p "$tmp/notkit" "$tmp/kit"; echo "x  a.apk" > "$tmp/kit/SHA256SUMS"
+rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/notkit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki1.out" 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] && grep -q 'not the kit folder' "$tmp/ki1.out" && ok "router-kit-install: a folder without SHA256SUMS is refused" || { bad "router-kit-install not kit (exit $rc)"; cat "$tmp/ki1.out"; }
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/scp"; chmod +x "$tmp/bin/scp"
+rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki2.out" 2>&1 || rc=$?
+[[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 10.77.0.1' "$tmp/ki2.out" && ok "router-kit-install: a failed copy ends with exit 4 and the next check" || { bad "router-kit-install copy (exit $rc)"; cat "$tmp/ki2.out"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

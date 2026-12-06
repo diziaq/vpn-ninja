@@ -197,4 +197,14 @@ rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="" FAKE_CORE
 [[ "$rc" == 1 ]] && grep -q 'Nothing at all answers at 10.77.0.1' "$tmp/r6" && grep -q 'router-reach.sh --router 192.168.1.1' "$tmp/r6" && grep -q 'recovery mode' "$tmp/r6" \
   && ok "router-reach: nothing at the address: the other address, then recovery mode" || { bad "router-reach nothing"; sed -n '/The router/,$p' "$tmp/r6"; }
 
+# 16. router-vpn-check.sh: through the server, not through, no internet, a VPN client on the Mac
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="" run "$tmp/v1" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q "THROUGH THE SERVER: websites see $srv" "$tmp/v1" && grep -q 'Status:     THROUGH THE SERVER' "$tmp/v1" && ok "router-vpn-check: THROUGH THE SERVER" || { bad "router-vpn-check through (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v1"; }
+rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="" run "$tmp/v2" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q "NOT THROUGH: websites see $own" "$tmp/v2" && ok "router-vpn-check: NOT THROUGH names the address seen" || { bad "router-vpn-check not through (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v2"; }
+rc=$(FAKE_EXIT=none FAKE_RES=none FAKE_CORES="" run "$tmp/v3" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NO INTERNET' "$tmp/v3" && ok "router-vpn-check: NO INTERNET with the Podkop stop test" || { bad "router-vpn-check no internet (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v3"; }
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" run "$tmp/v4" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'NOT A ROUTER TEST' "$tmp/v4" && ok "router-vpn-check: a VPN client on the Mac is refused as a router test" || { bad "router-vpn-check client (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v4"; }
+
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

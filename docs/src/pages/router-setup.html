@@ -177,6 +177,8 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
   </div>
 </section>
 
+<div class="callout"><p><b>Guided mode (recommended):</b> on the Mac, in the repository folder, <code>bash mac/router-guide.sh</code> walks through every step below: what to prepare, what to do, the check it runs itself, what to expect and what to do when something else happens. <code>bash mac/router-guide.sh --list</code> prints all step cards (a checklist); <code>--from STEP</code> resumes. The sections below are the same steps in detail.</p></div>
+
 <section id="problems" aria-labelledby="problems-h">
   <h2 id="problems-h">Problems met so far, and their fixes (read this first)</h2>
   <p>Words used below, in plain terms:
@@ -345,6 +347,10 @@ passwd</code></pre>
 
 <section id="wifi" aria-labelledby="wifi-h">
   <h2 id="wifi-h">4. Wi-Fi from the router</h2>
+  <p><b>By script</b> (recommended), on the <b>Mac</b> in the repository folder. First look (read-only), then set it up: it asks the root password once, then the Wi-Fi key <b>hidden</b> (never shown or logged; from the password manager, 8-63 characters), sets the values below on both radios, switches them on and checks the result:</p>
+<pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
+bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country GE</code></pre>
+  <p>(<code>RU</code> instead of <code>GE</code> once in Russia.) It must end with <code>APPLIED: 2 access points running</code>; then W3 below with a phone. The same by hand in the browser:</p>
   <p>Fresh OpenWrt usually starts with Wi-Fi switched off. <b>Browser:</b> Network &rarr; Wireless. For <b>each radio</b> (2.4 GHz and 5 GHz) click <b>Edit</b>:</p>
   <ol class="steps">
     <li><b>Device Configuration &rarr; Advanced Settings &rarr; Country Code:</b> the country you are in now (GE Georgia, RU Russia).</li>
@@ -378,7 +384,10 @@ iwinfo</code></pre>
 <section id="podkop" aria-labelledby="podkop-h">
   <h2 id="podkop-h">5. Podkop: send everything through the server</h2>
   <h3>Install from the offline kit (works with or without internet)</h3>
-  <p>On the <b>Mac</b>, in the repository folder:</p>
+  <p><b>By script</b> (recommended), on the <b>Mac</b> in the repository folder: it copies the kit, checks every file's checksum, installs without internet and proves the podkop-engine version (about 1 minute; the root password is asked twice):</p>
+<pre><code>source .private/paths.env
+bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/downloads/router-kit/apk-25.12.6</code></pre>
+  <p>It must end with <code>Status:     INSTALLED: sing-box version 1.14.6-pdk-r30</code>. The same by hand: on the <b>Mac</b></p>
 <pre><code>scp -O -r .private/downloads/router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
   <p>On the <b>router</b>:</p>
 <pre><code>cd /tmp/kit &amp;&amp; sha256sum -c SHA256SUMS | grep -v ': OK$'
@@ -426,6 +435,9 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
 
 <section id="verify" aria-labelledby="verify-h">
   <h2 id="verify-h">6. Verify</h2>
+  <p><b>From the Mac, by script</b> (V2 and V7 in one go, about 30 seconds): the Mac on the router's cable or on WORK, <b>no VPN client running</b>; on the Mac in the repository folder, with the server's address:</p>
+<pre><code>bash mac/router-vpn-check.sh --server-ip &lt;the server's address&gt;</code></pre>
+  <p>It must end with <code>THROUGH THE SERVER</code>. Repeat it for V4 and V5 with <code>--label V4</code> and <code>--label V5</code>.</p>
   <div class="table-wrap">
   <table>
     <caption>Pass all before relying on the router</caption>

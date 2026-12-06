@@ -1,0 +1,96 @@
+#!/bin/sh
+# shellcheck disable=SC2086,SC2018,SC2019  # uci section names are plain identifiers; country codes are ASCII letters
+# wifi.sh v1.0 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
+# POSIX sh, not bash: it runs on the router. From the Mac:
+#   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
+#   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --apply --country GE
+#
+# --check (read-only): per radio its band, country, channel, width and on/off; per network name its radio, security
+#   and on/off; the regulatory country actually in force (W1: must not be CN on a CN unit) and the running access
+#   points with their transmit power (W2).
+# --apply: on every radio the country (--country, two letters: GE Georgia, RU Russia), 5 GHz channel 36 at 80 MHz,
+#   2.4 GHz channel 1 at 20 MHz, radio on; on every access point of the LAN the name (--ssid, default WORK) and
+#   WPA2/WPA3 mixed security with a key asked hidden (never shown, never logged; 8-63 characters, from the password
+#   manager); then reloads Wi-Fi and runs the check. Refuses while the settings storage is not marked ready (L61).
+# Usage: sh wifi.sh --check | --apply --country CC [--ssid NAME]
+# Exit: 0 check done / applied and both radios run, 1 refused or a radio does not run, 2 wrong usage.
+
+mode=""; country=""; ssid="WORK"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) mode=check; shift ;;
+    --apply) mode=apply; shift ;;
+    --country) country=$(echo "${2:-}" | tr 'a-z' 'A-Z'); shift 2 ;;
+    --ssid) ssid="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) echo "error: unknown option $1 (accepted: --check, --apply, --country CC, --ssid NAME)"; exit 2 ;;
+  esac
+done
+[ -n "$mode" ] || { echo "error: --check or --apply is required"; exit 2; }
+echo "==== EVIDENCE ===="
+echo "Script:     router/wifi.sh v1.0"
+echo "Parameters: --$mode${country:+ --country=$country} --ssid=$ssid"
+
+check() {
+  echo
+  echo "---- Radios (settings) ----"
+  for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+    echo "  $r: band $(uci -q get wireless.$r.band || echo '?'), country $(uci -q get wireless.$r.country || echo 'not set'), channel $(uci -q get wireless.$r.channel || echo '?'), width $(uci -q get wireless.$r.htmode || echo '?'), $( [ "$(uci -q get wireless.$r.disabled)" = 1 ] && echo OFF || echo on)"
+  done
+  echo "---- Networks (settings) ----"
+  for i in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
+    echo "  $i: name $(uci -q get wireless.$i.ssid || echo '?') on $(uci -q get wireless.$i.device || echo '?'), mode $(uci -q get wireless.$i.mode || echo '?'), network $(uci -q get wireless.$i.network || echo '?'), security $(uci -q get wireless.$i.encryption || echo none), $( [ "$(uci -q get wireless.$i.disabled)" = 1 ] && echo OFF || echo on)"
+  done
+  echo "---- In force ----"
+  reg=$(iw reg get 2>/dev/null | sed -n 's/^country \([A-Z0-9]*\).*/\1/p' | head -n 1)
+  echo "  W1 regulatory country: ${reg:-?}$( [ "$reg" = CN ] && echo '  <- still CN: on a CN unit keep it as SPARE, note this, ask')"
+  aps=$(iwinfo 2>/dev/null | awk '/ESSID:/ {e = $0; sub(/.*ESSID: /, "", e)} /Mode: Master/ {m = 1} /Channel:/ {c = $0; sub(/.*Channel: /, "", c); sub(/ .*/, "", c)} /Tx-Power:/ {t = $0; sub(/.*Tx-Power: /, "", t); sub(/ .*/, "", t); if (m) print "  " e " channel " c " power " t " dBm"; m = 0}')
+  if [ -n "$aps" ]; then echo "  W2 running access points:"; echo "$aps"; else echo "  W2 running access points: none"; fi
+  running=$(echo "$aps" | grep -c 'power [1-9]' || true)
+}
+
+if [ "$mode" = check ]; then
+  check
+  echo; echo "Status:     CHECKED: ${running:-0} access point(s) running with power"; echo "==== END ===="; exit 0
+fi
+
+echo "$country" | grep -Eq '^[A-Z]{2}$' || { echo "error: --apply needs --country, two letters (GE, RU, ...)"; exit 2; }
+[ -n "$ssid" ] || { echo "error: --ssid must not be empty"; exit 2; }
+state=$(readlink /overlay/.fs_state 2>/dev/null || cat /overlay/.fs_state 2>/dev/null || echo "?")
+if [ "$state" != 2 ]; then
+  echo "The settings storage is not marked ready (.fs_state $state): changes now could be discarded. Run router/state.sh;"
+  echo "wait until it says READY. Never unplug the power meanwhile."
+  echo; echo "Status:     REFUSED: storage not ready"; echo "==== END ===="; exit 1
+fi
+# the key: asked hidden, never echoed, never written to the log (only to the router's settings)
+printf 'Wi-Fi key for %s (from the password manager, 8-63 characters; nothing is shown while typing): ' "$ssid"
+stty -echo 2>/dev/null; read -r key; stty echo 2>/dev/null; echo
+len=$(printf '%s' "$key" | wc -c | tr -d ' ')
+if [ "$len" -lt 8 ] || [ "$len" -gt 63 ]; then echo "The key has $len characters; 8 to 63 are needed."; echo; echo "Status:     REFUSED: key length"; echo "==== END ===="; exit 1; fi
+for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+  uci set wireless.$r.country="$country"
+  uci -q delete wireless.$r.disabled
+  case "$(uci -q get wireless.$r.band)" in
+    5g) uci set wireless.$r.channel=36; uci set wireless.$r.htmode=HE80 ;;
+    2g) uci set wireless.$r.channel=1; uci set wireless.$r.htmode=HE20 ;;
+  esac
+done
+n=0
+for i in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
+  [ "$(uci -q get wireless.$i.mode)" = ap ] && [ "$(uci -q get wireless.$i.network)" = lan ] || continue
+  uci set wireless.$i.ssid="$ssid"; uci set wireless.$i.encryption=sae-mixed; uci set wireless.$i.key="$key"
+  uci -q delete wireless.$i.disabled; n=$((n + 1))
+done
+key=""
+uci commit wireless && sync
+echo "Set: country $country, 5 GHz channel 36 / 80 MHz, 2.4 GHz channel 1 / 20 MHz, $n access point(s) named $ssid, WPA2/WPA3 mixed."
+wifi reload 2>/dev/null || wifi 2>/dev/null
+echo "Wi-Fi reloading; waiting 15 seconds..."
+sleep 15
+check
+echo
+if [ "${running:-0}" -ge 2 ]; then
+  echo "Status:     APPLIED: $running access points running; now W3: a phone and the laptop see $ssid and connect"; echo "==== END ===="; exit 0
+fi
+echo "Status:     APPLIED, BUT only ${running:-0} access point(s) running: run --check again in a minute; see Router setup step 4"
+echo "==== END ===="; exit 1

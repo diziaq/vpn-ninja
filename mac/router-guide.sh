@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329,SC2001,SC2016  # parameters from lib/params.sh; steps are called as st_$cur; sed indents help; the ps check runs in its own sh
-# router-guide.sh v1.2 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
+# router-guide.sh v1.3 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
 #
 # Every step shows PREPARE (what must be true first), ACT (what you do, or what the guide runs), CHECK (the committed
 # script that measures it), EXPECTED and IF UNEXPECTED (built from every case met while setting up unit 1, 2026-12-05/06:
@@ -9,10 +9,13 @@
 # --from STEP resumes. --list prints every step card and runs nothing (a printable checklist).
 # Needs no internet (the server's address and the kit come as parameters). Writes its own log plus each check's log.
 #
+# v1.3: step lan acts on set-lan's result (refused: back to step ready; already set: no wait; the router already at
+#       the new address: checked there); typed values are checked before use (a folder, an IPv4 address); the cards say
+#       how often and in which order passwords are asked.
 # v1.1: the Wi-Fi key is asked on the computer (run-on-router.sh --secret): the router echoed it into the log (L63).
 # Usage:  bash mac/router-guide.sh [--list] [--from STEP] [--server-ip IP] [--kit DIR] [--country RU] [--log-dir DIR]
 #         (VPN_LOG_DIR, VPN_KIT supply --log-dir and --kit: source .private/paths.env)
-# Steps:  mac flash ready password lan uplink wifi kit podkop verify resilience backup
+# Steps:  mac flash ready password lan uplink wifi kit podkop verify resilience tools backup
 # Time: about 45 minutes with a fresh unit, most of it waiting for the router.
 # Works with the bash macOS ships (3.2).
 # Exit: 0 every step passed or was skipped on purpose, 1 quit at a failed step, 2 wrong usage.
@@ -53,11 +56,24 @@ card() {   # STEP TITLE / then lines on stdin: P: A: C: E: U: prefixes
 }
 pause() { printf '  -> Enter when done (s = skip this step, q = quit): '; local a; tty_in a; case "$a" in q|Q) finish "QUIT at $cur" 1 ;; s|S) return 1 ;; esac; return 0; }
 confirm() { printf '  -> %s [y = yes, n = no]: ' "$1"; local a; tty_in a; [ "$a" = y ] || [ "$a" = Y ]; }
-countdown() { local n="$1" why="$2"; printf '  waiting %ss (%s)' "$n" "$why"; while [ "$n" -gt 0 ]; do sleep 5; n=$((n - 5)); printf '.'; done; echo; }
+countdown() { local n="$1" why="$2"; printf '  waiting %ss (%s)' "$n" "$why"; while [ "$n" -gt 0 ]; do sleep "${GUIDE_TICK:-5}"; n=$((n - 5)); printf '.'; done; echo; }   # tests: GUIDE_TICK=0
 passed=""; skipped=""
 mark() { echo "$1" >> "$out_dir/router-guide.state"; }
 finish() { echo; echo "Passed: ${passed:-none}"; [ -n "$skipped" ] && echo "Skipped: $skipped"; f_end "$1" "$2"; }
-ask_value() { local var="$1" q="$2" v; while [ -z "${!var}" ]; do printf '  %s: ' "$q"; tty_in v; [ "$v" = q ] && finish "QUIT at $cur" 1; printf -v "$var" '%s' "$v"; done; }
+valid_value() {   # KIND VALUE: dir (an existing folder) or ip (a dotted IPv4 address)
+  case "$1" in
+    dir) [ -d "$2" ] ;;
+    ip) [[ "$2" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] ;;
+    *) return 0 ;;
+  esac
+}
+ask_value() {   # VAR QUESTION [KIND]: asked until given (and valid for KIND); a given but invalid value is asked again
+  local var="$1" q="$2" kind="${3:-}" v
+  while [ -z "${!var}" ] || ! valid_value "$kind" "${!var}"; do
+    [ -n "${!var}" ] && echo "  '${!var}' is not $( [ "$kind" = dir ] && echo 'an existing folder' || echo 'an IPv4 address like 203.0.113.7'); again:"
+    printf '  %s: ' "$q"; tty_in v; [ "$v" = q ] && finish "QUIT at $cur" 1; printf -v "$var" '%s' "$v"
+  done
+}
 # run a check; on failure: r retry, h help, s skip, q quit. $1 = help text, rest = command
 checked() {
   local help="$1" a rc; shift
@@ -138,9 +154,16 @@ U: NO ADDRESS: Renew DHCP Lease (System Settings -> Network -> the adapter -> De
    back to step ready. REFUSED: storage not ready: back to step ready.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped lan"; return 0; }
-  onrouter "$old" router/set-lan.sh --ip "$router" || true
-  countdown 60 "the router reboots; do not touch its power"
-  echo "  Now unplug the network cable at the computer's adapter, wait 5 seconds, plug it back."; pause || true
+  local lrc=0
+  onrouter "$old" router/set-lan.sh --ip "$router" 2>&1 | tee "$out_dir/.set-lan.out"; lrc=${PIPESTATUS[0]}
+  case "$lrc" in
+    0) if grep -q 'ALREADY SET' "$out_dir/.set-lan.out"; then echo "  Already at $router: no reboot, nothing to wait for."
+       else countdown 60 "the router reboots; do not touch its power"
+         echo "  Now unplug the network cable at the computer's adapter, wait 5 seconds, plug it back."; pause || true; fi ;;
+    4) echo "  The router does not answer at $old: checking whether it is already at $router." ;;
+    *) echo "  set-lan did not change the address (exit $lrc; the lines above say why: storage not ready -> --from ready;"
+       echo "  not confirmed -> run the step again and type yes)."; skipped="$skipped lan"; return 0 ;;
+  esac
   checked "Renew DHCP Lease; or the adapter by hand to ${router%.*}.2 / 255.255.255.0 / router $router; then r. Router back at $old without a password: --from ready." \
     reach "$router" && checked "No password at the new address: the settings were discarded. Run again with --from ready." \
     state_has "$router" 'root password: set' && passed="$passed lan"; }
@@ -160,7 +183,7 @@ EOF
 
 st_wifi() { card wifi "the router's Wi-Fi WORK" <<EOF
 P: a new Wi-Fi key in the password manager (8-63 characters): devices type it once to join WORK.
-A: the guide runs router/wifi.sh --apply --country $country: the Wi-Fi key asked hidden on the computer, then the root password.
+A: the guide runs router/wifi.sh --apply --country $country: first the root password, then the Wi-Fi key (hidden, on the computer).
 C: router/wifi.sh: two access points with power; the region in force (W1); then a phone (W3).
 E: APPLIED: 2 access points running; W1 not CN; the phone joins WORK and holds 5 GHz two rooms away.
 U: W1 still CN: this CN unit stays SPARE (note the output, ask). Fewer than 2 running: --check again in a minute.
@@ -172,14 +195,14 @@ EOF
 
 st_kit() { card kit "Podkop from the offline kit" <<'EOF'
 P: the kit folder (.private/downloads/router-kit/apk-25.12.6); no internet needed.
-A: the guide runs mac/router-kit-install.sh: root password twice.
+A: the guide runs mac/router-kit-install.sh: the root password up to three times (old copy, copy, install).
 C: its result.
 E: Status: INSTALLED: sing-box version 1.14.6-pdk-r30, podkop, luci-app-podkop.
 U: checksums FAILED: copy again (run the step again). sing-box 1.13: OpenWrt's own got in (L50): run again.
    apk errors: copy the message (never a link) and ask.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped kit"; return 0; }
-  ask_value kit "the kit folder (e.g. .private/downloads/router-kit/apk-25.12.6)"
+  ask_value kit "the kit folder (e.g. .private/downloads/router-kit/apk-25.12.6)" dir
   checked "Run the step again; a lasting error: copy its message and ask." bash "$S/mac/router-kit-install.sh" --router "$router" --kit "$kit" --log-dir "$out_dir" && passed="$passed kit"; }
 
 st_podkop() { card podkop "Podkop's settings (browser)" <<EOF
@@ -205,7 +228,7 @@ U: NOT THROUGH: Fully Routed IPs must be the router's LAN range. NO INTERNET: Se
    = the link or the server (later, with internet: docs/FIELD-CHECK.md step 3, reality-check.sh); Podkop -> Start.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped verify"; return 0; }
-  ask_value server "the server's address (from .private/servers.md or the link)"
+  ask_value server "the server's address (from .private/servers.md or the link)" ip
   checked "Follow the verdict above; then r." bash "$S/mac/router-vpn-check.sh" --server-ip "$server" --label V2 --log-dir "$out_dir" || return 0
   if confirm "V3: does a 2-3 minute video play smoothly on a phone on WORK (mobile data off)?"; then passed="$passed verify"; else skipped="$skipped verify(V3)"; fi; }
 
@@ -219,7 +242,7 @@ U: Not after V4: Podkop not starting at boot: ask (copy podkop-check.sh's output
    check again; then ask.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped resilience"; return 0; }
-  ask_value server "the server's address"
+  ask_value server "the server's address" ip
   echo "  V4: rebooting the router (root password asked)..."; ssh -o ConnectTimeout=8 "root@$router" reboot || true
   countdown 120 "the router restarts; do not touch its power"
   checked "Wait one more minute, then r." bash "$S/mac/router-vpn-check.sh" --server-ip "$server" --label V4 --log-dir "$out_dir" || return 0
@@ -255,7 +278,7 @@ if [ "$list" -eq 1 ]; then
   for cur in $STEPS; do "st_$cur"; done; hr; exit 0
 fi
 log="$out_dir/EVIDENCE-router-guide-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-guide.sh 1.2 "$log"
+f_begin router-guide.sh 1.3 "$log"
 echo "Steps: $STEPS. Progress file: $out_dir/router-guide.state (--from STEP resumes)."
 started=0; [ -z "$from" ] && started=1
 for cur in $STEPS; do

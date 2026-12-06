@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2001  # parameters are set by p_def/p_complete (lib/params.sh); sed indents a list
-# router-reach.sh v1.3 - can this computer reach the router over the cable, and if not, why? Read-only.
+# router-reach.sh v1.4 - can this computer reach the router over the cable, and if not, why? Read-only.
 #
 # For router setup (Router setup tab): after the router moved to its own address range, "ssh root@10.77.0.1" closed
 # at once (2026-12-06). Checks: VPN clients running (a Tun client claims large address blocks, and a router address
@@ -12,6 +12,8 @@
 #   NO ADDRESS       no interface is in the router's range: replug the network cable, Renew DHCP Lease;
 #   NOT ANSWERING    the route is right but the router does not greet: it is still booting (wait 1 minute; never
 #                    its power), or the cable is in the wrong socket.
+# v1.4: WRONG WAY when the route to the router uses another interface than the one in its range (the Wi-Fi on a home
+#       network with the same range): v1.3 then called the home router REACHABLE.
 # v1.3: reads only the SSH greeting line (v1.2 also read the binary key exchange: "tr: Illegal byte sequence").
 # v1.2: ping and ARP tell "nothing at this address" from "a device that does not greet", with the next step for
 #       each (four runs at 10.77.0.1 on 2026-12-06 got nothing).
@@ -35,7 +37,7 @@ p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
 log="$out_dir/EVIDENCE-router-reach-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-reach.sh 1.3 "$log" "router: $router"
+f_begin router-reach.sh 1.4 "$log" "router: $router"
 echo "Expected time: about 10 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 net="${router%.*}"
@@ -87,6 +89,10 @@ case "$via" in
         echo "  then System Settings -> Network -> the adapter -> Details -> Renew DHCP Lease. Run this again."
       fi
       verdict="NO ADDRESS"
+    elif [ -n "$via" ] && [ "$via" != "${inrange%% *}" ]; then
+      echo "  WRONG WAY: ${inrange%% *} is in $net.x (the cable), but traffic to $router goes through $via: another network"
+      echo "  on this computer uses the same range (often the Wi-Fi on a home network). Turn the computer's Wi-Fi off, run this again."
+      verdict="WRONG WAY"
     elif [[ "$greet" == SSH-* ]]; then
       echo "  REACHABLE: $inrange is in $net.x, the route uses ${via:-?}, the router greets ($greet)."
       echo "  Connect: ssh root@$router   (answer yes to a new host key; then the root password)"

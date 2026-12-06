@@ -194,6 +194,9 @@ rc=$(FAKE_ADAPTER="" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r3" "$root/mac/r
 rc=$(FAKE_ADAPTER="en7 169.254.75.8" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r5" "$root/mac/router-reach.sh" --log-dir "$L")
 grep -q 'en7 has a self-assigned address' "$tmp/r5" && grep -q "LAN socket (the one NOT marked WAN)" "$tmp/r5" && grep -q 'IP address 10.77.0.2, subnet mask 255.255.255.0' "$tmp/r5" \
   && ok "router-reach: self-assigned address: WAN socket and manual address named" || { bad "router-reach self-assigned"; sed -n '/Verdict/,$p' "$tmp/r5"; }
+rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en0 FAKE_SSH_GREET="SSH-2.0-dropbear" FAKE_CORES="" run "$tmp/r6" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'WRONG WAY: en7 is in 10.77.0.x (the cable), but traffic to 10.77.0.1 goes through en0' "$tmp/r6" && ! grep -q 'REACHABLE' "$tmp/r6" \
+  && ok "router-reach: the route through another interface (same range on Wi-Fi) is WRONG WAY, not REACHABLE" || { bad "router-reach wrong way (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r6"; }
 rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="" FAKE_CORES="" run "$tmp/r4" "$root/mac/router-reach.sh" --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NOT ANSWERING' "$tmp/r4" && grep -q 'A device answers at 10.77.0.1 but SSH does not greet' "$tmp/r4" && ok "router-reach: NOT ANSWERING, a device there" || { bad "router-reach not answering (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r4"; }
 rc=$(FAKE_ADAPTER="en7 10.77.0.2" FAKE_ROUTER_IF=en7 FAKE_SSH_GREET="" FAKE_CORES="" FAKE_ROUTER_PING=fail FAKE_ARP="" run "$tmp/r6" "$root/mac/router-reach.sh" --log-dir "$L")

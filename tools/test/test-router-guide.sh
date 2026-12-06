@@ -13,7 +13,7 @@ ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 fake="$tmp/repo"; mkdir -p "$fake/mac" "$fake/router"
 for s in router-reach run-on-router router-vpn-check router-kit-install; do
-  printf '#!/bin/bash\necho "stand-in %s $*"\nexit "${FAKE_RC:-0}"\n' "$s" > "$fake/mac/$s.sh"
+  printf '#!/bin/bash\necho "stand-in %s $*"\n[ -n "${FAKE_OUT:-}" ] && printf "%%s\\n" "$FAKE_OUT"\nexit "${FAKE_RC:-0}"\n' "$s" > "$fake/mac/$s.sh"
 done
 run() { local l="$1" rc=0; shift; GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" "$@" > "$tmp/$l.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$l.rc"; }
 has() { grep -qE -- "$2" "$tmp/$1.out"; }
@@ -33,6 +33,16 @@ grep -q '^uplink ' "$tmp/l1/router-guide.state" && ok "progress file records the
 printf '\n' | { GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from tools --log-dir "$tmp/l4" --scripts-root "$fake" > "$tmp/r4.out" 2>&1 || true; }
 grep -q 'stand-in run-on-router --router 10.77.0.1 --script router/wan-mac.sh --log-dir .* -- --install' "$tmp/r4.out" && grep -q 'script router/wan-mac.sh --log-dir .* -- --show' "$tmp/r4.out" \
   && grep -qE 'Passed: +tools' "$tmp/r4.out" && ok "--from tools: wan-mac installed, then shown; the step passed" || { bad "tools step"; tail -n 12 "$tmp/r4.out"; }
+printf '\n' | { FAKE_RC=1 GUIDE_TICK=0 GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from lan --log-dir "$tmp/l5" --scripts-root "$fake" > "$tmp/r5.out" 2>&1 || true; }
+grep -q 'set-lan did not change the address (exit 1' "$tmp/r5.out" && ! grep -q 'waiting 60s' "$tmp/r5.out" && grep -qE 'Skipped: +lan' "$tmp/r5.out" \
+  && ok "lan step: set-lan refused -> said so, no 60-second wait, step skipped" || { bad "lan refused"; tail -n 15 "$tmp/r5.out"; }
+printf '\n' | { FAKE_OUT="Status:     ALREADY SET: the LAN address is 10.77.0.1
+  root password: set" GUIDE_TICK=0 GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from lan --log-dir "$tmp/l6" --scripts-root "$fake" > "$tmp/r6.out" 2>&1 || true; }
+grep -q 'Already at 10.77.0.1: no reboot' "$tmp/r6.out" && ! grep -q 'waiting 60s' "$tmp/r6.out" && grep -qE 'Passed: +lan' "$tmp/r6.out" \
+  && ok "lan step: already set -> no reboot wait; checked at the new address and passed" || { bad "lan already set"; tail -n 15 "$tmp/r6.out"; }
+printf '\nnot-an-ip\n203.0.113.7\n' | { GUIDE_TICK=0 GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from verify --log-dir "$tmp/l8" --scripts-root "$fake" > "$tmp/r8.out" 2>&1 || true; }
+grep -q "'not-an-ip' is not an IPv4 address" "$tmp/r8.out" && grep -q 'router-vpn-check --server-ip 203.0.113.7' "$tmp/r8.out" \
+  && ok "a typed server address is checked: a wrong one asked again, the right one used" || { bad "ask_value ip"; tail -n 12 "$tmp/r8.out"; }
 run badfrom --from nonsense --log-dir "$tmp/l3" < /dev/null
 [[ "$(cat "$tmp/badfrom.rc")" -eq 2 ]] && ok "--from with an unknown step: exit 2" || bad "bad --from"
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

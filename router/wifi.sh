@@ -11,7 +11,7 @@
 # --apply: on every radio the country (--country, two letters: GE Georgia, RU Russia), 5 GHz channel 36 at 80 MHz,
 #   2.4 GHz channel 1 at 20 MHz, radio on; on every access point of the LAN the name (--ssid, default WORK) and
 #   WPA2/WPA3 mixed security with a key asked hidden (never shown, never logged; 8-63 characters, from the password
-#   manager); then reloads Wi-Fi (only if a value changed: run again, nothing drops) and runs the check. Refuses while the settings storage is not marked ready (L61).
+#   manager; spaces in it are kept); unapplied LuCI changes are refused, not committed; then reloads Wi-Fi (only if a value changed: run again, nothing drops) and runs the check. Refuses while the settings storage is not marked ready (L61).
 # Usage: sh wifi.sh --check | --apply --country CC [--ssid NAME]
 # Exit: 0 check done / applied and both radios run, 1 refused or a radio does not run, 2 wrong usage.
 
@@ -62,12 +62,15 @@ if [ "$state" != 2 ]; then
   echo "wait until it says READY. Never unplug the power meanwhile."
   echo; echo "Status:     REFUSED: storage not ready"; echo "==== END ===="; exit 1
 fi
+if [ -n "$(uci changes wireless 2>/dev/null)" ]; then
+  echo; echo "Status:     REFUSED: unapplied changes in wireless (a LuCI page saved without Save & Apply): apply or revert them there first"; echo "==== END ===="; exit 1
+fi
 # the key: asked hidden, never echoed, never written to the log (only to the router's settings)
 printf 'Wi-Fi key for %s (from the password manager, 8-63 characters; nothing is shown while typing): ' "$ssid"
 if [ -t 0 ]; then   # typed on a terminal: only when echo can really be switched off (BusyBox may lack stty, L63)
     command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the computer: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
-    stty -echo; read -r key; stty echo; echo
-  else read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
+    stty -echo; IFS= read -r key; stty echo; echo
+  else IFS= read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
 len=$(printf '%s' "$key" | wc -c | tr -d ' ')
 if [ "$len" -lt 8 ] || [ "$len" -gt 63 ]; then echo "The key has $len characters; 8 to 63 are needed."; echo; echo "Status:     REFUSED: key length"; echo "==== END ===="; exit 1; fi
 for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do

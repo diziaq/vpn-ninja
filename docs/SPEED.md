@@ -100,7 +100,7 @@ which settings to change) is made from it and recorded in STATUS and DECISIONS.
 ## BERYL on the provider's line (without TPLINK-2195)
 
 On 2026-12-06 BERYL on the provider's line got a provider address and name lookups, but no traffic, while TPLINK-2195
-works on that line (L62). Most likely the provider lets through only a registered hardware (MAC address) address. Steps:
+works on that line (L62). Most likely the provider lets through only a registered hardware address (MAC address). Steps:
 
 1. **TPLINK-2195's WAN MAC address** (the computer on TPLINK-2195's Wi-Fi or a yellow LAN socket): browser **`http://192.168.0.1`**
    (TPLINK-2195's address, measured on 2026-12-06; if it does not open: System Settings &rarr; Network &rarr; Wi-Fi &rarr;

@@ -9,7 +9,7 @@
 # Usage:  bash mac/router-kit-install.sh [--router 10.77.0.1] --kit DIR [--log-dir DIR]
 #         (VPN_KIT and VPN_LOG_DIR supply them: source .private/paths.env; the kit is
 #          .private/downloads/router-kit/apk-25.12.6)
-# Time: about 1 minute (copy about 20 seconds, install about 30). The root password is asked twice (copy, install).
+# Time: about 1 minute (copy about 20 seconds, install about 30). The root password is asked up to three times (old copy, copy, install).
 # Exit: the install's exit code; 4 the copy failed, 2 wrong usage.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)

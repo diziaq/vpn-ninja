@@ -67,7 +67,7 @@ fi
 tmp=$(mktemp) && tr -d '\r' < "$log" > "$tmp" && mv -f "$tmp" "$log"
 if [ -n "$sec" ] && grep -qF -- "$sec" "$log"; then   # a safety net: the secret must never stay in a log
   tmp=$(mktemp) && SEC="$sec" awk '{ while ((i = index($0, ENVIRON["SEC"])) > 0) $0 = substr($0, 1, i - 1) "****" substr($0, i + length(ENVIRON["SEC"])); print }' "$log" > "$tmp" && mv -f "$tmp" "$log"
-  echo "WARNING: the secret appeared in the session and was masked in the log; the screen above may show it." | tee -a "$log"
+  echo "WARNING: the secret appeared in the session and was masked in this log; the screen above, and the log of a script that called this one (router-guide.sh), may still show it." | tee -a "$log"
 fi
 sec=""
 { echo; echo "Remote exit code: $rc"; echo "==== END ===="; } >> "$log"

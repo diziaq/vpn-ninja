@@ -1,5 +1,5 @@
 #!/bin/sh
-# wan-mac.sh v1.1 - the hardware (MAC address) address the router shows on its WAN socket: show it, set another device's, or
+# wan-mac.sh v1.2 - the hardware address (MAC address) the router shows on its WAN socket: show it, set another device's, or
 # put the earlier one back. POSIX sh, runs on the router. Part of the standard setup: --install keeps it on the router
 # as the command "wan-mac" (router setup, step tools), so it works without the computer (ssh root@10.77.0.1, then
 # "wan-mac --show"). From the computer:
@@ -50,13 +50,13 @@ if [ "$mode" = set ] && ! valid "$mac"; then
   echo "error: --set needs a MAC address like AA:BB:CC:DD:EE:FF or AA-BB-CC-DD-EE-FF"; exit 2
 fi
 echo "==== EVIDENCE ===="
-echo "Script:     router/wan-mac.sh v1.1"
+echo "Script:     router/wan-mac.sh v1.2"
 echo "Parameters: --$mode${mac:+ $mac}"
 end() { echo; echo "Status:     $1"; echo "==== END ===="; exit "$2"; }
 dev=$(uci -q get network.wan.device); [ -n "$dev" ] || dev=eth0
 sect=$(uci -q show network | sed -n "s/^network\.\([^.=]*\)\.name='$dev'$/\1/p" | head -n 1)
 now=$(cat "/sys/class/net/$dev/address" 2>/dev/null)
-set_mac=""; [ -n "$sect" ] && set_mac=$(uci -q get "network.$sect.macaddr")
+set_mac=""; [ -n "$sect" ] && set_mac=$(uci -q get "network.$sect.macaddr" | tr 'A-F-' 'a-f:')   # LuCI may keep capitals
 bk_get() {   # KEY -> its value in the backup; fails unless the key is there exactly once
   [ "$(grep -c "^$1=" "$BACKUP" 2>/dev/null)" = 1 ] || return 1
   sed -n "s/^$1=//p" "$BACKUP"
@@ -68,6 +68,7 @@ echo "Installed as $BIN: $([ -x "$BIN" ] && echo yes || echo no)"
 [ "$mode" = show ] && end "SHOWN" 0
 st=$(readlink /overlay/.fs_state 2>/dev/null || cat /overlay/.fs_state 2>/dev/null || echo "?")
 [ "$st" = 2 ] || end "REFUSED: the settings storage is not marked ready (router/state.sh)" 1
+[ "$mode" = install ] || [ -z "$(uci changes network 2>/dev/null)" ] || end "REFUSED: unapplied changes in network (a LuCI page saved without Save & Apply): apply or revert them there first" 1
 
 if [ "$mode" = install ]; then
   if [ "$(readlink -f "$0" 2>/dev/null)" != "$BIN" ] && ! cmp -s "$0" "$BIN"; then   # replaced, never rewritten in place
@@ -94,6 +95,7 @@ if [ "$mode" = set ]; then
 else   # restore
   target=""
   if [ -f "$BACKUP" ]; then target=$(bk_get previous_macaddr) || end "REFUSED: $BACKUP is damaged (previous_macaddr= missing or twice); fix or remove it" 1
+    target=$(echo "$target" | tr 'A-F-' 'a-f:')
     echo "$target" | grep -Eq '^(([0-9a-f]{2}:){5}[0-9a-f]{2})?$' || end "REFUSED: $BACKUP holds no MAC address: '$target'" 1
   else echo "No backup: back to the router's own address"; fi
   if [ -n "$target" ]; then

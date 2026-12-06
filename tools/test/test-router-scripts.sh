@@ -35,6 +35,8 @@ docker cp "$root/router/perf.sh" "$cid:/tmp/perf.sh" >/dev/null
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
 docker cp "$root/router/snapshot.sh" "$cid:/tmp/snapshot.sh" >/dev/null
 docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null
+docker cp "$root/router/podkop-check.sh" "$cid:/tmp/podkop-check.sh" >/dev/null
+docker cp "$root/router/kit-install.sh" "$cid:/tmp/kit-install.sh" >/dev/null
 inct 'mkdir -p /stub /overlay && touch /etc/config/network /etc/config/dhcp
 uci -q get network.lan >/dev/null || { uci set network.lan=interface; uci set network.lan.ipaddr=192.168.1.1/24; uci commit network; }
 printf "#!/bin/sh\necho \"/dev/ubi0_2 on /overlay type ubifs (rw,noatime)\"\n" > /stub/mount
@@ -150,6 +152,11 @@ inct 'rm -f /tmp/wifi.calls'
 rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "secretkey-123" > "$tmp/w2b.out" 2>&1 || rc=$?
 [[ "$rc" -eq 0 ]] && grep -q 'already in place: nothing written, Wi-Fi not reloaded' "$tmp/w2b.out" && ! inct 'grep -q reload /tmp/wifi.calls 2>/dev/null' \
   && ok "wifi --apply again with the same values: nothing written, no Wi-Fi reload" || { bad "wifi apply again (exit $rc)"; cat "$tmp/w2b.out"; }
+inct 'uci set wireless.radio0.channel=11'   # staged, not committed: a LuCI page saved without Save & Apply
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "secretkey-123" > "$tmp/w2c.out" 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] && grep -q 'REFUSED: unapplied changes in wireless' "$tmp/w2c.out" && [[ "$(inct 'uci -q get wireless.radio0.channel')" == 11 ]] && inct 'uci changes wireless | grep -q channel' \
+  && ok "wifi --apply: unapplied LuCI changes refused, left as they are" || { bad "wifi unapplied (exit $rc)"; cat "$tmp/w2c.out"; }
+inct 'uci revert wireless'
 rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE' <<< "short" > "$tmp/w3.out" 2>&1 || rc=$?
 [[ "$rc" -eq 1 ]] && grep -q 'REFUSED: key length' "$tmp/w3.out" && ok "wifi --apply: a key under 8 characters refused" || bad "wifi short key (exit $rc)"
 inct 'rm -f /overlay/.fs_state; ln -s 1 /overlay/.fs_state'
@@ -166,13 +173,19 @@ if [[ -f "$kitdir/SHA256SUMS" ]]; then
   kc=$(docker run -d --network none --label vpn-ninja-test=1 "$img" sleep 600 2>/dev/null)
   docker cp "$kitdir" "$kc:/tmp/kit" >/dev/null; docker cp "$root/router/kit-install.sh" "$kc:/tmp/kit-install.sh" >/dev/null
   docker exec "$kc" sh -c 'mkdir -p /stub
-printf "#!/bin/sh\ncase \"\$1\" in add) echo \"OK: 52 packages\" ;; info) echo \"\$3\" ;; esac\n" > /stub/apk
+printf "#!/bin/sh\ncase \"\$1\" in add) touch /tmp/apk.installed; echo \"OK: 52 packages\" ;; info) [ -f /tmp/apk.installed ] && echo \"\$3\" ;; esac; exit 0\n" > /stub/apk
 printf "#!/bin/sh\necho \"sing-box version \${FAKE_SB:-1.14.6-pdk-r30}\"\n" > /stub/sing-box
-chmod +x /stub/apk /stub/sing-box'
+mkdir -p /etc/init.d; printf "#!/bin/sh\necho \"\$1\" >> /tmp/rpcd.calls\n" > /etc/init.d/rpcd
+chmod +x /stub/apk /stub/sing-box /etc/init.d/rpcd'
   krun() { local l="$1" rc=0; shift; docker exec "$kc" sh -c "PATH=/stub:\$PATH $*" > "$tmp/$l.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$l.rc"; }
   krun k1 sh /tmp/kit-install.sh --kit /tmp/kit
   [[ "$(cat "$tmp/k1.rc")" -eq 0 ]] && grep -q 'Status:     INSTALLED: sing-box version 1.14.6-pdk' "$tmp/k1.out" && grep -q 'all [0-9]* files match' "$tmp/k1.out" \
     && ok "kit-install: real kit checksums all match; installed; podkop-engine version proven" || { bad "kit-install (exit $(cat "$tmp/k1.rc"))"; tail -n 20 "$tmp/k1.out"; }
+  r1=$(docker exec "$kc" sh -c 'grep -c restart /tmp/rpcd.calls 2>/dev/null || true')
+  krun k1b sh /tmp/kit-install.sh --kit /tmp/kit
+  r2=$(docker exec "$kc" sh -c 'grep -c restart /tmp/rpcd.calls 2>/dev/null || true')
+  [[ "$r1" -eq 1 ]] && [[ "$r2" -eq 1 ]] && grep -q 'Status:     INSTALLED' "$tmp/k1b.out" \
+    && ok "kit-install again: installed, the web interface restarted only the first time (no logout on a second run)" || { bad "kit-install second run (rpcd restarts $r1 then $r2)"; tail -n 8 "$tmp/k1b.out"; }
   krun k3 FAKE_SB=1.13.21 sh /tmp/kit-install.sh --kit /tmp/kit
   [[ "$(cat "$tmp/k3.rc")" -eq 1 ]] && grep -q 'not podkop-engine 1.14.6-pdk' "$tmp/k3.out" && ok "kit-install: OpenWrt's own sing-box 1.13 is refused (L50)" || { bad "kit-install old sing-box (exit $(cat "$tmp/k3.rc"))"; tail -n 6 "$tmp/k3.out"; }
   docker exec "$kc" sh -c 'f=$(ls /tmp/kit/*.apk | head -n 1); printf x >> "$f"'
@@ -197,7 +210,7 @@ cat > /stub/iwinfo <<"EOF"
 case "$2" in
   scan) case "$1" in
     phy0-ap0) printf "Cell 01 - Address: 02:00:00:00:00:01\n          ESSID: \"Hotel WiFi\"\n          Mode: Master  Channel: 6\n          Signal: -61 dBm  Quality: 49/70\n          Encryption: WPA2 PSK (CCMP)\nCell 02 - Address: 02:00:00:00:00:02\n          ESSID: \"Cafe\"\n          Mode: Master  Channel: 11\n          Signal: -75 dBm  Quality: 35/70\n          Encryption: none\n" ;;
-    phy1-ap0) printf "Cell 01 - Address: 02:00:00:00:00:03\n          ESSID: \"Hotel WiFi\"\n          Mode: Master  Channel: 44\n          Signal: -70 dBm  Quality: 40/70\n          Encryption: WPA2 PSK (CCMP)\n" ;;
+    phy1-ap0) printf "Cell 01 - Address: 02:00:00:00:00:03\n          ESSID: \"Hotel WiFi\"\n          Mode: Master  Channel: 44\n          Signal: -70 dBm  Quality: 40/70\n          Encryption: WPA2 PSK (CCMP)\nCell 02 - Address: 02:00:00:00:00:04\n          ESSID: \"Old Net\"\n          Mode: Master  Channel: 36\n          Signal: -60 dBm  Quality: 50/70\n          Encryption: WEP Open System (WEP-40)\nCell 03 - Address: 02:00:00:00:00:05\n          ESSID: \"Free OWE\"\n          Mode: Master  Channel: 40\n          Signal: -58 dBm  Quality: 52/70\n          Encryption: OWE (CCMP)\n" ;;
   esac ;;
 esac
 EOF
@@ -216,6 +229,7 @@ printf "{ \"up\": true, \"l3_device\": \"eth1\", \"ipv4-address\": [ { \"address
 EOF
 chmod +x /stub/iwinfo /stub/ubus /stub/jsonfilter /stub/ifstatus
 rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+inct 'printf "#!/bin/sh\ncase \"\$*\" in \"route get\"*) echo \"8.8.8.8 via 192.0.2.1 dev \${FAKE_DEFAULT_DEV:-\${FAKE_WWAN_L3:-phy0-sta0}} src 192.0.2.50\" ;; esac\n" > /stub/ip; chmod +x /stub/ip'
 run j1 sh /tmp/join-wifi.sh --scan
 [[ "$(cat "$tmp/j1.rc")" -eq 0 ]] && has j1 'Hotel WiFi +channel 6 +signal -61' && has j1 'Cafe +channel 11' && has j1 'Hotel WiFi +channel 44' \
   && ok "join-wifi --scan: networks per band with channel, signal, security" || { bad "join-wifi scan (exit $(cat "$tmp/j1.rc"))"; cat "$tmp/j1.out"; }
@@ -227,13 +241,19 @@ rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH FAKE_WWAN_ADDR=192.0.2.50 sh
 ! grep -q hotelpass1 "$tmp/j2.out" && ok "join-wifi --join: the password never appears in the output" || bad "join-wifi password shown"
 run j3 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --status
 has j3 'Status: +ONLINE through the Wi-Fi uplink' && ok "join-wifi --status: online" || { bad "join-wifi status"; cat "$tmp/j3.out"; }
+run j3b FAKE_WWAN_ADDR=192.0.2.50 FAKE_DEFAULT_DEV=eth1 sh /tmp/join-wifi.sh --status
+[[ "$(cat "$tmp/j3b.rc")" -eq 1 ]] && has j3b 'goes out through eth1 \(the WAN cable\), not the Wi-Fi uplink' && ok "join-wifi --status: internet through the WAN cable is not counted as the Wi-Fi uplink" || { bad "join-wifi status via cable"; cat "$tmp/j3b.out"; }
+run j6b FAKE_WAN_ADDR= FAKE_WWAN_ADDR=192.0.2.50 FAKE_NET=ok FAKE_TCP=down sh /tmp/uplink.sh
+has j6b 'LOGIN PAGE \(likely\)' && ! has j6b 'LINE TIED' && ok "uplink: on the Wi-Fi uplink, names without connections = a login page" || { bad "uplink login page"; cat "$tmp/j6b.out"; }
 run j6 FAKE_WAN_ADDR= FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/uplink.sh
 has j6 'uplink: wwan \(Wi-Fi' && has j6 'Status: +ONLINE' && ok "uplink --iface auto: no cable, the Wi-Fi uplink checked" || { bad "uplink wwan"; cat "$tmp/j6.out"; }
 rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/join-wifi.sh --join --ssid "Nowhere"' <<< "x" > "$tmp/j4.out" 2>&1 || rc=$?
 [[ "$rc" -eq 1 ]] && grep -q 'NOT FOUND: no network named "Nowhere"' "$tmp/j4.out" && ok "join-wifi --join: a network not in range is named" || bad "join-wifi not found (exit $rc)"
 run j5 sh /tmp/join-wifi.sh --forget
+run j5b sh /tmp/join-wifi.sh --forget
 [[ "$(cat "$tmp/j5.rc")" -eq 0 ]] && ! inct 'uci -q get wireless.wwan' >/dev/null && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan" \
   && ok "join-wifi --forget: wwan removed from wireless, network and the firewall" || { bad "join-wifi forget (exit $(cat "$tmp/j5.rc"))"; cat "$tmp/j5.out"; }
+[[ "$(cat "$tmp/j5b.rc")" -eq 0 ]] && has j5b 'UNCHANGED: no Wi-Fi uplink' && ok "join-wifi --forget again: unchanged, nothing reloaded" || { bad "join-wifi forget twice"; cat "$tmp/j5b.out"; }
 # two client entries on one radio (one made in the web page, L64): status names both, repair keeps the one in use
 two_stas() { inct 'uci set wireless.wifinet2=wifi-iface; uci set wireless.wifinet2.device=radio0; uci set wireless.wifinet2.mode=sta
 uci set wireless.wifinet2.network=wwan; uci set wireless.wifinet2.ssid="Other Net"; uci set wireless.wifinet2.encryption=psk2; uci set wireless.wifinet2.key=otherpass2
@@ -251,13 +271,27 @@ run j8 FAKE_WWAN_ADDR=192.0.2.50 FAKE_WWAN_L3=phy0-sta1 FAKE_STA_SECT=wwan sh /t
 [[ "$(cat "$tmp/j8.rc")" -eq 0 ]] && has j8 'REPAIRED AND ONLINE: one client entry, "Hotel WiFi" on radio0' && [[ "$(nsta)" -eq 1 ]] \
   && [[ "$(inct 'uci -q get wireless.wwan.key')" == hotelpass1 ]] && inct "uci -q get firewall.wan_zone.network | grep -qw wwan" && ! has j8 'hotelpass1' \
   && ok "join-wifi --repair: keeps the entry the address runs through, its saved password, in the wan zone; the other removed" || { bad "join-wifi repair (exit $(cat "$tmp/j8.rc"))"; cat "$tmp/j8.out"; }
+run j8b FAKE_WWAN_ADDR=192.0.2.50 FAKE_WWAN_L3=phy0-sta1 FAKE_STA_SECT=wwan sh /tmp/join-wifi.sh --repair
+[[ "$(cat "$tmp/j8b.rc")" -eq 0 ]] && has j8b 'UNCHANGED: one client entry, ONLINE' && ! has j8b 'removed client entry' && ok "join-wifi --repair on a healthy uplink: unchanged, nothing removed or reloaded" || { bad "join-wifi repair healthy"; cat "$tmp/j8b.out"; }
 inct 'uci set wireless.wifinet3=wifi-iface; uci set wireless.wifinet3.device=radio1; uci set wireless.wifinet3.mode=sta; uci set wireless.wifinet3.network=wwan2
 uci set wireless.wifinet3.ssid="Cafe"; uci set network.wwan2=interface; uci set network.wwan2.proto=dhcp; uci add_list firewall.wan_zone.network=wwan2
-uci commit wireless; uci commit network; uci commit firewall; printf "hotelpass1" > /tmp/k'
+uci set wireless.radio0.disabled=1; uci commit wireless; uci commit network; uci commit firewall; printf "hotelpass1" > /tmp/k'
 run j9 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --join --ssid "'Hotel WiFi'" --key-file /tmp/k
 [[ "$(cat "$tmp/j9.rc")" -eq 0 ]] && has j9 'JOINED AND ONLINE' && ! inct 'test -e /tmp/k' && [[ "$(nsta)" -eq 1 ]] && ! inct 'uci -q get network.wwan2' >/dev/null \
   && ! inct "uci -q get firewall.wan_zone.network | grep -qw wwan2" && [[ "$(inct 'uci -q get wireless.wwan.key')" == hotelpass1 ]] && ! has j9 'hotelpass1' \
   && ok "join-wifi --join --key-file: key file read and deleted, a web-page entry and its network removed, one entry left" || { bad "join-wifi join key-file (exit $(cat "$tmp/j9.rc"))"; cat "$tmp/j9.out"; }
+! inct 'uci -q get wireless.radio0.disabled' >/dev/null && ok "join-wifi --join: the chosen radio switched on (a fresh OpenWrt has it off)" || bad "join-wifi radio left off"
+run j11 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --join --ssid Cafe
+[[ "$(cat "$tmp/j11.rc")" -eq 0 ]] && has j11 'JOINED AND ONLINE: "Cafe"' && [[ "$(inct 'uci -q get wireless.wwan.encryption')" == none ]] && ! inct 'uci -q get wireless.wwan.key' >/dev/null \
+  && ok "join-wifi --join an open network: no password asked or stored" || { bad "join-wifi open network"; cat "$tmp/j11.out"; }
+run j12 FAKE_WWAN_ADDR=192.0.2.50 sh /tmp/join-wifi.sh --join --ssid "'Free OWE'"
+run j13 sh /tmp/join-wifi.sh --join --ssid "'Old Net'"
+[[ "$(cat "$tmp/j12.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.wwan.encryption')" == owe ]] && [[ "$(cat "$tmp/j13.rc")" -eq 1 ]] && has j13 'REFUSED: "Old Net" uses WEP' \
+  && ok "join-wifi --join: an OWE network joined as owe (no password); WEP refused" || { bad "join-wifi owe/wep"; cat "$tmp/j12.out" "$tmp/j13.out"; }
+inct 'uci set wireless.radio1.channel=48'
+run j14 sh /tmp/join-wifi.sh --join --ssid Cafe
+[[ "$(cat "$tmp/j14.rc")" -eq 1 ]] && has j14 'REFUSED: unapplied changes in wireless' && ok "join-wifi --join: unapplied LuCI changes refused" || { bad "join-wifi unapplied"; cat "$tmp/j14.out"; }
+inct 'uci revert wireless'
 two_stas
 run j10 sh /tmp/join-wifi.sh --forget
 [[ "$(cat "$tmp/j10.rc")" -eq 0 ]] && [[ "$(nsta)" -eq 0 ]] && ! inct 'uci -q get network.wwan' >/dev/null \
@@ -284,6 +318,20 @@ run p1 FAKE_WAN_ADDR=192.0.2.105 sh /tmp/perf.sh --sample 1
   && ok "perf: processor, memory, radio with channel load and a device's signal and rates" || { bad "perf (exit $(cat "$tmp/p1.rc"))"; cat "$tmp/p1.out"; }
 run p2 sh /tmp/perf.sh --sample x
 [[ "$(cat "$tmp/p2.rc")" -eq 2 ]] && ok "perf: a bad --sample is refused" || bad "perf bad sample"
+
+# podkop-check.sh: an error or usage text instead of a check is a failure; an expected FakeIP failure (with a non-zero
+# exit code) is not; kit-install.sh: an .apk not listed in SHA256SUMS is refused before anything is installed
+inct 'printf "#!/bin/sh\necho \"Usage: podkop <command>\"; exit 1\n" > /usr/bin/podkop; chmod +x /usr/bin/podkop'
+run pc1 sh /tmp/podkop-check.sh
+inct 'printf "#!/bin/sh\necho \"✅ sing-box running\"; echo \"✅ DNS works\"; echo \"❌ FakeIP\"; exit 1\n" > /usr/bin/podkop'
+run pc2 sh /tmp/podkop-check.sh
+[[ "$(cat "$tmp/pc1.rc")" -eq 1 ]] && has pc1 'FAILURES: the check itself did not run through' && [[ "$(cat "$tmp/pc2.rc")" -eq 0 ]] && has pc2 'ALL PASSED: 2 checks' \
+  && ok "podkop-check: a usage text is a failure, not ALL PASSED: 0; an expected FakeIP failure still passes" || { bad "podkop-check"; cat "$tmp/pc1.out" "$tmp/pc2.out"; }
+inct 'rm -f /usr/bin/podkop; mkdir -p /tmp/k2; echo a > /tmp/k2/a.apk; echo b > /tmp/k2/b.apk; (cd /tmp/k2 && sha256sum a.apk > SHA256SUMS)'
+run ki1 sh /tmp/kit-install.sh --kit /tmp/k2
+[[ "$(cat "$tmp/ki1.rc")" -eq 1 ]] && has ki1 'FAILED: b.apk is in the kit but not in SHA256SUMS' && ! inct 'test -e /tmp/kit-install.log && grep -q b.apk /tmp/kit-install.log' \
+  && ok "kit-install: an .apk not listed in SHA256SUMS refused before installing" || { bad "kit-install stray apk"; cat "$tmp/ki1.out"; }
+inct 'rm -rf /tmp/k2'
 
 # snapshot.sh: read-only; sections; leftovers found; a full settings layer (stub df) is an anomaly with exit 1
 inct 'echo x > /root/notes.txt; touch /etc/config/network-opkg; mkdir -p /overlay/upper/root; tar -cf /tmp/etc.before /etc 2>/dev/null'
@@ -339,6 +387,17 @@ has m6 'RESTORED: the WAN shows 02:00:00:00:00:07' && [[ "$(inct 'uci -q get net
   && ok "wan-mac --restore: an earlier custom setting comes back, not the router's own" || { bad "wan-mac restore custom"; cat "$tmp/m6.out"; }
 inct 'uci -q delete network.wan_dev.macaddr; uci commit network; printf "previous_macaddr=x\nprevious_macaddr=y\n" > /etc/wan-mac.backup'
 run m7 sh /tmp/wan-mac.sh --restore
+inct 'rm -f /etc/wan-mac.backup; uci set network.wan_dev.macaddr=02:AA:BB:CC:DD:EF; uci commit network'
+run m10 sh /tmp/wan-mac.sh --set 02-aa-bb-cc-dd-ef
+inct 'printf "previous_macaddr=02:00:00:00:00:0A\n" > /etc/wan-mac.backup'
+run m11 sh /tmp/wan-mac.sh --restore
+has m10 'UNCHANGED: the WAN is already set to 02:aa:bb:cc:dd:ef' && has m11 'RESTORED: the WAN shows 02:00:00:00:00:0a' \
+  && ok "wan-mac: a MAC address saved in capitals (LuCI) is the same address; a capital backup restores" || { bad "wan-mac capitals"; cat "$tmp/m10.out" "$tmp/m11.out"; }
+inct 'uci -q delete network.wan_dev.macaddr; uci commit network; rm -f /etc/wan-mac.backup'
+inct 'uci set network.lan.ipaddr=192.0.2.9/24'
+run m12 sh /tmp/wan-mac.sh --set 02:aa:bb:cc:dd:ee
+[[ "$(cat "$tmp/m12.rc")" -eq 1 ]] && has m12 'REFUSED: unapplied changes in network' && ok "wan-mac --set: unapplied LuCI changes refused" || { bad "wan-mac unapplied"; cat "$tmp/m12.out"; }
+inct 'uci revert network; rm -f /etc/wan-mac.backup'
 [[ "$(cat "$tmp/m7.rc")" -eq 1 ]] && has m7 'REFUSED: /etc/wan-mac.backup is damaged' && ok "wan-mac --restore: a damaged backup refused, nothing changed" || { bad "wan-mac damaged backup"; cat "$tmp/m7.out"; }
 inct 'rm -f /etc/wan-mac.backup /usr/bin/wan-mac /etc/sysupgrade.conf'
 run m8 sh /tmp/wan-mac.sh --install
@@ -417,7 +476,7 @@ rc=0; FAKE_COPY_FAIL=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" -
 printf '#!/bin/sh\nread -r k\necho "router got ${#k} characters"\necho "careless: $k"\n' > "$root/router/.test-$$/takes.sh"
 rc=0; printf 'Sup3rSecret!\n' | RUN_ON_ROUTER_NO_TTY=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/takes.sh" --log-dir "$tmp/logs4" --secret "Key" > "$tmp/r4.out" 2>&1 || rc=$?
 lg4=$(find "$tmp/logs4" -name 'EVIDENCE-router-takes-*.txt' | head -n 1)
-[[ "$rc" -eq 0 ]] && grep -q 'router got 12 characters' "$lg4" && ! grep -q 'Sup3rSecret!' "$lg4" && grep -q 'careless: \*\*\*\*' "$lg4" && grep -q 'masked in the log' "$lg4" \
+[[ "$rc" -eq 0 ]] && grep -q 'router got 12 characters' "$lg4" && ! grep -q 'Sup3rSecret!' "$lg4" && grep -q 'careless: \*\*\*\*' "$lg4" && grep -q 'masked in this log' "$lg4" \
   && ok "run-on-router --secret: handed over on input, masked in the log even when printed" || { bad "run-on-router --secret (exit $rc)"; cat "$tmp/r4.out"; }
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script server/health-check.sh --log-dir "$tmp/logs3" < /dev/null > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "run-on-router: only router/*.sh scripts" || bad "run-on-router accepted a server script (exit $rc)"
@@ -429,5 +488,11 @@ rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/n
 printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/scp"; chmod +x "$tmp/bin/scp"
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki2.out" 2>&1 || rc=$?
 [[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 10.77.0.1' "$tmp/ki2.out" && ok "router-kit-install: a failed copy ends with exit 4 and the next check" || { bad "router-kit-install copy (exit $rc)"; cat "$tmp/ki2.out"; }
+
+# cleanup.sh does not count its own copy: on a router with nothing left it lists none
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+inct 'cd /tmp && for f in *.sh *.out .wwan-key; do [ "$f" = cleanup.sh ] || rm -f "$f"; done; rm -rf /tmp/kit /tmp/kit-install.log /var/cache/apk /tmp/apk-cache /root/.ash_history /root/.bash_history'
+run c3 sh /tmp/cleanup.sh
+has c3 'LISTED: 0 item' && ok "cleanup: a clean router lists nothing (its own copy is not counted)" || { bad "cleanup own copy"; cat "$tmp/c3.out"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

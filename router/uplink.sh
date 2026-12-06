@@ -1,5 +1,5 @@
 #!/bin/sh
-# uplink.sh v1.2 - read-only: does the router have internet on its WAN side, and if not, which part is missing?
+# uplink.sh v1.3 - read-only: does the router have internet on its WAN side, and if not, which part is missing?
 # POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh
 #
@@ -11,6 +11,7 @@
 #   NO NAMES       addresses answer, names do not (DNS): wait a minute, or check Podkop's DNS later;
 #   NO INTERNET    WAN has an address but nothing beyond the gateway answers;
 #   NO WAN ADDRESS the WAN side got no address: cable in WAN? the home router hands out addresses? (PPPoE: ask).
+# v1.3: on the Wi-Fi uplink, "names answer, nothing connects" is a login page, not a line tied to another device.
 # v1.2: --iface wan|wwan|auto: checks the Wi-Fi uplink of router/join-wifi.sh too (auto: the cable, else Wi-Fi).
 # v1.1: a real HTTPS connection by address decides, not ping (the provider on unit 1's line ignored ping); names
 #       answering while nothing connects is named: a line tied to another device (2026-12-06).
@@ -30,7 +31,7 @@ if [ "$iface" = auto ]; then   # the cable (wan) unless it has no address and a 
   ifstatus wan 2>/dev/null | grep -q '"address": "[0-9]' || { ifstatus wwan >/dev/null 2>&1 && iface=wwan; }
 fi
 echo "==== EVIDENCE ===="
-echo "Script:     router/uplink.sh v1.2"
+echo "Script:     router/uplink.sh v1.3"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC (router clock)"
 
 echo
@@ -73,6 +74,11 @@ if [ -z "$addr" ]; then
   echo "  home router (lights on at both ends). Unplug and plug it back. Still nothing: the home router may need a login"
   echo "  (PPPoE) or give no addresses on that socket: stop and ask. Or join a Wi-Fi instead (Router setup, step 3)."
   st="NO WAN ADDRESS"
+elif [ "$reach" -eq 0 ] && [ -n "$name" ] && [ "$iface" = wwan ]; then
+  echo "  LOGIN PAGE (likely): the Wi-Fi uplink has $addr and names resolve, but no connection gets out: a hotel or cafe"
+  echo "  network that wants its login page first. Services -> Podkop -> Stop; on a device on WORK open any http:// address,"
+  echo "  accept the page; then Podkop -> Start (router/join-wifi.sh header)."
+  st="NO INTERNET (login page)"
 elif [ "$reach" -eq 0 ] && [ -n "$name" ]; then
   echo "  LINE TIED TO ANOTHER DEVICE (likely): WAN has $addr and the provider answers name lookups, but no"
   echo "  connection gets out. Providers often let through only the device registered on the line (its hardware"

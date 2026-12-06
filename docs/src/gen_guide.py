@@ -172,7 +172,7 @@ STEPS = [
          goal="Reproducible numbers per mode (TP-Link Wi-Fi/LAN, BERYL by cable, WORK, repeater, provider line) before the second router.",
          did=["speed-test.sh, speed-compare.sh, perf.sh, wan-mac.sh, cleanup.sh; SPEED.md modes M1-M8.",
               "First series (2026-12-06): six modes measured; BERYL through the VPN 55-67 Mbit/s by cable, 52-63 on WORK; the repeater and the provider line still open."],
-         evidence=["docs/SPEED.md"], lessons=["L64", "L65", "L66", "L67"],
+         evidence=["docs/SPEED.md", "evidence/speed-2026-12-06/"], lessons=["L64", "L65", "L66", "L67"],
          better=["Keep exactly one Wi-Fi client entry per router; reconnect by itself after a network reload; never prompt in the background."]),
     dict(id="runbook", n=22, title="Generic runbook (guide/)", date="after speed", status="planned", stage="Runbook",
          result="A reusable handbook for any country and situation of this kind, without this project's dates and names.",

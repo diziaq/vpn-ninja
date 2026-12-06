@@ -1,0 +1,16 @@
+label,round,metric,value
+tplink-wifi,1,gateway_ms,11.537
+tplink-wifi,1,setup_ms_google.com,168
+tplink-wifi,1,setup_ms_amazon.com,139
+tplink-wifi,1,down_mbit_proof.ovh.net,
+tplink-wifi,1,down_mbit_fsn1-speed.hetzner.com,
+tplink-wifi,1,up_mbit,38.4
+tplink-wifi,2,gateway_ms,5.607
+tplink-wifi,2,setup_ms_google.com,170
+tplink-wifi,2,setup_ms_amazon.com,129
+tplink-wifi,2,down_mbit_proof.ovh.net,
+tplink-wifi,2,down_mbit_fsn1-speed.hetzner.com,
+tplink-wifi,2,up_mbit,31.1
+tplink-wifi,3,gateway_ms,16.228
+tplink-wifi,3,setup_ms_google.com,173
+tplink-wifi,3,setup_ms_amazon.com,153

@@ -4,6 +4,8 @@ For the user, with the Mac, BERYL-7C95 (set up), TPLINK-2195 (TP-Link TL-WR940N,
 line). Terms: [glossary](GLOSSARY.md). Goal: numbers that can be repeated, per mode, and a decision on how BERYL is
 best connected (behind TPLINK-2195, on the provider's line itself, or by Wi-Fi).
 
+Results of the series of 2026-12-06, as charts with conclusions: [Speed results](speed-results.html).
+
 ## The easy way: all modes in one sitting
 
 `bash mac/speed-series.sh --log-dir <new folder>` walks every mode below in the order with the fewest cable changes.

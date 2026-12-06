@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # name, ip, script, ... are set by p_def/p_complete (lib/params.sh)
-# run-on-server.sh v1.1 - run one of the repository's server scripts on a server, from the Mac.
+# run-on-server.sh v1.1 - run one of the repository's server scripts on a server, from the computer.
 # Uploads the script and lib/params.sh (as params.sh, which server scripts use) to /root/vpn-ninja/ on the server (kept there, so it can also be re-run
 # locally), runs it with the given options in an interactive session (questions such as "Reboot
 # now?" reach you), and saves the whole session to one log:

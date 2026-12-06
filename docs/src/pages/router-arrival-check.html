@@ -190,7 +190,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
       <tr><td class="ck"><input type="checkbox" aria-label="A4 done"></td><td>A4</td><td>Label on the bottom</td><td>Model GL-MT3000, serial number, MAC address, Wi-Fi name like <code>GL-MT3000-xxx</code> and its password. Sticker not peeled or reprinted.</td><td><span class="sev stop">refuse</span></td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="A5 done"></td><td>A5</td><td>Contents</td><td>Router, USB-C power cable, Ethernet cable, quick-start leaflet. A power adapter may or may not be included, depending on region.</td><td><span class="sev warn">photo, decide at home</span></td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="A6 done"></td><td>A6</td><td>Ports, by eye</td><td>Two Ethernet ports (one marked WAN, 2.5G), one USB-A, one USB-C (power), a reset hole, a small side switch.</td><td><span class="sev stop">refuse</span></td></tr>
-      <tr><td class="ck"><input type="checkbox" aria-label="A7 done"></td><td>A7</td><td>Photograph the label</td><td>Readable photo of serial, MAC and Wi-Fi password. You will need it in step B.</td><td>&ndash;</td></tr>
+      <tr><td class="ck"><input type="checkbox" aria-label="A7 done"></td><td>A7</td><td>Photograph the label</td><td>Readable photo of serial, MAC address and Wi-Fi password. You will need it in step B.</td><td>&ndash;</td></tr>
       <tr><td class="ck"><input type="checkbox" aria-label="A8 done"></td><td>A8</td><td>Version: Global or CN</td><td>Box and quick-start leaflet in English or multilingual = <b>Global</b> (also sold as "international"). Chinese-only box and leaflet = <b>CN</b> (mainland China) version.</td><td><span class="sev warn">CN: accept, spare only; B7 confirms</span></td></tr>
     </tbody>
   </table>
@@ -204,8 +204,8 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
     <li><b>B1. Power.</b> Plug the USB-C cable into a 5 V / 3 A charger. The LED lights, then settles after 1&ndash;2 minutes. <span class="small">A weak phone charger causes reboots that look like a fault.</span></li>
     <li><b>B2. Wi-Fi from the label.</b> On the laptop or phone, find the network named on the label (<code>GL-MT3000-xxx</code> and <code>GL-MT3000-xxx-5G</code>). Connect with the password from the label. <span class="small">Both 2.4 and 5 GHz should appear.</span></li>
     <li><b>B3. Admin page.</b> Open <code>http://192.168.8.1</code> in a browser. A GL.iNet setup page appears: choose a language and set an admin password (write it on the record sheet). Skip or decline any cloud account (GoodCloud).</li>
-    <li><b>B4. Model and MAC.</b> On the overview or system page, read the model and the MAC address. Model must be <b>GL-MT3000</b>; the MAC must match the label. <span class="small">Different interfaces may differ from the label only in the last one or two characters; that is normal.</span></li>
-    <li><b>B5. Hardware check (strongest test).</b> From a Mac or Linux terminal while connected to the router's Wi-Fi (Windows: PowerShell has <code>ssh</code> too). The password is the admin password from B3.
+    <li><b>B4. Model and MAC address.</b> On the overview or system page, read the model and the MAC address. Model must be <b>GL-MT3000</b>; the MAC address must match the label. <span class="small">Different interfaces may differ from the label only in the last one or two characters; that is normal.</span></li>
+    <li><b>B5. Hardware check (strongest test).</b> From a computer or Linux terminal while connected to the router's Wi-Fi (Windows: PowerShell has <code>ssh</code> too). The password is the admin password from B3.
 <pre><code>ssh root@192.168.8.1</code></pre>
       Then, on the router:
 <pre><code>ubus call system board
@@ -252,7 +252,7 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
       <tr><td>Order number, pickup date</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
       <tr><td>Return deadline</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
       <tr><td>Serial number (label)</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
-      <tr><td>MAC (label)</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      <tr><td>MAC address (label)</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
       <tr><td>Version: Global / CN (A8, B7)</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
       <tr><td>A1&ndash;A8 / B1&ndash;B7 result</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
       <tr><td>Admin password stored in password manager?</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
@@ -271,7 +271,7 @@ cat /proc/gl-hw-info/country_code; echo</code></pre>
     <article class="card"><h3>Flashing too early</h3><p>Installing OpenWrt before the checks, or on the spare, can make a return harder. Flash only the MAIN unit, after it passed, and only when we start the router setup.</p></article>
     <article class="card"><h3>Weak charger</h3><p>A 5 V / 1&ndash;2 A phone charger makes the router reboot under load. It looks like a faulty unit but is not. Use 5 V / 3 A (15 W) or more.</p></article>
     <article class="card"><h3>Wrong port</h3><p>The WAN port (2.5G) is for the incoming internet; the laptop goes into LAN. Nothing needs the WAN port during this check.</p></article>
-    <article class="card"><h3>Returning over a MAC "mismatch"</h3><p>The Wi-Fi, LAN and WAN interfaces can show MACs that differ from the label in the last one or two characters. That is normal; a completely different MAC is not.</p></article>
+    <article class="card"><h3>Returning over a MAC address "mismatch"</h3><p>The Wi-Fi, LAN and WAN interfaces can show MAC addresses that differ from the label in the last one or two characters. That is normal; a completely different MAC address is not.</p></article>
     <article class="card"><h3>Cloud account and weak password</h3><p>Do not bind the router to GoodCloud and do not keep a short admin password. We set our own configuration later; cloud management stays off.</p></article>
     <article class="card"><h3>Mixing up units</h3><p>Check one unit at a time and stick MAIN / SPARE on it immediately. Two identical boxes are easy to swap.</p></article>
     <article class="card"><h3>Returning with your password on it</h3><p>Before sending a unit back, hold the reset button about 10 seconds so it returns to factory state.</p></article>

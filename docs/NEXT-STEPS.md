@@ -13,8 +13,8 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 1. **BERYL-150F: the guided setup and every setup script tested on it** (next): `bash mac/router-guide.sh --log-dir
    <folder>` from step mac, all 13 steps (step tools installs `wan-mac`). Then on it, each run twice (the second must
    change nothing and say so, no reload): `router/set-lan.sh` (ALREADY SET), `router/wifi.sh -- --apply` ("already in
-   place", no Wi-Fi drop), `router/wan-mac.sh -- --install`, `wan-mac --set <a test MAC>` then `--restore` (UNCHANGED
-   the second time; interactive: `wan-mac --set` with no MAC typed on the router asks until valid; NOT TESTED in
+   place", no Wi-Fi drop), `router/wan-mac.sh -- --install`, `wan-mac --set <a test MAC address>` then `--restore` (UNCHANGED
+   the second time; interactive: `wan-mac --set` with no MAC address typed on the router asks until valid; NOT TESTED in
    Docker: no terminal there), `router/join-wifi.sh` join, `--status`, `--repair`, `--forget`, `router/snapshot.sh` (read-only),
    `router/cleanup.sh` then `-- --apply`, `router/snapshot.sh` again (what the cleanup freed). Record each result; fix what fails before the generic runbook.
 2. **Generic runbook in `guide/`** (after 1; **WRITE**, not yet started): new documentation for anyone setting up the same
@@ -54,7 +54,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## 0. Field check of every link (FIELD-CHECK.md), and server C's stall (L55)
 
-- Run `docs/FIELD-CHECK.md` steps 0-7 on this Mac; step 3 (`server/reality-check.sh`) on C first, to name why C
+- Run `docs/FIELD-CHECK.md` steps 0-7 on this computer; step 3 (`server/reality-check.sh`) on C first, to name why C
   stopped serving before anything on C is changed.
 
 ## 0c. Server C replaces A (D-23)
@@ -69,7 +69,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   `.private/secrets/vpn_servers.pub` (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
   recreate). Register from normal Georgian internet, no VPN, GlobalProtect disconnected (D-14).
 - On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
-- **Follow `docs/NEW-SERVER.md`** (steps 0-15; Phase 2a, step 10, is needed for B). Summary of the order, each from the Mac with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
+- **Follow `docs/NEW-SERVER.md`** (steps 0-15; Phase 2a, step 10, is needed for B). Summary of the order, each from the computer with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
   `harden-server.sh` (baseline; asks before upgrade, SSH, firewall, reboot), then Phase 2a, then
   `setup-server.sh` v1.5 (port check L27, access log off L43), then `bash mac/check-server.sh` (values from runbook step 0).
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from
@@ -85,7 +85,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
   median Mbit/s): the 1 MB check under-reads speed (TCP ramp-up) and cannot show a stall that only hits big
   transfers. Keep the per-cycle verdict on the small checks.
 - Optional: rotate the fingerprint per cycle (chrome/firefox/safari) to catch fingerprint-specific blocks.
-- Test in Docker as for v1.1 (see `docs/LESSONS.md`, "Testing Windows scripts on a Mac").
+- Test in Docker as for v1.1 (see `docs/LESSONS.md`, "Testing Windows scripts on a computer").
 
 ## 3. BUILD: per-client IDs (`server/manage-clients.sh`) before any link leaves our devices (D-19)
 
@@ -126,7 +126,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 ## 7. Purchases and dates
 
 - Routers: **two new CN units ordered 2026-11-24** (D-22), expected in the first week of December at a pickup
-  point. Watch the pickup-point storage period. At pickup: label = GL-MT3000, MAC prefix 94:83:C4, no signs of
+  point. Watch the pickup-point storage period. At pickup: label = GL-MT3000, MAC address prefix 94:83:C4, no signs of
   opening beyond the seller's photo; confirm receipt only after that. Then the Router arrival check tab; MAIN:
   OpenWrt through recovery mode (step 1b) with our cached image, Wi-Fi checks W1-W3; SPARE: power-on test on stock
   firmware within its 3-month guarantee. Buy a 5 V / 3 A USB-C charger for MAIN (or use SPARE's adapter).
@@ -147,7 +147,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 - **Reminder for the user, before departure:** move every hoster login (Time4VPS, Webdock, and any later one) from
   the browser's saved passwords into the password manager: account email, password, 2FA secret or recovery
   codes, and the root password for the emergency console. Browser storage alone is lost with the browser profile
-  or the work Mac.
+  or the work computer.
 
 - Final Russian-PC test; monitor left running there; apps on phone and personal laptop with VLESS + AWG +
   Premium; secrets backed up (incl. `~/.ssh/vpn_servers` and its passphrase) in the password manager.

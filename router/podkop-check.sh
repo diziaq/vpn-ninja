@@ -1,6 +1,6 @@
 #!/bin/sh
 # podkop-check.sh v1.0 - read-only: Podkop's own global check, summarised (Router setup step 5/6, V1).
-# POSIX sh, not bash: it runs on the router. From the Mac:
+# POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/podkop-check.sh
 # Runs "podkop global_check" (Podkop masks the link itself), counts its passed and failed lines, and says what a failed
 # line usually means. A failed FakeIP line is expected when everything is routed (Fully Routed IPs).

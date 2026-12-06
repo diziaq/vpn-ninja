@@ -1,8 +1,8 @@
 # v2rayN on macOS: install and connect to our server
 
-Checking every link step by step, and "connected but not VPN": [FIELD-CHECK.md](FIELD-CHECK.md). All Mac network settings for the VPN (DNS, one client at a time, the router case): [MAC-SETTINGS.md](MAC-SETTINGS.md).
+Checking every link step by step, and "connected but not VPN": [FIELD-CHECK.md](FIELD-CHECK.md). All macOS network settings for the VPN (DNS, one client at a time, the router case): [MACOS-VPN-SETTINGS.md](MACOS-VPN-SETTINGS.md).
 
-For the user setting up a VPN client on a **personal** Mac (never on the employer-managed work Mac: D-16; the router
+For the user setting up a VPN client on a **personal** macOS computer (never on the employer-managed work computer: D-16; the router
 covers that). Terms: [glossary](GLOSSARY.md). Why v2rayN: it runs Xray, the same engine as our servers, so both
 [link types](GLOSSARY.md#g-variants) (Vision on 443, XHTTP on 8443), every fingerprint and the key exchange Xray
 26.9.8+ requires work (LESSONS L50, L52); it installs from GitHub, not from the Russian App Store, which has removed
@@ -18,9 +18,9 @@ The repository keeps a checked copy (download and checksum verified on 2026-12-0
 shasum -a 256 -c .private/downloads/macos/v2rayN-7.25.6/SHA256SUMS
 ```
 
-- Success: `v2rayN-macos-arm64.dmg: OK` (Apple silicon; an Intel Mac needs `v2rayN-macos-64.dmg` from the
+- Success: `v2rayN-macos-arm64.dmg: OK` (Apple silicon; an Intel-based macOS computer needs `v2rayN-macos-64.dmg` from the
   [releases page](https://github.com/2dust/v2rayN/releases), checked the same way against the digest shown there).
-- Requires macOS 13.6 or newer (Apple menu → About This Mac).
+- Requires macOS 13.6 or newer.
 
 ## 2. Install
 
@@ -45,7 +45,7 @@ Start it from Applications. If macOS still blocks it: System Settings → Privac
 2. In v2rayN: menu **Servers → Import bulk URL from clipboard** (or press Cmd+V in the server list).
 3. Do the same with the **XHTTP** link (port 8443): two entries now.
 
-The links stay inside v2rayN's settings on this Mac; do not paste them anywhere else.
+The links stay inside v2rayN's settings on this computer; do not paste them anywhere else.
 
 - Success: two servers in the list, addresses ending in the server's IPv4, ports 443 and 8443.
 

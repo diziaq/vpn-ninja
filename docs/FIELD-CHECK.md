@@ -1,26 +1,26 @@
-# Field check: examine the VPN links on a Mac on plain Wi-Fi (no travel router)
+# Field check: examine the VPN links on a computer on plain Wi-Fi (no travel router)
 
-For the user, on a Mac with v2rayN and sing-box installed, on any Wi-Fi (home, hotel, a Russian network), without
+For the user, on a computer with v2rayN and sing-box installed, on any Wi-Fi (home, hotel, a Russian network), without
 the GL-MT3000. Each step has **a. Prepare** (exactly what runs and what must not: VPN **ON** or **OFF**, which program),
 **b. Run** (one command), the expected time, and what a hang means. Every script writes its log into one folder; at
 the end you send that folder. Nothing here changes a setting except where a step says so (step 5).
-Terms: [glossary](GLOSSARY.md). Why each setting matters: [MAC-SETTINGS.md](MAC-SETTINGS.md).
+Terms: [glossary](GLOSSARY.md). Why each setting matters: [MACOS-VPN-SETTINGS.md](MACOS-VPN-SETTINGS.md).
 
-**No DNS setting is assumed anywhere.** Step 1 records the Mac's DNS setting as it is; every check measures where
+**No DNS setting is assumed anywhere.** Step 1 records the computer's DNS setting as it is; every check measures where
 lookups actually go (the route to each resolver in use, and the resolver the outside world sees). Leave DNS as you
 find it until step 5 tells you otherwise.
 
 ## 0. Once per Terminal window
 
 **0a. Prepare** (VPN: either; nothing else needed)
-- The repository folder on this Mac (`git clone`, or a copy).
+- The repository folder on this computer (`git clone`, or a copy).
 - v2rayN installed and its servers added ([V2RAYN-MACOS.md](V2RAYN-MACOS.md)); Tun mode available.
 - For step 6 only: sing-box 1.14.5 or newer in Terminal (`sing-box version`); older versions cannot pass our
-  servers (L50). A config file per link, made beforehand on the Mac with Docker
+  servers (L50). A config file per link, made beforehand on the computer with Docker
   (`bash mac/vless-to-singbox.sh - > <file>`; keep it in the password manager), saved here as
   `~/vpn-field/singbox-C-443.json` (and so on).
 - `~/vpn-field/links.txt`: the links to test, one per line, from the password manager. Delete it at the end.
-- For step 3 only: this must be the Mac with the servers' SSH key (`.private/secrets/vpn_servers`).
+- For step 3 only: this must be the computer with the servers' SSH key (`.private/secrets/vpn_servers`).
 
 **0b. Run** in Terminal, in the repository folder. It sets the log folder and the program folder for every script in
 this window (repeat it in every new Terminal window):
@@ -29,7 +29,7 @@ this window (repeat it in every new Terminal window):
 mkdir -p ~/vpn-field/logs && export VPN_LOG_DIR=~/vpn-field/logs VPN_BIN_DIR="$HOME/Library/Application Support/v2rayN/bin"
 ```
 
-On the Mac with the SSH key, load the key settings first, then the same line again (it overrides the log folder):
+On the computer with the SSH key, load the key settings first, then the same line again (it overrides the log folder):
 `source .private/paths.env`.
 
 ## 1. This network without any VPN (the baseline)
@@ -68,7 +68,7 @@ address (rate limit, L51): count it as working.
 Per link: the port reachable (TCP), **a plain TLS visit passed on to the camouflage site** (if not: the server side
 hangs, step 3), and a real tunnel per client and fingerprint with the exit address and speed.
 
-## 3. The servers themselves (only on the Mac with the SSH key)
+## 3. The servers themselves (only on the computer with the SSH key)
 
 **3a. Prepare: VPN either way** (SSH works through it or without it; the check is read-only). The server's address
 from `.private/servers.md`. Do this for each server, and always when step 2 or 4 fails for one server only.

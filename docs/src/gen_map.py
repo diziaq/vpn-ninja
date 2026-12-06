@@ -22,13 +22,13 @@ def md(file, heading=None):   # a link target in a Markdown guide (its heading's
 
 
 PHASES = ["Prepare", "Servers", "Clients", "Routers", "Russia", "Maintain"]
-LANES = [("probes", "Plan and probes (Russian PC)"), ("server", "Servers (A, C, B)"), ("mac", "Mac and phone clients"),
+LANES = [("probes", "Plan and probes (Russian PC)"), ("server", "Servers (A, C, B)"), ("mac", "Computer and phone clients"),
          ("router", "Travel routers (BERYL)"), ("people", "People and day 1")]
 
 # devices: id, label, sub-label, x, y, state, pages [(text, link)], scripts
 DEVICES = [
-    ("clients", "Phone, Mac", "on WORK Wi-Fi or cable", 20, 40, "Need no VPN app behind the router; v2rayN when away from it.",
-     [("Mac settings", md("MAC-SETTINGS.md")), ("v2rayN on the Mac", md("V2RAYN-MACOS.md")), ("Field check", md("FIELD-CHECK.md"))],
+    ("clients", "Phone, computer", "on WORK Wi-Fi or cable", 20, 40, "Need no VPN app behind the router; v2rayN when away from it.",
+     [("macOS VPN settings", md("MACOS-VPN-SETTINGS.md")), ("v2rayN on macOS", md("V2RAYN-MACOS.md")), ("Field check", md("FIELD-CHECK.md"))],
      ["mac/field-client-check.sh", "mac/clean-state.sh", "mac/watch-vpn.sh"]),
     ("beryl", "BERYL-7C95", "MAIN; BERYL-150F spare", 300, 40, "BERYL-7C95: set up and verified (6 Dec). BERYL-150F: stock, next.",
      [("Router setup", "router-setup.html"), ("Travel: any Wi-Fi", "router-setup.html#travel"), ("Cookbook: router", md("COOKBOOK.md", "Router")),
@@ -61,11 +61,11 @@ SITUATIONS = [
     ("It broke", [
         ("v2rayN shows connected, nothing loads", md("FIELD-CHECK.md"), "bash mac/field-client-check.sh --label now"),
         ("Every client times out, the server looks fine", md("CAMOUFLAGE.md"), "server/reality-check.sh, then change-camouflage.sh"),
-        ("The Mac cannot reach the router", "router-setup.html#problems", "bash mac/router-reach.sh"),
+        ("The computer cannot reach the router", "router-setup.html#problems", "bash mac/router-reach.sh"),
         ("The router lost its settings after a reboot", "router-setup.html#problems", "router/state.sh"),
         ("The router has no internet", "router-setup.html#problems", "router/uplink.sh"),
         ("Failures come and go", md("FIELD-CHECK.md"), "bash mac/watch-vpn.sh --label <what>"),
-        ("Something stayed after quitting a VPN app", md("COOKBOOK.md", "Mac"), "bash mac/clean-state.sh"),
+        ("Something stayed after quitting a VPN app", md("COOKBOOK.md", "The computer"), "bash mac/clean-state.sh"),
     ]),
 ]
 

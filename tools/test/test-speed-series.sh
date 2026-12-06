@@ -90,14 +90,14 @@ calls() { grep -v 'cat /tmp' "$tmp/ssh.calls" | awk '/join-wifi.sh --forget/ {pr
 [[ "$(grep -c 'not a MAC address' "$tmp/prov.out")" -eq 2 ]] && grep -q 'wan-mac.sh --set 94:83:c4:aa:bb:cc' "$tmp/ssh.calls" \
   && ok "beryl-provider: an empty or malformed MAC is asked again; dashes and capitals accepted" || { bad "provider MAC"; grep wan-mac "$tmp/ssh.calls"; tail -n 15 "$tmp/prov.out"; }
 [[ "$(calls)" == "forget clone uplink restore " ]] && grep -q 'stand-in speed-test --label beryl-provider' "$tmp/prov.out" \
-  && grep -qE '^  \[[0-9:]{8}\] borrowing' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] checking' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] giving BERYL its own MAC back' "$tmp/prov.out" \
+  && grep -qE '^  \[[0-9:]{8}\] borrowing' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] checking' "$tmp/prov.out" && grep -qE '^  \[[0-9:]{8}\] giving BERYL its own MAC address back' "$tmp/prov.out" \
   && ok "beryl-provider: each step on the screen; Wi-Fi uplink removed, MAC borrowed, the cable checked, measured, MAC restored" || { bad "provider steps ($(calls))"; tail -n 20 "$tmp/prov.out"; }
 touch "$tmp/offline-once"   # the line check fails once: no speed test, the MAC still restored
 printf '\n94:83:c4:aa:bb:cc\n\nrootpw\n' | run prov2 --only beryl-provider --log-dir "$tmp/l10" --scripts-root "$fake"
 grep -q 'not online on the provider' "$tmp/prov2.out" && ! grep -q 'stand-in speed-test' "$tmp/prov2.out" && [[ "$(calls)" == "forget clone uplink restore " ]] \
   && ok "beryl-provider: offline on the line: no speed test, own MAC restored" || { bad "provider offline ($(calls))"; tail -n 12 "$tmp/prov2.out"; }
 printf '\n94:83:c4:aa:bb:cc\n\nrootpw\n' | FAKE_INTERRUPT=1 run prov3 --only beryl-provider --log-dir "$tmp/l11" --scripts-root "$fake"
-grep -q 'wan-mac.sh --restore ) > /tmp/wanmac.out' "$tmp/ssh.calls" && grep -q "own MAC is being restored" "$tmp/prov3.out" && grep -q 'INCOMPLETE (interrupted)' "$tmp/prov3.out" \
+grep -q 'wan-mac.sh --restore ) > /tmp/wanmac.out' "$tmp/ssh.calls" && grep -q "own MAC address is being restored" "$tmp/prov3.out" && grep -q 'INCOMPLETE (interrupted)' "$tmp/prov3.out" \
   && ok "beryl-provider: Ctrl+C while the MAC is borrowed starts the restore and says so" || { bad "provider interrupt"; tail -n 12 "$tmp/prov3.out"; tail -n 5 "$tmp/ssh.calls"; }
 run bad --only nonsense --log-dir "$tmp/l3" < /dev/null
 [[ "$(cat "$tmp/bad.rc")" -eq 2 ]] && ok "an unknown mode is refused" || bad "bad mode"

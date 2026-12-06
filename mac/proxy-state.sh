@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# proxy-state.sh v1.6 - read-only snapshot of how this Mac sends traffic: system proxy, VPN client processes and
+# proxy-state.sh v1.6 - read-only snapshot of how this computer sends traffic: system proxy, VPN client processes and
 # their local ports, tunnel (utun) interfaces and the default route, DNS, and what address websites see with and
 # without the local proxy. Changes nothing. Use it when a VPN client "is on" but websites see your own address.
 # Prints to the screen and to one log without secrets in --log-dir.

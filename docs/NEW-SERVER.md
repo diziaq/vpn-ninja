@@ -3,7 +3,7 @@
 For the user setting up a server alone. Each step: what to run, why, what success and failure look like.
 Built from the run on server C (2026-12-02/03); improved after every finding. Takes about 1 hour.
 
-**Where commands run:** Terminal on the Mac, in the [repository folder](GLOSSARY.md#g-repo). Every script writes a log to
+**Where commands run:** Terminal on the computer, in the [repository folder](GLOSSARY.md#g-repo). Every script writes a log to
 [`.private/evidence-raw/`](GLOSSARY.md#g-evidence) and prints its path: send that path to [the agent](GLOSSARY.md#g-agent) after each step; it reads the log,
 records the result and commits.
 

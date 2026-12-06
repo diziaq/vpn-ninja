@@ -31,7 +31,7 @@ Consequences:
 | ~14:19-14:37 | A Terminal sing-box session through C worked for several minutes, then from about 14:37 every new connection failed after 15.7 s: `context deadline exceeded`. | user's sing-box log |
 | 14:54 | Health check of C clean: Xray active, 0 restarts, 0 error lines, 14 connections established on 443. | `check-server.sh` log |
 | 15:08-15:29 | Every attempt over C failed (NO INTERNET): v2rayN (Xray) and Terminal sing-box, ports 443 and 8443, fingerprint firefox. Server A worked in the same minutes. | `field-client-check.sh` logs |
-| ~15:35 | From the Mac: a plain TLS visit through C to the camouflage name never answered (25 s); through A 0.16 s; the camouflage site itself answered the Mac in 0.15 s. | manual `curl` |
+| ~15:35 | From the computer: a plain TLS visit through C to the camouflage name never answered (25 s); through A 0.16 s; the camouflage site itself answered the computer in 0.15 s. | manual `curl` |
 | 16:12 | `diagnose-links.sh`: TCP to C 3/3, then "the server took the connection but never answered the TLS handshake". | diagnose log |
 | 16:13 | `reality-check.sh` on C: C's internet fine over IPv4 and IPv6; the camouflage name resolves (IPv4 in C's /24, plus IPv6), but the site answers C over neither within 8 s; ping 100 % loss; ports 443 and 8443 do not relay. | reality-check log |
 | 16:24 | `change-camouflage.sh --dry-run`: 11 neighbour candidates; its result line was lost over SSH (fixed: change-camouflage v1.1, reality-check v1.2 wait for their log copy). | run log |

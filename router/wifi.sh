@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2086,SC2018,SC2019  # uci section names are plain identifiers; country codes are ASCII letters
 # wifi.sh v1.2 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
-# POSIX sh, not bash: it runs on the router. From the Mac:
+# POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country GE
 #
@@ -65,7 +65,7 @@ fi
 # the key: asked hidden, never echoed, never written to the log (only to the router's settings)
 printf 'Wi-Fi key for %s (from the password manager, 8-63 characters; nothing is shown while typing): ' "$ssid"
 if [ -t 0 ]; then   # typed on a terminal: only when echo can really be switched off (BusyBox may lack stty, L63)
-    command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the Mac: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
+    command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the computer: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
     stty -echo; read -r key; stty echo; echo
   else read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
 len=$(printf '%s' "$key" | wc -c | tr -d ' ')

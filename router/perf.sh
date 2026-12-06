@@ -1,6 +1,6 @@
 #!/bin/sh
 # shellcheck disable=SC2086,SC2046  # radio and interface names are plain identifiers; the two cpu numbers split on purpose
-# perf.sh v1.0 - read-only: what limits the router's speed right now? POSIX sh, runs on the router. From the Mac:
+# perf.sh v1.0 - read-only: what limits the router's speed right now? POSIX sh, runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/perf.sh [-- --sample 5]
 # Run it once idle and once while a speed test runs (docs/SPEED.md): a busy processor (sing-box near 100 % of one
 # core), a busy channel, a weak device signal or a slow WAN link each show here.

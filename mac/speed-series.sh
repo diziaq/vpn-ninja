@@ -5,7 +5,7 @@
 # For each mode: PREPARE (exactly what is plugged where, which Wi-Fi, which app), Enter (s = skip, q = quit), then the
 # measurement: mac/speed-test.sh with the mode's label; on BERYL modes router/perf.sh runs on the router at the same
 # time; the router actions are done here: Podkop stop/start (beryl-nopodkop), the Wi-Fi uplink (repeater, its password
-# asked hidden on the Mac), the borrowed WAN MAC and its restore (beryl-provider). BERYL's root password is asked
+# asked hidden on the computer), the borrowed WAN MAC address and its restore (beryl-provider). BERYL's root password is asked
 # once and kept in memory only (handed to ssh through a helper, never written to disk or a log): one shared SSH
 # connection, re-opened by itself when a network reload on BERYL cuts it. Router actions that reload BERYL's network
 # run detached there and are collected afterwards. At the end: mac/speed-compare.sh's table and its summary CSV
@@ -95,11 +95,11 @@ router_detached() {   # NAME COMMAND: runs on BERYL on its own (a network reload
 }
 last_online() { local l; l=$(grep 'Status:' "$1" | tail -n 1); case "$l" in *"NOT ONLINE"*|*"NO INTERNET"*) return 1 ;; *ONLINE*) return 0 ;; esac; return 1; }
 borrowed=0
-restore_mac() {   # on quit or Ctrl+C while BERYL wears TPLINK-2195's MAC: start the restore there, do not wait
+restore_mac() {   # on quit or Ctrl+C while BERYL wears TPLINK-2195's MAC address: start the restore there, do not wait
   [ "$borrowed" -eq 1 ] && [ -n "$ctl" ] || return 0
   ssh_mux "( trap '' HUP; sh /tmp/wan-mac.sh --restore ) > /tmp/wanmac.out 2>&1 < /dev/null &" < /dev/null >/dev/null 2>&1 \
-    && msg="  BERYL's own MAC is being restored. Put the provider's cable back into TPLINK-2195's blue WAN socket." \
-    || msg="  BERYL still wears TPLINK-2195's MAC: bash mac/run-on-router.sh --router $router --script router/wan-mac.sh -- --restore"
+    && msg="  BERYL's own MAC address is being restored. Put the provider's cable back into TPLINK-2195's blue WAN socket." \
+    || msg="  BERYL still wears TPLINK-2195's MAC address: bash mac/run-on-router.sh --router $router --script router/wan-mac.sh -- --restore"
   { [ -z "${GUIDE_NO_TTY:-}" ] && [ -w /dev/tty ] && echo "$msg" > /dev/tty; } || echo "$msg" >&2
 }
 trap 'restore_mac; rpw=""; [ -n "$ctl" ] && ssh -o ControlPath="$ctl/c" -O exit "root@$router" >/dev/null 2>&1; [ -n "$ctl" ] && rm -rf -- "$ctl"' EXIT
@@ -116,29 +116,29 @@ speed_with_perf() {   # label: the speed test, with router/perf.sh sampling on B
   return "$rc"
 }
 
-m_tplink_wifi() { card tplink-wifi "the Mac on TPLINK-2195's Wi-Fi, no VPN (the baseline)" <<'EOF'
-P: Mac's network adapter UNPLUGGED. Mac's Wi-Fi joined to TPLINK-2195's network (not WORK). v2rayN QUIT.
-P: While on this network, note TPLINK-2195's WAN MAC for mode beryl-provider: browser http://192.168.0.1 -> log in
+m_tplink_wifi() { card tplink-wifi "the computer on TPLINK-2195's Wi-Fi, no VPN (the baseline)" <<'EOF'
+P: the computer's network adapter UNPLUGGED. The computer's Wi-Fi joined to TPLINK-2195's network (not WORK). v2rayN QUIT.
+P: While on this network, note TPLINK-2195's WAN MAC address for mode beryl-provider: browser http://192.168.0.1 -> log in
    (its admin password; if it was never changed, the sticker or admin/admin) -> the Status page -> section WAN ->
    MAC Address (the newer TP-Link interface: Advanced -> Status -> Internet). Menu names from memory (UNVERIFIED).
 P: BERYL may stay as it is.
 X: your own address; 802.11n on a 2.4 GHz channel.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || return 0; speed tplink-wifi && done_m="$done_m tplink-wifi"; }
-m_v2rayn_tplink() { card v2rayn-tplink "v2rayN on the Mac, on TPLINK-2195's Wi-Fi (the client VPN)" <<'EOF'
+m_v2rayn_tplink() { card v2rayn-tplink "v2rayN on the computer, on TPLINK-2195's Wi-Fi (the client VPN)" <<'EOF'
 P: as tplink-wifi; START v2rayN: server C, port 443, fingerprint firefox, Tun ON; wait 10 seconds.
 X: server C's address. QUIT v2rayN afterwards (menu bar icon -> Quit).
 EOF
   [ "$list" -eq 1 ] && return 0; pause || return 0; speed v2rayn-tplink && done_m="$done_m v2rayn-tplink"
   echo "  Now QUIT v2rayN (menu bar icon -> Quit)."; }
-m_tplink_lan() { card tplink-lan "the Mac on TPLINK-2195 by cable, no VPN" <<'EOF'
-P: v2rayN quit. Cable: Mac's adapter -> a TPLINK-2195 LAN socket (yellow, numbered; NOT the blue WAN socket,
-   which stays on the provider's line). Mac's Wi-Fi OFF.
+m_tplink_lan() { card tplink-lan "the computer on TPLINK-2195 by cable, no VPN" <<'EOF'
+P: v2rayN quit. Cable: the computer's adapter -> a TPLINK-2195 LAN socket (yellow, numbered; NOT the blue WAN socket,
+   which stays on the provider's line). The computer's Wi-Fi OFF.
 X: "not on Wi-Fi"; your own address; at most about 94 Mbit/s if the sockets are 100 Mbit/s.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || return 0; speed tplink-lan && done_m="$done_m tplink-lan"; }
-m_beryl_lan() { card beryl-lan "the Mac on BERYL by cable, BERYL behind TPLINK-2195 (VPN)" <<'EOF'
-P: Cables: Mac's adapter -> BERYL's LAN socket; BERYL's WAN socket -> a TPLINK-2195 LAN socket. Mac's Wi-Fi OFF.
+m_beryl_lan() { card beryl-lan "the computer on BERYL by cable, BERYL behind TPLINK-2195 (VPN)" <<'EOF'
+P: Cables: the computer's adapter -> BERYL's LAN socket; BERYL's WAN socket -> a TPLINK-2195 LAN socket. The computer's Wi-Fi OFF.
 P: Nothing else to do: the series itself disconnects BERYL from TPLINK-2195's Wi-Fi if it is still joined from an
    earlier repeater test (so only the cable is used); mode repeater joins it again. Podkop stays on, as normal.
 X: server C's address; the router log shows the WAN link (100 = TPLINK's sockets) and the engine's processor share.
@@ -158,14 +158,14 @@ EOF
   speed_with_perf beryl-nopodkop && done_m="$done_m beryl-nopodkop"
   router_ssh "/etc/init.d/podkop start"; nap 10
   echo "  Podkop started again: $(router_ssh "sh /tmp/podkop-check.sh" 2>/dev/null | sed -n 's/^Status: *//p')"; }
-m_beryl_work() { card beryl-work "the Mac on WORK by Wi-Fi (VPN)" <<'EOF'
-P: Mac's adapter UNPLUGGED; Mac's Wi-Fi ON, joined to WORK. BERYL's WAN cable stays in TPLINK-2195's LAN socket.
-X: server C; the Mac's Wi-Fi line shows channel 36 (5 GHz) if it chose 5 GHz; the router log shows the Mac's link rate.
+m_beryl_work() { card beryl-work "the computer on WORK by Wi-Fi (VPN)" <<'EOF'
+P: the computer's adapter UNPLUGGED; the computer's Wi-Fi ON, joined to WORK. BERYL's WAN cable stays in TPLINK-2195's LAN socket.
+X: server C; the computer's Wi-Fi line shows channel 36 (5 GHz) if it chose 5 GHz; the router log shows the computer's link rate.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || return 0; router_ssh true || { skipped="$skipped beryl-work"; return 0; }
   speed_with_perf beryl-work && done_m="$done_m beryl-work"; }
 m_repeater() { card repeater "BERYL on TPLINK-2195's Wi-Fi, no cables (VPN)" <<'EOF'
-P: PULL BERYL's WAN network cable (never its power). Mac stays on WORK by Wi-Fi. BERYL 1-2 m away from TPLINK-2195
+P: PULL BERYL's WAN network cable (never its power). The computer stays on WORK by Wi-Fi. BERYL 1-2 m away from TPLINK-2195
    (closer than that the signal is too strong and the link rate drops). If that needs another power socket: move it
    NOW, before Enter (no script is changing anything on BERYL now), and wait 2 minutes after plugging it in.
 P: The series checks BERYL's Wi-Fi uplink, repairs it if there is more than one client entry (L64), and otherwise
@@ -191,20 +191,20 @@ EOF
   if ! last_online "$f"; then echo "  BERYL's Wi-Fi uplink is not online (log: $f): no speed test"; skipped="$skipped repeater(offline)"; return 0; fi
   speed_with_perf repeater && done_m="$done_m repeater"; }
 m_beryl_provider() { card beryl-provider "BERYL on the provider's line itself, without TPLINK-2195 (VPN)" <<'EOF'
-P: TPLINK-2195's WAN MAC, noted in mode tplink-wifi (http://192.168.0.1, login, Status page, WAN section, MAC Address);
+P: TPLINK-2195's WAN MAC address, noted in mode tplink-wifi (http://192.168.0.1, login, Status page, WAN section, MAC Address);
    asked here, again until it has the right format.
-P: Mac on BERYL's LAN socket by cable, Mac's Wi-Fi OFF (on WORK the Mac may switch to another Wi-Fi while BERYL has
+P: the computer on BERYL's LAN socket by cable, the computer's Wi-Fi OFF (on WORK the computer may switch to another Wi-Fi while BERYL has
    no internet, and lose BERYL). Then: the PROVIDER'S cable out of TPLINK-2195's blue WAN socket into BERYL's WAN
    socket (TPLINK-2195 is then offline).
-P: The series then shows each step: removes BERYL's Wi-Fi uplink (the cable is the only way out), borrows the MAC,
-   checks the line, measures, and gives BERYL its own MAC back (also if you quit or press Ctrl+C). About 3-5 minutes.
-X: BERYL with TPLINK's MAC is ONLINE (the line is tied to that MAC, L62); then server C and the speed without
+P: The series then shows each step: removes BERYL's Wi-Fi uplink (the cable is the only way out), borrows the MAC address,
+   checks the line, measures, and gives BERYL its own MAC address back (also if you quit or press Ctrl+C). About 3-5 minutes.
+X: BERYL with TPLINK's MAC address is ONLINE (the line is tied to that MAC address, L62); then server C and the speed without
    TPLINK's 100 Mbit/s sockets. Afterwards: put the provider's cable back into TPLINK-2195's blue WAN socket.
 EOF
   [ "$list" -eq 1 ] && return 0
   local mac=""
-  while :; do   # asked until it is a MAC: an Enter pressed too early must not start the mode with none
-    mac=$(ask "TPLINK-2195's WAN MAC (like AA:BB:CC:DD:EE:FF or AA-BB-CC-DD-EE-FF; q = quit)") || finish "QUIT at $cur" 1
+  while :; do   # asked until it is a MAC address: an Enter pressed too early must not start the mode with none
+    mac=$(ask "TPLINK-2195's WAN MAC address (like AA:BB:CC:DD:EE:FF or AA-BB-CC-DD-EE-FF; q = quit)") || finish "QUIT at $cur" 1
     mac=$(printf '%s' "$mac" | tr -d ' ' | tr 'A-F-' 'a-f:')
     printf '%s' "$mac" | grep -Eq '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' && break
     echo "  not a MAC address (six pairs of 0-9 / A-F, separated by : or -); again:" >&2
@@ -216,7 +216,7 @@ EOF
     step "removing BERYL's Wi-Fi uplink, so the cable is the only way out (up to 2 minutes)..."
     router_detached forget "sh /tmp/join-wifi.sh --forget" >> "$f" 2>&1 || true
   fi
-  step "borrowing TPLINK-2195's MAC on BERYL's WAN; BERYL's network reloads (up to 2 minutes)..."
+  step "borrowing TPLINK-2195's MAC address on BERYL's WAN; BERYL's network reloads (up to 2 minutes)..."
   borrowed=1
   router_detached wanmac "sh /tmp/wan-mac.sh --set $mac" >> "$f" 2>&1 || true
   echo "    $(grep 'Status:' "$f" | tail -n 1 | tr -s ' ')"
@@ -226,7 +226,7 @@ EOF
   echo "    $(grep 'Status:' "$f" | tail -n 1 | tr -s ' ')"
   if last_online "$f"; then speed_with_perf beryl-provider && done_m="$done_m beryl-provider"
   else echo "  not online on the provider's line (details: $f); no speed test"; skipped="$skipped beryl-provider(offline)"; fi
-  step "giving BERYL its own MAC back (up to 2 minutes)..."
+  step "giving BERYL its own MAC address back (up to 2 minutes)..."
   router_detached wanmac "sh /tmp/wan-mac.sh --restore" >> "$f" 2>&1 && borrowed=0
   echo "    $(grep 'Status:' "$f" | tail -n 1 | tr -s ' ')  (log: $f)"
   echo "  Now put the provider's cable back into TPLINK-2195's blue WAN socket, and BERYL's WAN cable into a"

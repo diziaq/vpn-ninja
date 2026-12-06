@@ -1,7 +1,7 @@
 #!/bin/sh
 # shellcheck disable=SC2086  # uci section names and radio names are plain identifiers
 # join-wifi.sh v1.2 - the router takes its internet from another Wi-Fi (hotel, cafe, a friend's), no cable needed,
-# while it keeps serving WORK through the VPN ("repeater" use). POSIX sh, not bash: it runs on the router. From the Mac:
+# while it keeps serving WORK through the VPN ("repeater" use). POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --scan
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh --secret "Password of the network" -- --join --ssid "Hotel WiFi"
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/join-wifi.sh -- --status
@@ -190,7 +190,7 @@ echo "Network \"$ssid\": strongest on $found ($(uci -q get wireless.$found.band)
 if [ "$enc" != none ] && [ "$have_key" -eq 0 ]; then
   printf 'Password of "%s" (nothing is shown while typing): ' "$ssid"
   if [ -t 0 ]; then   # typed on a terminal: only when echo can really be switched off (BusyBox may lack stty, L63)
-    command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the Mac: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
+    command -v stty >/dev/null 2>&1 || { echo; echo "This router cannot hide typing. Run it from the computer: bash mac/run-on-router.sh ... --secret \"<prompt>\" -- ..."; exit 1; }
     stty -echo; read -r key; stty echo; echo
   else read -r key; fi   # without a terminal: from mac/run-on-router.sh --secret
 fi

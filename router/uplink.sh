@@ -1,6 +1,6 @@
 #!/bin/sh
 # uplink.sh v1.2 - read-only: does the router have internet on its WAN side, and if not, which part is missing?
-# POSIX sh, not bash: it runs on the router. From the Mac:
+# POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh
 #
 # Router setup step 3. Checks: the WAN interface (up, its address, the gateway), whether WAN and LAN ranges clash

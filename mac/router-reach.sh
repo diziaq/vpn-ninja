@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2001  # parameters are set by p_def/p_complete (lib/params.sh); sed indents a list
-# router-reach.sh v1.3 - can this Mac reach the router over the cable, and if not, why? Read-only.
+# router-reach.sh v1.3 - can this computer reach the router over the cable, and if not, why? Read-only.
 #
 # For router setup (Router setup tab): after the router moved to its own address range, "ssh root@10.77.0.1" closed
 # at once (2026-12-06). Checks: VPN clients running (a Tun client claims large address blocks, and a router address
 # outside the adapter's range then goes into the tunnel, which answers and closes the connection itself); each
-# interface's IPv4 address and whether one is in the router's /24; which interface the Mac sends traffic to the router
+# interface's IPv4 address and whether one is in the router's /24; which interface the computer sends traffic to the router
 # through; the router's SSH greeting on port 22 and its web page on port 80. Verdict:
 #   REACHABLE        the adapter is in the router's range, the route uses it, SSH greets: ssh root@<router> works;
 #   VIA A TUNNEL     traffic to the router goes into a VPN tunnel: quit the VPN client, then run this again;
@@ -44,7 +44,7 @@ sec "VPN clients"
 cores=$(ps -axo pid=,comm= | awk '{ c = $0; sub(/^ *[0-9]+ +/, "", c) } tolower(c) ~ /(^|\/)(xray|sing-box|mihomo|v2rayn)$/ {print "  " $1 " " c}')
 echo "${cores:-  none}"
 
-sec "This Mac's IPv4 addresses"
+sec "This computer's IPv4 addresses"
 addrs=$(ifconfig 2>/dev/null | awk '/^[a-z0-9]+:/ {i = $1; sub(/:$/, "", i)} /inet / && $2 != "127.0.0.1" {print i " " $2}')
 echo "$addrs" | sed 's/^/  /'
 inrange=$(awk -v n="$net." 'index($2, n) == 1 {print $1 " (" $2 ")"}' <<< "$addrs" | head -n 1)
@@ -75,7 +75,7 @@ case "$via" in
   *)
     if [ -z "$inrange" ]; then
       self=$(awk 'index($2, "169.254.") == 1 {print $1}' <<< "$addrs" | head -n 1)
-      echo "  NO ADDRESS: no interface has an address in $net.x, so the Mac does not know the router is on the cable."
+      echo "  NO ADDRESS: no interface has an address in $net.x, so the computer does not know the router is on the cable."
       if [ -n "$self" ]; then
         echo "  $self has a self-assigned address (169.254.x): the cable works, but the router hands out no address."
         echo "  1. Check the cable is in the router's LAN socket (the one NOT marked WAN): WAN never hands out addresses."
@@ -83,7 +83,7 @@ case "$via" in
         echo "     -> TCP/IP -> Configure IPv4: Manually; IP address ${net}.2, subnet mask 255.255.255.0, router $router),"
         echo "     then run this again: the router may answer without handing out addresses (its address server is off)."
       else
-        echo "  Unplug the network cable at the Mac's adapter, wait 5 seconds, plug it back (never the router's power);"
+        echo "  Unplug the network cable at the computer's adapter, wait 5 seconds, plug it back (never the router's power);"
         echo "  then System Settings -> Network -> the adapter -> Details -> Renew DHCP Lease. Run this again."
       fi
       verdict="NO ADDRESS"

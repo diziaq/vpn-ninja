@@ -6,8 +6,8 @@
 #   --client xray      Xray (default; the client our Russian-PC tests used; works with Xray 26.9.8+ servers)
 #   --client sing-box  sing-box, the engine Podkop uses on the router (the kit's build unless --sing-box FILE).
 #                      sing-box before 1.14.5 fails against Xray 26.9.8+ servers (LESSONS L50).
-# This Mac then downloads through it from one or more URLs, several at once if asked, until --bytes arrived.
-# The link is read from the server over SSH straight into the container: never shown, never stored on the Mac.
+# This computer then downloads through it from one or more URLs, several at once if asked, until --bytes arrived.
+# The link is read from the server over SSH straight into the container: never shown, never stored on the computer.
 # Records: bytes received, failed requests, overall and per-request speed, the exit address, and a server snapshot
 # at start and end with the difference (memory available, Xray's memory and restarts, disk used and free); optionally the same downloads without the VPN for comparison.
 # Writes one log: <log-dir>/EVIDENCE-load-<name>-<time>.txt (no secrets).
@@ -118,7 +118,7 @@ declare -A snap0=() snap1=()
 say "1. Client container ($image, $client from $(basename "$bin"))"
 cid=$(docker run -d --label vpn-ninja-test=1 -p 127.0.0.1::1080 "$image" sleep 7200 2>/dev/null) || { status="FAILED: container"; exit 3; }
 if [[ "$client" == xray ]]; then
-  # OpenWrt has no unzip: unpack on the Mac, copy only the program
+  # OpenWrt has no unzip: unpack on the computer, copy only the program
   unzip -o -q "$bin" xray -d "$work/xray" || { status="FAILED: could not unpack Xray"; exit 3; }
   if ! { docker exec "$cid" mkdir -p /opt/c && docker cp "$work/xray/xray" "$cid:/opt/c/xray" >/dev/null; }; then
     status="FAILED: could not copy Xray into the container"; exit 3
@@ -143,7 +143,7 @@ if [[ "$client" == sing-box ]]; then
 fi
 port=$(docker port "$cid" 1080/tcp | head -n 1 | sed 's/.*://')
 
-say "2. Link from the server into the container (not shown, not stored on the Mac)"
+say "2. Link from the server into the container (not shown, not stored on the computer)"
 # shellcheck disable=SC2016  # Python, run by python3 below
 conv='
 import json, sys, urllib.parse as up

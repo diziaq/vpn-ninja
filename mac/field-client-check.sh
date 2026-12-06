@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
-# field-client-check.sh v1.3 - is the VPN client that "shows connected" really carrying this Mac's traffic and DNS?
+# field-client-check.sh v1.3 - is the VPN client that "shows connected" really carrying this computer's traffic and DNS?
 # Steps 3 and 4 of the field check (docs/FIELD-CHECK.md); also the quick check after every server switch.
 #
 # Run it while v2rayN (Tun on) or a Terminal sing-box is connected. Compares with the baseline of step 1
@@ -90,7 +90,7 @@ elif [ -n "$base_own" ] && [ "$exit_ip" = "$base_own" ]; then
 elif [ -n "$tunroute" ] && [ -n "$outside" ]; then
   verdict="DNS LEAK"
   echo "  DNS LEAK (measured): a tunnel carries the traffic (websites see $exit_ip), but lookups go to $outside, outside the tunnel."
-  echo "  The local network and provider see every name and can fake answers. Fix (docs/MAC-SETTINGS.md):"
+  echo "  The local network and provider see every name and can fake answers. Fix (docs/MACOS-VPN-SETTINGS.md):"
   echo "  networksetup -setdnsservers Wi-Fi 1.1.1.1   then run this check again."
 elif [ -z "$base_own" ]; then
   verdict="UNSURE"
@@ -101,7 +101,7 @@ if [ -z "$verdict" ]; then
   if [ "$res" != "no answer" ] && [ -n "$base_res" ] && f_same16 "$res" "$base_res"; then
     verdict="DNS LEAK"
     echo "  DNS LEAK: traffic is tunnelled (websites see $exit_ip), but Google sees the same resolver network as without VPN ($res vs $base_res)."
-    echo "  Fix: networksetup -setdnsservers Wi-Fi 1.1.1.1   (docs/MAC-SETTINGS.md), then run this check again."
+    echo "  Fix: networksetup -setdnsservers Wi-Fi 1.1.1.1   (docs/MACOS-VPN-SETTINGS.md), then run this check again."
   else
     verdict="VPN OK"
     echo "  VPN OK: websites see $exit_ip (not your own ${base_own}); lookups answered by $res (not the local ${base_res:-?})."

@@ -59,7 +59,7 @@ th{font:600 .9rem var(--font-c);color:var(--ink-2)}
 <body>
 <main>
 <p class="small">Router kit &middot; before setting up the router</p>
-<h1>Adapter check: Mac + cable + router</h1>
+<h1>Adapter check: computer + cable + router</h1>
 <p class="lead">Seven short steps. Each step has one thing to do and one thing to see. If what you see does not match, the box under it says what to do.</p>
 <p>Use it in the shop before paying, or at home. It proves the adapter, the cable and the router talk to each other, which the router setup needs.</p>
 
@@ -73,7 +73,7 @@ th{font:600 .9rem var(--font-c);color:var(--ink-2)}
 </ul>
 
 <figure>
-<svg viewBox="0 0 720 190" role="img" aria-label="Wiring: Mac USB-C port to adapter, adapter to network cable, cable to the router socket marked LAN; router powered from a charger.">
+<svg viewBox="0 0 720 190" role="img" aria-label="Wiring: computer USB-C port to adapter, adapter to network cable, cable to the router socket marked LAN; router powered from a charger.">
   <rect x="10" y="40" width="160" height="100" rx="10" fill="#f2f1ee" stroke="#52514e"/>
   <text x="90" y="80" text-anchor="middle" font-size="18" font-weight="600" fill="#1b1b1a">MacBook</text>
   <text x="90" y="104" text-anchor="middle" font-size="13" fill="#52514e">Wi-Fi OFF</text>
@@ -107,13 +107,13 @@ th{font:600 .9rem var(--font-c);color:var(--ink-2)}
     <div class="if"><b>No light:</b> try another charger or socket.</div>
   </li>
   <li>
-    <div class="do"><p><b>Turn the Mac's Wi-Fi off.</b> Click the Wi-Fi fan icon at the top right of the screen, switch Wi-Fi off.</p></div>
+    <div class="do"><p><b>Turn the computer's Wi-Fi off.</b> Click the Wi-Fi fan icon at the top right of the screen, switch Wi-Fi off.</p></div>
     <div class="check"><p>The Wi-Fi icon at the top looks empty or crossed out.</p></div>
   </li>
   <li>
-    <div class="do"><p><b>Plug the adapter into the Mac</b> (any USB-C port on the side). Nothing else plugged into the adapter yet. Then open <b>Apple menu &rarr; System Settings &rarr; Network</b>.</p></div>
+    <div class="do"><p><b>Plug the adapter into the computer</b> (any USB-C port on the side). Nothing else plugged into the adapter yet. Then open <b>Apple menu &rarr; System Settings &rarr; Network</b>.</p></div>
     <div class="check"><p>A new line appears, named like <b>USB 10/100/1000 LAN</b>. A red dot and "Cable unplugged" are fine now.</p></div>
-    <div class="if stop"><b>No new line at all, or the Mac asks to install a driver:</b> this adapter is not for us. Take another one (list: <code>docs/ETHERNET-ADAPTERS.md</code>).</div>
+    <div class="if stop"><b>No new line at all, or the computer asks to install a driver:</b> this adapter is not for us. Take another one (list: <code>docs/ETHERNET-ADAPTERS.md</code>).</div>
   </li>
   <li>
     <div class="do"><p><b>Connect the cable.</b> One end into the adapter. The other end into the router socket marked <b>LAN</b>. Push until it clicks.</p></div>
@@ -143,7 +143,7 @@ th{font:600 .9rem var(--font-c);color:var(--ink-2)}
     <div class="check"><p>Green with <code>192.168.8.</code> &rarr; back to step 6. (The cable was in WAN.)</p></div>
   </li>
   <li>
-    <div class="do"><p><b>Fix B: give the Mac an address by hand.</b> Network &rarr; <b>USB 10/100/1000 LAN</b> &rarr; <b>Details&hellip;</b> &rarr; <b>TCP/IP</b> &rarr; <b>Configure IPv4: Manually</b>. Type exactly:</p></div>
+    <div class="do"><p><b>Fix B: give the computer an address by hand.</b> Network &rarr; <b>USB 10/100/1000 LAN</b> &rarr; <b>Details&hellip;</b> &rarr; <b>TCP/IP</b> &rarr; <b>Configure IPv4: Manually</b>. Type exactly:</p></div>
     <div class="if" style="background:#fff">IP address <code>192.168.8.2</code> &middot; Subnet mask <code>255.255.255.0</code> &middot; Router <code>192.168.8.1</code> &rarr; <b>OK</b></div>
     <div class="check"><p>Back to step 6: the GL.iNet page appears &rarr; the adapter works (the router just did not give out addresses, e.g. in repeater/extender mode).</p></div>
     <div class="if stop"><b>Still no page:</b> cable or router socket problem. Try the other socket with Fix B still set; if nothing works, keep the receipt and stop here.</div>

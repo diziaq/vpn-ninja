@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2029  # parameters are set by p_def/p_complete (lib/params.sh); the remote command expands here on purpose
 # run-on-router.sh v1.1 - run one of the repository's router scripts (router/*.sh) on an OpenWrt router over the
-# cable, with the whole session saved to one log on the Mac. Like run-on-server.sh, for the router.
+# cable, with the whole session saved to one log on the computer. Like run-on-server.sh, for the router.
 #
 # Copies the script to /tmp on the router (memory: gone at reboot) and runs it in an interactive session, so its
 # questions reach you. The SSH connection is shared between the copy and the run, so a root password (when set) is
@@ -23,7 +23,7 @@ root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 p_def router  --router  opt ip     192.168.1.1 "the router's address"
 p_def script  --script  req text   -           "router script of this repository, e.g. router/state.sh"
 p_def out_dir --log-dir req logdir -           "folder for the log"
-p_def secret_q --secret opt text  -           "ask this secret here on the Mac (hidden) and hand it to the router script on its input"
+p_def secret_q --secret opt text  -           "ask this secret here on the computer (hidden) and hand it to the router script on its input"
 p_rest
 P_USAGE_EXTRA="Arguments after -- go to the router script."
 p_parse "$@"
@@ -48,7 +48,7 @@ if ! ssh "${opts[@]}" "root@$router" "cat > /tmp/$base.sh && chmod 700 /tmp/$bas
   echo "Is the router reachable? bash mac/router-reach.sh --router $router" | tee -a "$log"
   echo "LOG: $log"; exit 4
 fi
-# 2) run. With --secret: the secret is asked here (hidden: the Mac's terminal can do that reliably, the router's
+# 2) run. With --secret: the secret is asked here (hidden: the computer's terminal can do that reliably, the router's
 #    BusyBox could not, L63) and fed to the script's input without a terminal on the router, so nothing echoes it.
 #    Otherwise with a terminal, so the script can ask its own questions; tee shows and records the session.
 sec=""

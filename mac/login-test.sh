@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # name, ip, key, ... are set by p_def/p_complete (lib/params.sh)
-# login-test.sh v1.1 - prove how a server accepts SSH logins, from the Mac.
+# login-test.sh v1.1 - prove how a server accepts SSH logins, from the computer.
 # 1) Key login: the --key file logs in without a question.
 # 2) Password login, with every other way in removed (LESSONS L2):
 #    --password off  the server must not offer password or keyboard-interactive login (nothing to type);

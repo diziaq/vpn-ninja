@@ -1,6 +1,6 @@
 #!/bin/sh
 # kit-install.sh v1.0 - install Podkop, podkop-engine and the web interface from the offline kit (Router setup step 5).
-# POSIX sh, not bash: it runs on the router. Started from the Mac by mac/router-kit-install.sh (which copies the kit
+# POSIX sh, not bash: it runs on the router. Started from the computer by mac/router-kit-install.sh (which copies the kit
 # to /tmp/kit first); needs no internet.
 #
 # Steps: every kit file against the kit's SHA256SUMS (any mismatch stops here), free space, then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lib-ssh.sh v2.0 - shared SSH parameters and settings for the Mac scripts (sourced, not run).
+# lib-ssh.sh v2.0 - shared SSH parameters and settings for scripts on the computer (sourced, not run).
 # Declares the parameters every SSH-using script needs (with lib/params.sh): --name, --ip (also as the first two
 # plain arguments), --key, --known-hosts, --log-dir. Nothing has a default: values come from the command line,
 # from VPN_<FLAG> environment variables (e.g. after "source .private/paths.env"), or from pre-flight questions.

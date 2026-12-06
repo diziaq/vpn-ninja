@@ -2,7 +2,7 @@
 # shellcheck disable=SC2154,SC2119,SC2086,SC2009  # parameters from lib/params.sh; f_public_ip_timed takes optional curl options; curl fields split on purpose
 # speed-test.sh v1.3 - the same speed measurements in any network mode, so modes can be compared (docs/SPEED.md).
 #
-# Once per run: which way the Mac sends traffic (interface, gateway), its Wi-Fi link when on Wi-Fi (band, channel,
+# Once per run: which way the computer sends traffic (interface, gateway), its Wi-Fi link when on Wi-Fi (band, channel,
 # signal, noise, link rate), and the address websites see (two services on different networks: the VPN server's, or
 # not). Then --runs rounds of: delay and loss to the gateway; connection setup (TCP+TLS) to two sites; a download of
 # --bytes from each --url (not Cloudflare: blocked at times, L58), at most --seconds each; an upload of --upload, at most
@@ -64,7 +64,7 @@ if [ -n "$ifc" ] && [ "$ifc" = "$wifi" ]; then
     c && /PHY Mode:|Channel:|Signal \/ Noise:|Transmit Rate:/ { sub(/^ +/, ""); print "  Wi-Fi " $0 }' | head -n 4
 else echo "  not on Wi-Fi (cable or adapter)"; fi
 cores=$(ps -axo comm= | grep -ciE '(^|/)(xray|sing-box|v2rayn)$' || true)
-echo "  VPN app on this Mac: $([ "$cores" -gt 0 ] && echo 'running' || echo 'none')"
+echo "  VPN app on this computer: $([ "$cores" -gt 0 ] && echo 'running' || echo 'none')"
 seen=$(f_public_ip_timed); echo "  websites see: $seen"
 
 for r in $(seq 1 "$runs"); do

@@ -2,7 +2,7 @@
 # shellcheck disable=SC2046  # df fields split on purpose (numbers only)
 # snapshot.sh v1.0 - the router's storage and memory as they are now: what uses space and memory, anything unusual,
 # and what could be removed (optionally). Read-only: it changes nothing, so it is safe on a working router.
-# POSIX sh, runs on the router. From the Mac:
+# POSIX sh, runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh -- --top 25
 # Sections: storage (flash, the settings layer /overlay, memory disk /tmp; the largest folders and files of what was

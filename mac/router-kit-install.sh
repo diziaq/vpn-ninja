@@ -3,7 +3,7 @@
 # router-kit-install.sh v1.0 - copy the offline router kit to the router and install it there (Router setup step 5).
 # Copies the kit folder to /tmp/kit on the router (memory: gone at reboot, the installed packages stay), then runs
 # router/kit-install.sh through mac/run-on-router.sh: checksums, space, install without internet, proof of the
-# podkop-engine version. Needs no internet on the Mac or the router.
+# podkop-engine version. Needs no internet on the computer or the router.
 # Log: the copy goes to <log-dir>/EVIDENCE-router-kit-copy-<time>.txt, the install to run-on-router.sh's log.
 #
 # Usage:  bash mac/router-kit-install.sh [--router 10.77.0.1] --kit DIR [--log-dir DIR]

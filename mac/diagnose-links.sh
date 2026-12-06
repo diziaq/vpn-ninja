@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# diagnose-links.sh v1.4 - diagnose every vless:// link of a file from the network the Mac is on (e.g. in Russia).
+# diagnose-links.sh v1.4 - diagnose every vless:// link of a file from the network the computer is on (e.g. in Russia).
 #
 # For each non-empty line of the input file:
 #   1. the link's settings, secrets masked (address, port, type, camouflage name, fingerprint);
@@ -160,7 +160,7 @@ tunnel_test() {   # $1 client kind, $2 fingerprint -> one result line; returns 0
 : > "$log.tmp"
 say "$P_SUMMARY"
 say "diagnose-links.sh v$SCRIPT_VERSION  $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  macOS $(sw_vers -productVersion 2>/dev/null) $arch"
-say "network: $(curl -s --max-time 8 https://api.ipify.org || echo 'public address unknown') (this Mac's public address)"
+say "network: $(curl -s --max-time 8 https://api.ipify.org || echo 'public address unknown') (this computer's public address)"
 say "clients: ${xray:+$("$xray" version | head -n 1 | cut -d' ' -f1-2)} ${singbox:+$("$singbox" version | head -n 1)}; fingerprints: $fps; download $bytes_arg"
 if [ -n "$singbox" ]; then
   sbv=$("$singbox" version | head -n 1 | sed -n 's/.*version \([0-9]*\)\.\([0-9]*\)\.\([0-9]*\).*/\1 \2 \3/p')

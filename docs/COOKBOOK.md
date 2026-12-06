@@ -1,6 +1,6 @@
 # Cookbook: small maintenance tasks, one recipe each
 
-For the user. Each recipe: **By script** (in this repository's folder on the Mac; load the paths once per Terminal
+For the user. Each recipe: **By script** (in this repository's folder on the computer; load the paths once per Terminal
 window with `source .private/paths.env`) and **By hand** (any computer with a terminal and a browser, nothing else
 needed), then **Check**. Some tasks have only the manual way.
 
@@ -78,29 +78,29 @@ the router's web page `http://10.77.0.1`.
   ```
   The first shows the WAN address (none: check the WAN cable); the second must print `CONNECTS` (a failed `ping` alone means nothing).
 
-### Show another device's MAC on the WAN socket (and back)
-For a provider's line tied to one device (L62). Only one device with a given MAC on one line at a time; afterwards
-always back (two devices with one MAC clash: [Speed](SPEED.md)).
+### Show another device's MAC address on the WAN socket (and back)
+For a provider's line tied to one device (L62). Only one device with a given MAC address on one line at a time; afterwards
+always back (two devices with one MAC address clash: [Speed](SPEED.md)).
 - **By script, on the router** (installed by the guided setup's step tools; else install it first:
   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --install`): `ssh root@10.77.0.1`, then
-  `wan-mac --show`, `wan-mac --set AA:BB:CC:DD:EE:FF` (the MAC is asked if left out), and later `wan-mac --restore`.
+  `wan-mac --show`, `wan-mac --set AA:BB:CC:DD:EE:FF` (the MAC address is asked if left out), and later `wan-mac --restore`.
   The setting before the first `--set` is kept in `/etc/wan-mac.backup` (also in settings backups); `--restore` puts
-  it back. Running any of them again changes nothing. From the Mac: `... --script router/wan-mac.sh -- --set <MAC>`.
+  it back. Running any of them again changes nothing. From the computer: `... --script router/wan-mac.sh -- --set <MAC address>`.
 - **By hand, plain ssh only** (no script, no browser; the WAN device of a GL-MT3000 is `eth0`): `ssh root@10.77.0.1`, then
   ```
   readlink /overlay/.fs_state            # must print 2 (settings storage ready), else stop
   cat /sys/class/net/eth0/address        # the address in use now: write it down
   s=$(uci show network | sed -n "s/^network\.\([^.=]*\)\.name='eth0'$/\1/p" | head -n 1); echo "section: ${s:-none}"
-  uci -q get network.$s.macaddr          # a MAC set earlier, if any: write it down too
+  uci -q get network.$s.macaddr          # a MAC address set earlier, if any: write it down too
   ```
   Set it (if `section: none`, first `s=wan_dev; uci set network.$s=device; uci set network.$s.name=eth0`):
   ```
   uci set network.$s.macaddr=AA:BB:CC:DD:EE:FF
   uci commit network && /etc/init.d/network reload
-  cat /sys/class/net/eth0/address        # after a few seconds: the new MAC
+  cat /sys/class/net/eth0/address        # after a few seconds: the new MAC address
   ```
   Back (the same `s=...` line first if it is a new ssh session): `uci delete network.$s.macaddr` (or
-  `uci set network.$s.macaddr=<the MAC written down>` if one was set before), then
+  `uci set network.$s.macaddr=<the MAC address written down>` if one was set before), then
   `uci commit network && /etc/init.d/network reload`. A connection through the router drops for a few seconds.
 - **By hand (browser):** Network &rarr; Interfaces &rarr; tab Devices &rarr; the WAN device (`eth0`) &rarr; Configure &rarr;
   MAC address: the other device's &rarr; Save &rarr; Save &amp; Apply; back: empty the field, Save &amp; Apply. Note the
@@ -109,7 +109,7 @@ always back (two devices with one MAC clash: [Speed](SPEED.md)).
 
 ### The computer cannot reach the router
 - **By script:** `bash mac/router-reach.sh` (works offline) &rarr; follow its verdict.
-- **By hand:** 1) quit VPN apps; 2) the cable in the router's socket NOT marked WAN; 3) the computer's network settings: the cable adapter's address must start with `10.77.0.` (else: unplug and plug back the cable at the computer; on a Mac Network &rarr; the adapter &rarr; Details &rarr; Renew DHCP Lease); 4) `ping -c 3 10.77.0.1`.
+- **By hand:** 1) quit VPN apps; 2) the cable in the router's socket NOT marked WAN; 3) the computer's network settings: the cable adapter's address must start with `10.77.0.` (else: unplug and plug back the cable at the computer; on a computer Network &rarr; the adapter &rarr; Details &rarr; Renew DHCP Lease); 4) `ping -c 3 10.77.0.1`.
 
 ### ssh says "REMOTE HOST IDENTIFICATION HAS CHANGED"
 - **By hand:** only after you re-flashed the router: `ssh-keygen -R 10.77.0.1` (or `192.168.1.1`), connect again, answer `yes`. If you did NOT re-flash: stop and ask.
@@ -154,13 +154,13 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 - **By hand:** LuCI &rarr; System &rarr; System &rarr; General &rarr; Timezone.
 
 ### Web page language (Russian)
-- **By hand:** LuCI &rarr; System &rarr; System &rarr; Language and Style. Podkop's own page in Russian: on the Mac `scp -O .private/downloads/router-kit/luci-i18n-podkop-ru-0.7.24.apk root@10.77.0.1:/tmp/`, then on the router `apk add --allow-untrusted /tmp/luci-i18n-podkop-ru-0.7.24.apk`.
+- **By hand:** LuCI &rarr; System &rarr; System &rarr; Language and Style. Podkop's own page in Russian: on the computer `scp -O .private/downloads/router-kit/luci-i18n-podkop-ru-0.7.24.apk root@10.77.0.1:/tmp/`, then on the router `apk add --allow-untrusted /tmp/luci-i18n-podkop-ru-0.7.24.apk`.
 
 ### The lights
 - **By hand:** LuCI &rarr; System &rarr; LED Configuration (e.g. a light off at night).
 
 ### A fixed address for one device
-- **By hand:** LuCI &rarr; Network &rarr; DHCP and DNS &rarr; Static Leases &rarr; Add: the device's MAC, an address in `10.77.0.x`.
+- **By hand:** LuCI &rarr; Network &rarr; DHCP and DNS &rarr; Static Leases &rarr; Add: the device's MAC address, an address in `10.77.0.x`.
 
 ### Hide the Wi-Fi name
 - Not recommended: devices then search for it actively wherever they are, which is more visible, not less.
@@ -216,7 +216,7 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 
 ---
 
-## Mac
+## The computer
 
 ### Is v2rayN really carrying the traffic?
 - **By script:** `bash mac/field-client-check.sh --quick --label now` &rarr; `VPN OK`.
@@ -226,7 +226,7 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 - **By script:** `bash mac/clean-state.sh` &rarr; `CLEAN`, else it prints the fix.
 - **By hand:** `ps -axo pid,user,comm | grep -iE 'xray|sing-box|v2rayn'` (nothing should be listed; a leftover: `sudo kill <pid>`), then `netstat -rn -f inet | grep utun` (nothing with a number like `1` or `128.0/1`); still there: Wi-Fi off and on.
 
-### DNS through the tunnel (a Mac without the router)
+### DNS through the tunnel (a computer without the router)
 - **By hand:** `networksetup -setdnsservers Wi-Fi 1.1.1.1`; back to normal (hotel login pages): `networksetup -setdnsservers Wi-Fi Empty`.
 - **Check:** `dig +short TXT o-o.myaddr.l.google.com` no longer prints your provider's resolver (compare once with the VPN off).
 

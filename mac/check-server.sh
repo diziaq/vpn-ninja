@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # name, ip, key, ... are set by p_def/p_complete (lib/params.sh)
-# check-server.sh v1.4 - connection and health check of one VPN server, run on the Mac.
+# check-server.sh v1.4 - connection and health check of one VPN server, run on the computer.
 # 1) Route (LESSONS L14): records the interface to the server; warns if it is a tunnel (utun*).
 # 2) TCP reachability of ports 22, 443 and 8443 from this network, 3 tries each.
 # 3) Runs server/health-check.sh on the server over SSH (read-only; options passed through).
@@ -9,7 +9,7 @@
 # Usage (from the repository root; missing values are asked, VPN_<FLAG> variables also supply them):
 #   bash mac/check-server.sh --name C --ip 203.0.113.10 --key KEY --known-hosts FILE --log-dir DIR [-- health options]
 # Load the key once per login (it has a passphrase):  ssh-add --apple-use-keychain <key>
-# v1.1: tunnel route only warns (no GlobalProtect on this Mac); first-contact host keys accepted;
+# v1.1: tunnel route only warns (no GlobalProtect on this computer); first-contact host keys accepted;
 #       key and known_hosts in .private/, not in HOME.
 # v1.2: SSH settings shared with run-on-server.sh (mac/lib-ssh.sh); health-check options pass through.
 # v1.3: server warnings counted from the report's status line (each warning appears twice in the report).

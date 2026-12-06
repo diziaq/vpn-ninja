@@ -23,14 +23,14 @@ e = html.escape
 
 # mode, short label, what it is, through the VPN
 MODES: list[tuple[str, str, str, bool]] = [
-    ("tplink-wifi", "TPLINK Wi-Fi", "the Mac on TPLINK-2195's Wi-Fi (2.4 GHz), no VPN", False),
-    ("v2rayn-tplink", "v2rayN on Mac", "v2rayN on the Mac, on TPLINK-2195's Wi-Fi", True),
-    ("tplink-lan", "TPLINK cable", "the Mac on TPLINK-2195 by cable, no VPN", False),
-    ("beryl-lan", "BERYL cable", "the Mac on BERYL by cable, BERYL behind TPLINK-2195", True),
+    ("tplink-wifi", "TPLINK Wi-Fi", "the computer on TPLINK-2195's Wi-Fi (2.4 GHz), no VPN", False),
+    ("v2rayn-tplink", "v2rayN on the computer", "v2rayN on the computer, on TPLINK-2195's Wi-Fi", True),
+    ("tplink-lan", "TPLINK cable", "the computer on TPLINK-2195 by cable, no VPN", False),
+    ("beryl-lan", "BERYL cable", "the computer on BERYL by cable, BERYL behind TPLINK-2195", True),
     ("beryl-nopodkop", "BERYL, VPN off", "as BERYL cable with Podkop stopped", False),
-    ("beryl-work", "BERYL WORK Wi-Fi", "the Mac on WORK (5 GHz), BERYL behind TPLINK-2195", True),
+    ("beryl-work", "BERYL WORK Wi-Fi", "the computer on WORK (5 GHz), BERYL behind TPLINK-2195", True),
     ("repeater", "BERYL repeater", "BERYL on TPLINK-2195's Wi-Fi, no cables (after the repair)", True),
-    ("beryl-provider", "BERYL on the line", "BERYL on the provider's line itself, TPLINK-2195's MAC borrowed", True),
+    ("beryl-provider", "BERYL on the line", "BERYL on the provider's line itself, TPLINK-2195's MAC address borrowed", True),
 ]
 SOURCES: list[tuple[str, str]] = [   # host, short name; the order is the categorical slot order
     ("dl.google.com", "Google CDN"), ("speedtest.selectel.ru", "Selectel"),
@@ -47,9 +47,9 @@ SOCKET_CAP = 94.0   # about the most a 100 Mbit/s socket carries as payload (TL-
 ROUTER: dict[str, tuple[str, str, str, str]] = {
     "beryl-lan": ("WAN cable 100 Mbit/s", "8 %", "13 %", "2.4 GHz channel busy 42 %"),
     "beryl-nopodkop": ("WAN cable 100 Mbit/s", "- (stopped)", "2 %", ""),
-    "beryl-work": ("WAN cable 100 Mbit/s", "0 %", "1 %", "the Mac's link 780 / 867 Mbit/s at 5 GHz"),
+    "beryl-work": ("WAN cable 100 Mbit/s", "0 %", "1 %", "the computer's link 780 / 867 Mbit/s at 5 GHz"),
     "repeater": ("Wi-Fi uplink 216 / 243 Mbit/s", "6 %", "12 %", "before the repair: 1.0 Mbit/s with two client entries (L64)"),
-    "beryl-provider": ("WAN cable 1000 Mbit/s", "9 %", "13 %", "TPLINK-2195's MAC borrowed (L62)"),
+    "beryl-provider": ("WAN cable 1000 Mbit/s", "9 %", "13 %", "TPLINK-2195's MAC address borrowed (L62)"),
 }
 
 
@@ -317,19 +317,19 @@ the same desk, 3 rounds each, 20 MB per source, capped at 10 seconds. How it is 
 
 <h2 id="conclusions">Conclusions</h2>
 <ul class="concl">
-<li><b>Through the VPN, BERYL gives about 52-67 Mbit/s</b> by cable, on WORK and on the provider's line alike; the Mac's
+<li><b>Through the VPN, BERYL gives about 52-67 Mbit/s</b> by cable, on WORK and on the provider's line alike; the computer's
 own v2rayN gives about 43-48. The router is the faster way to use the VPN.</li>
 <li><b>Connecting BERYL straight to the provider's line gains nothing today</b>: with a 1000 Mbit/s link instead of
 TPLINK-2195's 100 Mbit/s socket the VPN speed stayed the same. The limit is the VPN path to server C, not the socket
 and not BERYL's processor (the VPN engine used at most 9 % of one core). Behind TPLINK-2195 stays the simple choice.</li>
-<li><b>The provider's line lets through only TPLINK-2195's MAC</b> (L62): BERYL got online there only with that MAC borrowed.</li>
+<li><b>The provider's line lets through only TPLINK-2195's MAC address</b> (L62): BERYL got online there only with that MAC address borrowed.</li>
 <li><b>Without the VPN, TPLINK-2195's socket caps the line</b>: Selectel reached 74-77 Mbit/s by cable, close to the
 socket's {SOCKET_CAP:g}; over TPLINK-2195's 2.4 GHz Wi-Fi only about 34-52.</li>
 <li><b>OVH and Hetzner are blocked on this network without the VPN</b> and reachable through it; Tele2 answered in no
 mode; Google's CDN and Selectel work everywhere.</li>
 <li><b>The repeater works once BERYL has one Wi-Fi client entry</b>: 47-59 Mbit/s, close to the cable. With two entries on
 one radio the link fell to 1 Mbit/s (L64); see the trend below.</li>
-<li><b>WORK on 5 GHz costs little</b>: 52-63 Mbit/s against 55-67 by cable; the Mac's Wi-Fi link ran at 780-867 Mbit/s.</li>
+<li><b>WORK on 5 GHz costs little</b>: 52-63 Mbit/s against 55-67 by cable; the computer's Wi-Fi link ran at 780-867 Mbit/s.</li>
 <li><b>Upload</b>: medians 26-45 Mbit/s in every mode. Through the VPN, one round of three fell to 3-6 Mbit/s in three
 modes (BERYL cable, repeater, provider line); without the VPN no round fell below 30. The cause is not known
 (the upload target, server C or the VPN path); a longer upload test would tell.</li>
@@ -346,7 +346,7 @@ through a second server (B, once it is set up, D-21) for comparison; neither is 
 <h2 id="delay">Delay to the router (gateway)</h2>
 {chart_single(lt, "gateway_ms", "Delay to the gateway, median of 3 rounds, milliseconds (lower is better)", "ms", 40, 10, 1, "gw", SERIES[1])}
 <p class="note">By cable about 1.3-1.4 ms; WORK 3.5; the repeater 2.7 (through BERYL to TPLINK-2195's Wi-Fi). On TPLINK-2195's
-own 2.4 GHz Wi-Fi and with v2rayN, 27-36 ms: the Mac's Wi-Fi to the old router is the slow link there.</p>
+own 2.4 GHz Wi-Fi and with v2rayN, 27-36 ms: the computer's Wi-Fi to the old router is the slow link there.</p>
 
 <h2 id="trend">Trend: the repeater before and after the repair</h2>
 {chart_trend(runs)}

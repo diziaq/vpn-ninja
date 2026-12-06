@@ -1,6 +1,6 @@
 #!/bin/sh
 # state.sh v1.0 - read-only state of an OpenWrt router: is it safe to change settings, and did they stick?
-# POSIX sh, not bash: it runs on the router (OpenWrt has no bash). Run it from the Mac with
+# POSIX sh, not bash: it runs on the router (OpenWrt has no bash). Run it from the computer with
 #   bash mac/run-on-router.sh --router 192.168.1.1 --script router/state.sh
 #
 # Why (2026-12-06, unit 1): settings made right after the flash (root password, LAN address) were gone after a reboot,

@@ -2,10 +2,10 @@
 # shellcheck disable=SC2154,SC2119  # parameters are set by p_def/p_complete (lib/params.sh); f_public_ip takes optional curl options
 # field-baseline.sh v1.2 - step 1 of the field check (docs/FIELD-CHECK.md): this network WITHOUT any VPN.
 #
-# Records what the later steps compare against: the Mac's own public address, the DNS resolver websites see, the DNS
+# Records what the later steps compare against: the computer's own public address, the DNS resolver websites see, the DNS
 # settings, which sites open directly (and how), whether DNS answers look substituted (system resolver vs DNS over
 # HTTPS), and the direct download speed. Writes <log-dir>/EVIDENCE-field-1-baseline-<time>.txt and
-# <log-dir>/baseline.env (own address and resolver, read by field-client-check.sh). Changes nothing on the Mac.
+# <log-dir>/baseline.env (own address and resolver, read by field-client-check.sh). Changes nothing on the computer.
 # Refuses to write baseline.env while a VPN client runs (the baseline would be the server's address).
 #
 # Usage:  bash mac/field-baseline.sh --log-dir DIR [--sites "a.com b.com"] [--bytes 10M] [--probe-url URL]
@@ -57,7 +57,7 @@ echo "  manual DNS setting per network service (Empty = the network's own resolv
 f_dns_settings
 echo "  resolvers macOS uses now, and where lookups to each go: $(f_resolver_routes | tr '\n' ';' | sed 's/;$//; s/;/; /g')"
 res=$(f_resolver_seen)
-echo "  resolver Google sees for this Mac's lookups: $res"
+echo "  resolver Google sees for this computer's lookups: $res"
 echo "  resolver Akamai sees: $(f_resolver_akamai)"
 echo "  a lookup sent to 8.8.8.8 directly is answered by: $(f_resolver_seen @8.8.8.8)"
 

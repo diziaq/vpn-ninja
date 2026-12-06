@@ -1,5 +1,5 @@
 #!/bin/sh
-# cleanup.sh v1.1 - remove what the setup left on the router; nothing else. POSIX sh, runs on the router. From the Mac:
+# cleanup.sh v1.1 - remove what the setup left on the router; nothing else. POSIX sh, runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/cleanup.sh            (shows what it would remove)
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/cleanup.sh -- --apply  (removes it)
 # Removes: the offline kit copy (/tmp/kit), copies of this repository's router scripts and their logs in /tmp, a

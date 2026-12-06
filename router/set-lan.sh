@@ -1,13 +1,13 @@
 #!/bin/sh
 # set-lan.sh v1.0 - move the router's LAN to its own address, only when the change will survive, then reboot.
-# POSIX sh, not bash: it runs on the router. From the Mac:
+# POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 192.168.1.1 --script router/set-lan.sh -- --ip 10.77.0.1
 #
 # Router setup step 2 ("own address range"). On 2026-12-06 the first try was lost: it was made before OpenWrt had
 # marked its settings storage ready, and the run ended uncleanly. This refuses unless /overlay/.fs_state is 2 (ready),
 # sets network.lan.ipaddr (keeping the /24 mask), commits, writes everything to flash (sync), then reboots after a
-# confirmation (or --yes). After it: replug the network cable at the Mac's adapter (never the router's power), then on
-# the Mac  bash mac/router-reach.sh --router <ip>. The SSH host key stays the same when the settings survived.
+# confirmation (or --yes). After it: replug the network cable at the computer's adapter (never the router's power), then on
+# the computer  bash mac/router-reach.sh --router <ip>. The SSH host key stays the same when the settings survived.
 # v1.1: reads the ready mark as the symbolic link fstools writes (v1.0 read it as a file and would always refuse).
 # Usage: sh set-lan.sh --ip 10.77.0.1 [--yes]
 # Exit: 0 changed and rebooting (or already set), 1 refused (storage not ready, not confirmed), 2 wrong usage.
@@ -46,7 +46,7 @@ sync
 echo "Written to flash: network.lan.ipaddr=$(uci -q get network.lan.ipaddr)"
 echo
 echo "The router reboots in 5 seconds; this session then ends. Do NOT touch the router's power."
-echo "In about 1 minute: replug the network cable at the Mac's adapter, then on the Mac:"
+echo "In about 1 minute: replug the network cable at the computer's adapter, then on the computer:"
 echo "  bash mac/router-reach.sh --router $ip"
 echo
 echo "Status:     CHANGED: LAN $cur -> $ip$mask, rebooting"

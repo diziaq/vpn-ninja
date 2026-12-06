@@ -9,7 +9,7 @@
 # --from STEP resumes. --list prints every step card and runs nothing (a printable checklist).
 # Needs no internet (the server's address and the kit come as parameters). Writes its own log plus each check's log.
 #
-# v1.1: the Wi-Fi key is asked on the Mac (run-on-router.sh --secret): the router echoed it into the log (L63).
+# v1.1: the Wi-Fi key is asked on the computer (run-on-router.sh --secret): the router echoed it into the log (L63).
 # Usage:  bash mac/router-guide.sh [--list] [--from STEP] [--server-ip IP] [--kit DIR] [--country RU] [--log-dir DIR]
 #         (VPN_LOG_DIR, VPN_KIT supply --log-dir and --kit: source .private/paths.env)
 # Steps:  mac flash ready password lan uplink wifi kit podkop verify resilience backup
@@ -76,12 +76,12 @@ reach() { bash "$S/mac/router-reach.sh" --router "$1" --log-dir "$out_dir"; }
 onrouter() { local ip="$1" sc="$2"; shift 2; bash "$S/mac/run-on-router.sh" --router "$ip" --script "$sc" --log-dir "$out_dir" -- "$@"; }
 state_has() { local ip="$1" pat="$2"; onrouter "$ip" router/state.sh > "$out_dir/.state.out" 2>&1; cat "$out_dir/.state.out"; grep -qE "$pat" "$out_dir/.state.out"; }
 
-st_mac() { card mac "the Mac, before touching the router" <<'EOF'
+st_mac() { card mac "the computer, before touching the router" <<'EOF'
 P: v2rayN QUIT (menu bar icon -> Quit, icon gone), no Terminal sing-box: a VPN tunnel swallows connections to the router.
-P: Wi-Fi first in System Settings -> Network -> ... -> Set Service Order (keeps the Mac's internet), or Wi-Fi off.
-P: network cable: Mac's adapter <-> the router's LAN socket (the one NOT marked WAN). Router powered.
+P: Wi-Fi first in System Settings -> Network -> ... -> Set Service Order (keeps the computer's internet), or Wi-Fi off.
+P: network cable: the computer's adapter <-> the router's LAN socket (the one NOT marked WAN). Router powered.
 A: nothing.
-C: no VPN client process runs on the Mac.
+C: no VPN client process runs on the computer.
 E: "no VPN client".
 U: quit the client named; a leftover root process: sudo kill <pid> (bash mac/clean-state.sh names it).
 EOF
@@ -94,7 +94,7 @@ P: the image in the kit's folder: .private/downloads/router-kit/openwrt-25.12.6-
    c2965b9d49d2ff42bf00c4f04ef73eaae904f553c68af47332fec702b30bf6f4 (shasum -a 256 <file>); never flash another.
 A: stock page http://192.168.8.1 -> set the admin password if asked -> SYSTEM -> Upgrade -> Local Upgrade -> the .bin,
    untick "Keep Settings", confirm. NEVER UNPLUG THE ROUTER'S POWER for 5 minutes. Refused or failed: recovery mode
-   (Router setup tab, 1b). Then replug the network cable at the Mac's adapter.
+   (Router setup tab, 1b). Then replug the network cable at the computer's adapter.
 C: router-reach.sh at 192.168.1.1, then router/state.sh: the system line.
 E: REACHABLE; "OpenWrt 25.12.6 ... on GL.iNet GL-MT3000".
 U: NO ADDRESS / self-assigned: cable in LAN? set the adapter by hand to 192.168.1.2 (router 192.168.1.1) and check again.
@@ -130,7 +130,7 @@ EOF
 st_lan() { card lan "the router's own address range ($router)" <<'EOF'
 P: step ready passed (READY), so the change survives.
 A: the guide runs router/set-lan.sh: type the root password, then yes; the router reboots. NEVER TOUCH ITS POWER.
-   Then (the guide waits 60 seconds) unplug and plug back the network cable at the Mac's adapter.
+   Then (the guide waits 60 seconds) unplug and plug back the network cable at the computer's adapter.
 C: router-reach.sh at the new address, then router/state.sh there.
 E: REACHABLE; "root password: set" (the settings survived the reboot; ssh at the new address asks the password).
 U: NO ADDRESS: Renew DHCP Lease (System Settings -> Network -> the adapter -> Details); still not: adapter by hand
@@ -140,7 +140,7 @@ EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped lan"; return 0; }
   onrouter "$old" router/set-lan.sh --ip "$router" || true
   countdown 60 "the router reboots; do not touch its power"
-  echo "  Now unplug the network cable at the Mac's adapter, wait 5 seconds, plug it back."; pause || true
+  echo "  Now unplug the network cable at the computer's adapter, wait 5 seconds, plug it back."; pause || true
   checked "Renew DHCP Lease; or the adapter by hand to ${router%.*}.2 / 255.255.255.0 / router $router; then r. Router back at $old without a password: --from ready." \
     reach "$router" && checked "No password at the new address: the settings were discarded. Run again with --from ready." \
     state_has "$router" 'root password: set' && passed="$passed lan"; }
@@ -160,7 +160,7 @@ EOF
 
 st_wifi() { card wifi "the router's Wi-Fi WORK" <<EOF
 P: a new Wi-Fi key in the password manager (8-63 characters): devices type it once to join WORK.
-A: the guide runs router/wifi.sh --apply --country $country: the Wi-Fi key asked hidden on the Mac, then the root password.
+A: the guide runs router/wifi.sh --apply --country $country: the Wi-Fi key asked hidden on the computer, then the root password.
 C: router/wifi.sh: two access points with power; the region in force (W1); then a phone (W3).
 E: APPLIED: 2 access points running; W1 not CN; the phone joins WORK and holds 5 GHz two rooms away.
 U: W1 still CN: this CN unit stays SPARE (note the output, ask). Fewer than 2 running: --check again in a minute.
@@ -197,7 +197,7 @@ EOF
   checked "Fix the settings named under 'failed', Save & Apply, then r." onrouter "$router" router/podkop-check.sh && passed="$passed podkop"; }
 
 st_verify() { card verify "traffic and DNS through the server (V2, V7, V3)" <<'EOF'
-P: this Mac on the router (cable or WORK), NO VPN client on it.
+P: this computer on the router (cable or WORK), NO VPN client on it.
 A: nothing.
 C: mac/router-vpn-check.sh with the server's address; then a phone video (V3).
 E: THROUGH THE SERVER; the resolver is not the local provider's; Instagram opens; a 2-3 minute video plays smoothly.
@@ -232,7 +232,7 @@ P: step ready passed (READY).
 A: the guide installs router/wan-mac.sh on the router as the command wan-mac (root password once); run again: same.
 C: its result, then wan-mac --show.
 E: Status: INSTALLED; then SHOWN with "Installed as /usr/bin/wan-mac: yes" and "Backup /etc/wan-mac.backup: none".
-U: REFUSED: storage not ready: back to step ready. Use later, on the router: wan-mac --set <MAC> (asked if left out),
+U: REFUSED: storage not ready: back to step ready. Use later, on the router: wan-mac --set <MAC address> (asked if left out),
    wan-mac --restore (back to the setting before borrowing, kept in /etc/wan-mac.backup), wan-mac --show.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped tools"; return 0; }

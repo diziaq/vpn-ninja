@@ -13,7 +13,7 @@ ssh-add --apple-use-keychain "$VPN_KEY"
 ```
 
 **The script:** `bash mac/load-test.sh [options]` (`--help` lists them; every value it uses is printed on its first line). A container with the router's system (OpenWrt) runs the
-VPN client with the server's Vision link; your Mac downloads through it. The link goes from the server straight into
+VPN client with the server's Vision link; your computer downloads through it. The link goes from the server straight into
 the container, never onto the screen or disk. Traffic counts against your home internet and the server's monthly
 traffic: 1G through the VPN plus `--direct` is about 2 GB.
 
@@ -76,14 +76,14 @@ passes in Docker tests.
 
 ```
 bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json   # --sing-box, --upstream from paths.env
-sudo sing-box run -c .private/clients/C-sing-box.json                            # the whole Mac through the server
+sudo sing-box run -c .private/clients/C-sing-box.json                            # the whole computer through the server
 bash mac/vless-to-singbox.sh --mode proxy - < links.txt > .private/clients/C-proxy.json
 bash mac/test-singbox-config.sh .private/clients/C-proxy.json
 ```
 
 `links.txt` holds the server's links, one per line (from the password manager; delete it afterwards).
 
-The default (`--mode tun`) is the safe whole-machine config for upstream sing-box on the Mac: every connection and
+The default (`--mode tun`) is the safe whole-machine config for upstream sing-box on the computer: every connection and
 every DNS lookup goes through the server (DNS over TLS to 1.1.1.1 inside the tunnel; IPv6 caught too), only
 local-network addresses go direct. Upstream sing-box has no XHTTP, so XHTTP links are left out with a note. Not for
 the employer's laptop next to GlobalProtect, and not for the Russian PC (a full tunnel cuts Remote Desktop).
@@ -92,7 +92,7 @@ the employer's laptop next to GlobalProtect, and not for the Russian PC (a full 
 with an automatic choice); the test runs each port separately. XHTTP works only with podkop-engine (the router
 kit's sing-box build).
 
-Check that DNS no longer leaks (Mac `~]`, with the tunnel up): `dig +short TXT o-o.myaddr.l.google.com`. The address
+Check that DNS no longer leaks (computer `~]`, with the tunnel up): `dig +short TXT o-o.myaddr.l.google.com`. The address
 it prints is the resolver Google sees: with the safe config it must no longer be the local provider's resolver (the
 one it shows without the tunnel).
 
@@ -105,9 +105,9 @@ bash mac/diagnose-links.sh links.txt --fingerprints "chrome firefox safari rando
 
 For each non-empty line of `links.txt`: the link's settings with secrets masked, TCP reachability, whether a plain
 TLS visit through the address reaches the camouflage site (and stalls near 16 KB, the "freeze"), then a tunnel test
-for each client (Xray; sing-box for Vision links) and fingerprint, ending with a summary. Runs on any Mac with the
+for each client (Xray; sing-box for Vision links) and fingerprint, ending with a summary. Runs on any computer with the
 built-in bash, curl, nc and openssl: no Docker, no Homebrew. The client programs come from
-`.private/downloads/macos/` (checksum-verified; fill it before travelling, GitHub may be blocked); on another Mac
+`.private/downloads/macos/` (checksum-verified; fill it before travelling, GitHub may be blocked); on another computer
 copy the repository's `mac/` folder and that folder, then use `--bin-dir`. `links.txt` holds secrets: keep it
 private and delete it afterwards; the log holds none of them.
 
@@ -124,5 +124,5 @@ private and delete it afterwards; the log holds none of them.
 - `server at start` / `server at end` and `Change on the server`: memory available, Xray's own memory and restarts,
   disk used and free on the server. Memory and disk should stay about the same and restarts at 0; Xray memory that
   grows after a large test and does not come back later would be a leak.
-- These tests run from where your Mac is. Whether Russian filtering slows the server is shown only by tests from a
+- These tests run from where your computer is. Whether Russian filtering slows the server is shown only by tests from a
   Russian connection (Russian PC, or the router there).

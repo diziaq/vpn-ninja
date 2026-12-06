@@ -9,7 +9,7 @@
 # proxy, the DNS setting and where lookups go, then the direct path: the router answers ping, and an HTTPS request to
 # 1.1.1.1 by address (no DNS involved) leaves through the physical interface. Verdict:
 #   CLEAN             nothing left; the direct path works: the next client starts from a clean state;
-#   LEFTOVERS         a process, tunnel or route stayed: the fix is printed (or restart the Mac);
+#   LEFTOVERS         a process, tunnel or route stayed: the fix is printed (or restart the computer);
 #   NO DIRECT INTERNET  nothing left, but the Wi-Fi does not reach the internet: the network itself, not a VPN.
 # v1.2: direct to Cloudflare and Google (this network blocks Cloudflare at times), the address websites see.
 # v1.1: the direct path layer by layer (ping beyond the router, DNS through the router, new TCP connections, HTTPS):
@@ -59,7 +59,7 @@ sec "Routes into a tunnel (none should be left)"
 troutes=$(netstat -rn -f inet 2>/dev/null | awk '$NF ~ /^utun/ && $1 ~ /^(default|0\/1|1|2\/7|4\/6|8\/5|16\/4|32\/3|64\/2|128\.0\/1)$/ {print $1 " via " $NF}')
 if [ -z "$troutes" ]; then echo "  none"
 else echo "$troutes" | sed 's/^/  /'; left="$left
-  - routes still send traffic into a tunnel: $(echo "$troutes" | awk '{print $1}' | tr '\n' ' ')(fix: Wi-Fi off and on; if they stay, restart the Mac)"; fi
+  - routes still send traffic into a tunnel: $(echo "$troutes" | awk '{print $1}' | tr '\n' ' ')(fix: Wi-Fi off and on; if they stay, restart the computer)"; fi
 echo "  default route: $(route -n get default 2>/dev/null | awk '/gateway:/ {g = $2} /interface:/ {i = $2} END {print g " via " i}')"
 
 sec "System proxy (should be off)"

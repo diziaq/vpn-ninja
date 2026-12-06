@@ -5,7 +5,7 @@
 # Input (mandatory): one or more links as arguments, or "-" to read them from standard input, one per line
 # (standard input keeps them out of the shell history). Output: a complete config on standard output, nothing else.
 #
-# Default (--mode tun): the safe whole-machine config. Every connection of the Mac, DNS included, goes through the
+# Default (--mode tun): the safe whole-machine config. Every connection of the computer, DNS included, goes through the
 # server; nothing leaks around the tunnel:
 #   - a TUN interface (IPv4 and IPv6, auto_route, strict_route): all traffic enters sing-box, IPv6 cannot go around it;
 #   - every DNS query is caught (hijack-dns) and answered by DNS over TLS to 1.1.1.1 *through the tunnel*, so the

@@ -223,9 +223,9 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
 
 <section id="units" aria-labelledby="units-h">
   <h2 id="units-h">Two CN units: which one first (2026-12-06)</h2>
-  <p>Unit 1 was flashed to OpenWrt through its own Wi-Fi while it ran as a repeater, and serves no Wi-Fi since. Unit 2 is new and shows the stock page <b>Set Up Your Admin Password</b>.</p>
+  <p>Names (the first letters of the serial number on each sticker): <b>BERYL-7C95</b> (unit 1) was flashed to OpenWrt through its own Wi-Fi while it ran as a repeater, and served no Wi-Fi after that; it is now fully set up and verified (MAIN). <b>BERYL-150F</b> (unit 2) is new and shows the stock page <b>Set Up Your Admin Password</b>. <b>TPLINK-2195</b> is the home router with the provider's internet: BERYL's WAN cable goes into one of its LAN sockets.</p>
   <ol>
-    <li><b>Start with unit 1.</b> It is no longer returnable anyway; unit 2 stays untouched in its box, so it keeps its return option until unit 1 has passed steps 4 (W1-W3) and 6.</li>
+    <li><b>Start with unit 1 (BERYL-7C95; done 2026-12-06).</b> It is no longer returnable anyway; unit 2 (BERYL-150F) stays untouched in its box, so it keeps its return option until unit 1 has passed steps 4 (W1-W3) and 6.</li>
     <li><b>No Wi-Fi on unit 1 is expected:</b> a fresh OpenWrt starts with Wi-Fi switched off (step 4 switches it on). Reach it over the cable only: laptop into its <b>LAN</b> port, browser <code>http://192.168.1.1</code>.</li>
     <li>On the Mac <code>ssh root@192.168.1.1</code> (step 2), then <code>cat /etc/openwrt_release</code> and <code>ubus call system board</code>:
       <ul>
@@ -233,7 +233,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
         <li>Another version, or unsure which file was flashed: flash again from our checked image with recovery mode (<a href="#recovery">1b</a>), then step 2.</li>
         <li><code>192.168.1.1</code> does not open: try <code>http://192.168.8.1</code> (still stock: path A); neither opens: recovery mode (1b).</li>
       </ul></li>
-    <li><b>Unit 2 later:</b> path A (step 1), then steps 2 and 7: restore unit 1's backup, install Podkop, run step 6.</li>
+    <li><b>BERYL-150F next:</b> <code>bash mac/router-guide.sh</code>, or by hand: path A (step 1), then steps 2 and 7: restore unit 1's backup, install Podkop, run step 6.</li>
   </ol>
 </section>
 

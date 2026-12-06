@@ -87,6 +87,14 @@ Both label photos genuine-looking (GL-MT3000, CN, MAC prefix 94:83:C4). **First 
 `glinet,mt3000-snand` among its supported devices, so the stock Local Upgrade (path A) should accept it. No hardware test before departure. Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
 packages cached in `.private/downloads/router-kit/`). Arrival check: Router arrival check tab.
 
+**Names (user, 2026-12-06):** BERYL-7C95, BERYL-150F, TPLINK-2195 ([glossary](GLOSSARY.md#g-units)).
+**BERYL-7C95 set up and verified (2026-12-06):** OpenWrt 25.12.6 (flashed earlier through its own Wi-Fi), own LAN
+10.77.0.1 (the first try was discarded at the reboot, L61), behind TPLINK-2195's LAN socket (the provider's line
+itself is tied to TPLINK-2195, L62), Wi-Fi WORK on both bands with region RU in force (W1-W3 passed: MAIN), Podkop
+0.7.24 with podkop-engine 1.14.6-pdk from the offline kit, everything routed through server C: V1, V2, V4, V5, V7
+passed (about 47 Mbit/s), and as a repeater on TPLINK-2195's Wi-Fi with no cables (about 47 Mbit/s). Open: V3/V6 by
+hand, the backup archive. **BERYL-150F:** stock firmware, untouched; next: `bash mac/router-guide.sh`.
+
 ## Known issues and lessons
 
 All problems met so far, their fixes and the rules they left: `docs/LESSONS.md`.

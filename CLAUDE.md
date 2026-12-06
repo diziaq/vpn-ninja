@@ -120,6 +120,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   test web server, systemd services, firewall undone), SSH fix;
   `EXECUTION-RECORD.md` (what ran on servers A and C). Server scripts take everything instance-specific as options; none
   prints secrets.
+- `router/`: scripts that run on the OpenWrt router (POSIX sh, no bash there), started from the Mac with `mac/run-on-router.sh`: `state.sh` (read-only: settings storage ready, unclean start, LAN, address server, root password set), `set-lan.sh` (own LAN address, only when the change will survive), `uplink.sh` (read-only: WAN address, internet beyond the gateway, names, clock). Tested by `tools/test/test-router-scripts.sh` in an OpenWrt container.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
   expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, safe sing-box TUN config

@@ -1,0 +1,31 @@
+==== EVIDENCE ====
+Script:     mac/router-reach.sh v1.3  (router: 10.77.0.1)
+Run ID:     20261206-085734
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:57:34Z UTC  (macOS 26.7.1 arm64)
+Parameters: --router=10.77.0.1(default) --log-dir=./v2(asked)
+Expected time: about 10 seconds.
+
+---- VPN clients ----
+  none
+
+---- This Mac's IPv4 addresses ----
+  en7 <ip>
+  in the router's range (10.77.0.x): en7 (<ip>)
+
+---- The way to the router ----
+  traffic to 10.77.0.1 goes through: en7
+
+---- The router ----
+  ping: 2 packets transmitted, 2 packets received, 0.0% packet loss
+  a device with this address on the cable (ARP): <MAC_ADDRESS>
+  port 22 (SSH) greeting: SSH-2.0-dropbear
+  port 80 (web page): HTTP 200
+
+---- Verdict ----
+  REACHABLE: en7 (<ip>) is in 10.77.0.x, the route uses en7, the router greets (SSH-2.0-dropbear).
+  Connect: ssh root@10.77.0.1   (answer yes to a new host key; then the root password)
+
+Status:     REACHABLE
+==== END ====
+LOG: ./v2/EVIDENCE-router-reach-20261206-085734.txt

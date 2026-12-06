@@ -1,0 +1,40 @@
+Parameters: --log-dir=./a --port=10808(default)
+proxy-state.sh v1.6  2026-12-05T20:14:47Z UTC  macOS 26.7.1
+
+---- System proxy as apps see it (scutil --proxy) ----
+
+---- Proxy settings per network service ----
+  Wi-Fi: http=[No :0] https=[No :0] socks=[No :0]
+
+---- VPN client processes ----
+  PID     PARENT   RUNNING  USER  PROGRAM
+  20449  20448(sudo)  01:04  root  sing-box
+
+---- Listening local proxy ports ----
+COMMAND     PID USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+  port 10808: NOT listening
+
+---- Tunnel interfaces and the default route ----
+  utun4: 172.19.0.1
+  Routing tables
+  
+  Internet:
+  Destination        Gateway            Flags               Netif Expire
+  default            192.168.0.1        UGScg                 en0       
+  128.0/1            172.19.0.1         UGSc                utun4       
+
+---- DNS resolvers in use ----
+  resolver #1: 192.168.0.1
+  resolver #1: 192.168.0.1
+
+---- What websites see ----
+  your own address (via en0, bypassing the VPN on purpose): <ip>
+  through 127.0.0.1:10808 (SOCKS):     no answer
+  what browsers see without a proxy setting (default route): no answer
+
+---- Reading ----
+  The local proxy does not answer: the client's core is not running or uses another port.
+  No system proxy is set: browsers use the TUN if one is up, else go direct.
+  Cores: 1 process(es) of one client (e.g. v2rayN: Xray plus its TUN helper): normal.
+
+LOG: ./a/EVIDENCE-proxy-state-20261205-201447.txt

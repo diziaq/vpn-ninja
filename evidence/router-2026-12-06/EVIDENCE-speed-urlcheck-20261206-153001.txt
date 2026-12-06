@@ -1,0 +1,37 @@
+==== EVIDENCE ====
+Script:     mac/speed-test.sh v1.0  (mode: urlcheck)
+Run ID:     20261206-153001
+Machine:    dd2e53042ae6
+Time:       2026-12-06T15:30:01Z UTC  (macOS 26.7.1 arm64)
+Parameters: --label=urlcheck --runs=1 --bytes=1M --upload=0 --url=https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg,https://speedtest.selectel.ru/100MB,http://speedtest.tele2.net/100MB.zip --up-url=https://speed.cloudflare.com/__up(default) --log-dir=./a(asked)
+Expected time: about 1-2 minutes.
+
+---- The way out ----
+  interface en0, gateway 192.168.0.1
+  Wi-Fi PHY Mode: 802.11n
+  Wi-Fi Channel: 9 (2GHz, 20MHz)
+  Wi-Fi Signal / Noise: -41 dBm / -89 dBm
+  Wi-Fi Transmit Rate: 144
+  VPN app on this Mac: none
+  websites see: <ip> (0.3s amazonaws)
+
+---- Round 1 of 1 ----
+  gateway delay: 57.269 ms, loss 0.0%
+  connection setup to www.google.com: 0 ms
+  connection setup to www.amazon.com: 163 ms
+  download 1M from dl.google.com: 5.9 Mbit/s
+  download 1M from speedtest.selectel.ru: 10.3 Mbit/s
+  download from http:: FAIL (HTTP 000, 0 bytes)
+
+---- Medians over 1 round(s) ----
+  down_mbit_dl.google.com: 5.9  (min 5.9, max 5.9, 1 value(s))
+  down_mbit_http:: no value
+  down_mbit_speedtest.selectel.ru: 10.3  (min 10.3, max 10.3, 1 value(s))
+  gateway_ms: 57.269  (min 57.269, max 57.269, 1 value(s))
+  setup_ms_amazon.com: 163  (min 163, max 163, 1 value(s))
+  setup_ms_google.com: 0  (min 0, max 0, 1 value(s))
+  CSV: ./a/EVIDENCE-speed-urlcheck-20261206-153001.csv
+
+Status:     MEASURED, A SOURCE NEVER WORKED: urlcheck
+==== END ====
+LOG: ./a/EVIDENCE-speed-urlcheck-20261206-153001.txt

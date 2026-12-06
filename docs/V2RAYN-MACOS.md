@@ -60,7 +60,13 @@ The links stay inside v2rayN's settings on this computer; do not paste them anyw
 ## 5. Connect
 
 1. Select the Vision server and make it **active** (Enter, or right-click → Set as active server).
-2. At the bottom of the window (or in the menu-bar icon): **System proxy → Set system proxy**.
+2. At the bottom of the window (or in the menu-bar icon): **System proxy → Set system proxy**. Not "Do not change"
+   (it keeps whatever macOS has, which may be no proxy: then websites see your own address, L53); **Clear system
+   proxy** only when disconnecting (step 8).
+3. The routing menu next to it: **V4-Global** (everything through the server, like the router). The other two
+   presets, as far as known (UNVERIFIED; their rules are listed under Settings → Routing settings), are built around
+   China's lists: V4-Whitelist sends Chinese sites direct and the rest through the VPN, V4-Blacklist sends only a list
+   of sites blocked in China through the VPN and everything else direct; neither knows what is blocked in Russia.
 
 - Success: in a browser, `https://api.ipify.org` shows the **server's** IPv4, not your own.
 - The system proxy covers browsers and apps that use macOS proxy settings. Terminal tools do not: test them with

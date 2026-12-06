@@ -1,0 +1,93 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.1 -> router/podkop-check.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T15:51:46Z UTC
+Parameters: --router=10.77.0.1 --script=router/podkop-check.sh --log-dir=./a(asked) --secret=(none)(default)
+
+==== EVIDENCE ====
+Script:     router/podkop-check.sh v1.0
+📡 Global check run!
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🛠️ System info
+🕳️ Podkop:        0.7.24 (latest: 0.7.24)
+🕳️ LuCI App:      0.7.24
+📦 Sing-box:      1.14.6-pdk-r30
+🛜 OpenWrt:       OpenWrt 25.12.6 r33311-981c978eff
+🛜 Device:        GL.iNet GL-MT3000
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+➡️ DNS status
+✅ Bootstrap DNS: 77.88.8.8
+✅ Main DNS: 1.1.1.1 [dot]
+✅ DNS on router
+✅ /etc/config/dhcp
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📦 Sing-box status
+✅ Sing-box installed
+✅ Sing-box version is compatible (newer than 1.12.4)
+✅ Sing-box service exist
+✅ Sing-box autostart disabled
+✅ Sing-box process running
+✅ Sing-box listening ports
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🧱 NFT rules status
+✅ Table exist
+✅ Rules mangle exist
+✅ Rules mangle counters
+✅ Rules mangle output exist
+✅ Rules mangle output counters
+✅ Rules proxy exist
+✅ Rules proxy counters
+✅ Additional marking rules found
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📄 Podkop config
+
+config settings 'settings'
+	option dns_type 'dot'
+	option dns_server '1.1.1.1'
+	option bootstrap_dns_server '77.88.8.8'
+	option dns_rewrite_ttl '60'
+	list source_network_interfaces 'br-lan'
+	option enable_output_network_interface '0'
+	option enable_badwan_interface_monitoring '0'
+	option enable_yacd '0'
+	option enable_utls_fallback '0'
+	option disable_quic '0'
+	option update_interval '1d'
+	option download_lists_via_proxy '0'
+	option dont_touch_dhcp '0'
+	option config_path '/etc/sing-box/config.json'
+	option cache_path '/tmp/sing-box/cache.db'
+	option log_level 'warn'
+	option exclude_ntp '0'
+	option shutdown_correctly '0'
+
+config section 'main'
+	option connection_type 'proxy'
+	option proxy_config_type 'url'
+	option enable_udp_over_tcp '0'
+	option user_domain_list_type 'disabled'
+	option user_subnet_list_type 'disabled'
+	list fully_routed_ips '10.77.0.0/24'
+	option mixed_proxy_enabled '0'
+	option resolve_real_ip_for_routing '0'
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📄 WAN config
+config interface 'wan'
+	option device 'eth0'
+	option proto 'dhcp'
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🥸 FakeIP status
+✅ Router DNS is routed through sing-box
+✅ Sing-box works with FakeIP: <ip>
+
+---- Summary ----
+  passed: 20, failed: 0 (FakeIP lines not counted: expected to fail when everything is routed)
+
+Status:     ALL PASSED: 20 checks
+==== END ====
+Shared connection to 10.77.0.1 closed.
+
+Remote exit code: 0
+==== END ====

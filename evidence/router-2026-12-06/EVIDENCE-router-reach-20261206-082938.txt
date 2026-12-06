@@ -1,0 +1,30 @@
+==== EVIDENCE ====
+Script:     mac/router-reach.sh v1.1  (router: 10.77.0.1)
+Run ID:     20261206-082938
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:29:38Z UTC  (macOS 26.7.1 arm64)
+Parameters: --router=10.77.0.1(default) --log-dir=./a(asked)
+Expected time: about 10 seconds.
+
+---- VPN clients ----
+  none
+
+---- This Mac's IPv4 addresses ----
+  en7 10.77.0.2
+  in the router's range (10.77.0.x): en7 (10.77.0.2)
+
+---- The way to the router ----
+  traffic to 10.77.0.1 goes through: en7
+
+---- The router ----
+  port 22 (SSH) greeting: none
+  port 80 (web page): HTTP 000
+
+---- Verdict ----
+  NOT ANSWERING: the route is right (en7) but the router gives no SSH greeting.
+  It may still be booting: wait 1 minute (never unplug its power) and run this again;
+  check the cable is in the router's LAN socket, not WAN.
+
+Status:     NOT ANSWERING
+==== END ====
+LOG: ./a/EVIDENCE-router-reach-20261206-082938.txt

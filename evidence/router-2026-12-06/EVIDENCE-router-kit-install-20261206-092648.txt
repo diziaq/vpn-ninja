@@ -1,0 +1,33 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.0 -> router/kit-install.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T09:26:48Z UTC
+Parameters: --router=10.77.0.1 --script=router/kit-install.sh --log-dir=./v4_inst -- --kit /tmp/kit
+
+==== EVIDENCE ====
+Script:     router/kit-install.sh v1.0
+Parameters: --kit=/tmp/kit
+
+---- 1. Checksums ----
+  all 50 files match
+
+---- 2. Space ----
+  free on /overlay: 201428 KB, kit x3: 40260 KB
+
+---- 3. Install (no download) ----
+  (50/50) Installing luci-app-podkop (0.7.24-r1)
+    Executing luci-app-podkop-0.7.24-r1.post-install
+  OK: 51.4 MiB in 187 packages
+
+---- 4. Proof ----
+  sing-box: sing-box version 1.14.6-pdk-r30
+  podkop: podkop; luci-app-podkop: luci-app-podkop
+
+Next: in the browser http://10.77.0.1 (reload: Cmd+Shift+R) -> Services -> Podkop; settings in Router setup step 5.
+
+Status:     INSTALLED: sing-box version 1.14.6-pdk-r30, podkop, luci-app-podkop
+==== END ====
+Shared connection to 10.77.0.1 closed.
+
+Remote exit code: 0
+==== END ====

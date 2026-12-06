@@ -1,0 +1,30 @@
+==== EVIDENCE ====
+Script:     mac/router-reach.sh v1.0  (router: 10.77.0.1)
+Run ID:     20261206-082033
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:20:34Z UTC  (macOS 26.7.1 arm64)
+Parameters: --router=10.77.0.1(default) --log-dir=./a(asked)
+Expected time: about 10 seconds.
+
+---- VPN clients ----
+  none
+
+---- This Mac's IPv4 addresses ----
+  en7 169.254.177.253
+  in the router's range (10.77.0.x): none
+
+---- The way to the router ----
+  traffic to 10.77.0.1 goes through: no route
+
+---- The router ----
+  port 22 (SSH) greeting: none
+  port 80 (web page): HTTP 000
+
+---- Verdict ----
+  NO ADDRESS: no interface has an address in 10.77.0.x, so the Mac does not know the router is on the cable.
+  Unplug the network cable at the Mac's adapter, wait 5 seconds, plug it back (never the router's power);
+  then System Settings -> Network -> the adapter -> Details -> Renew DHCP Lease. Run this again.
+
+Status:     NO ADDRESS
+==== END ====
+LOG: ./a/EVIDENCE-router-reach-20261206-082033.txt

@@ -1,0 +1,123 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.1 -> router/snapshot.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T17:26:06Z UTC
+Parameters: --router=10.77.0.1 --script=router/snapshot.sh --log-dir=./a(asked) --secret=(none)(default)
+
+==== EVIDENCE ====
+Script:     router/snapshot.sh v1.0
+Time:       2026-12-06T17:26:09Z UTC (router clock); up 0 h 31 min
+Parameters: --top 15
+
+---- Storage ----
+  flash, settings layer (/overlay): 16.5 MB used of 201.5 MB (8%)
+  /overlay filesystem: ubifs (ubifs = on flash; tmpfs = settings in memory, lost at a reboot: router/state.sh)
+  root as seen (/): 16.5 MB used of 201.5 MB (8%)
+  memory disk (/tmp): 520 KB used of 242.5 MB (0%)
+  added or changed since flashing (/overlay/upper): 35.7 MB
+  largest folders there (2 levels):
+       33988 KB  /usr
+       23636 KB  /usr/bin
+        9924 KB  /usr/lib
+        1772 KB  /www
+        1764 KB  /www/luci-static
+         604 KB  /lib
+         384 KB  /lib/apk
+         268 KB  /usr/share
+         176 KB  /etc
+         140 KB  /lib/modules
+          96 KB  /usr/libexec
+          68 KB  /etc/config
+          64 KB  /usr/sbin
+          64 KB  /sbin
+          32 KB  /etc/init.d
+  largest files there:
+       23200 KB  /usr/bin/sing-box
+        4016 KB  /usr/lib/libcrypto.so.3
+        2036 KB  /usr/lib/libdns-9.20.31.so
+         868 KB  /usr/lib/libssl.so.3
+         552 KB  /usr/lib/libcurl.so.4.8.0
+         524 KB  /usr/lib/libisc-9.20.31.so
+         328 KB  /usr/lib/libjq.so.1.0.4
+         264 KB  /usr/lib/libns-9.20.31.so
+         244 KB  /usr/lib/libisccfg-9.20.31.so
+         172 KB  /usr/lib/libuv.so.1.0.0
+         164 KB  /usr/bin/curl
+         160 KB  /usr/lib/libnghttp2.so.14.29.5
+         140 KB  /lib/apk/db/installed
+         136 KB  /www/luci-static/resources/view/podkop/main.js
+         128 KB  /usr/bin/dig
+  largest items in /tmp:
+          56 KB  /tmp/run
+          24 KB  /tmp/sing-box
+           8 KB  /tmp/sysinfo
+           8 KB  /tmp/state
+           8 KB  /tmp/hosts
+           4 KB  /tmp/resolv.conf.d
+           4 KB  /tmp/odhcpd-piodir
+           4 KB  /tmp/etc
+           0 KB  /tmp/tmp
+           0 KB  /tmp/spool
+           0 KB  /tmp/shm
+           0 KB  /tmp/overlay
+           0 KB  /tmp/log
+           0 KB  /tmp/lock
+           0 KB  /tmp/lib
+
+---- Memory ----
+  total 485.1 MB, available 346.8 MB, cache 38.9 MB, shared/tmpfs 508 KB
+  available: 71 % of total
+  largest processes (resident memory):
+       34416 KB  pid 3701   sing-box
+        3492 KB  pid 1712   wpa_supplicant
+        3384 KB  pid 1715   hostapd
+        2324 KB  pid 1742   netifd
+        1872 KB  pid 1312   rpcd
+        1780 KB  pid 1993   uhttpd
+        1272 KB  pid 1      procd
+        1168 KB  pid 2478   failsafe
+        1128 KB  pid 1857   odhcpd
+        1124 KB  pid 3850   dnsmasq
+        1072 KB  pid 2564   ntpd
+        1064 KB  pid 1258   logd
+        1060 KB  pid 1678   wpa_supplicant
+        1040 KB  pid 7418   sh
+        1032 KB  pid 1677   hostapd
+  zombie processes: 0
+
+---- Packages ----
+  installed: 187 packages (apk)
+  asked for (/etc/apk/world): 161; the rest came as their dependencies or with the firmware
+  package cache: 0 KB
+
+---- Log buffer ----
+  lines in the log buffer (memory, cleared at a reboot): 885
+  serious lines (out of memory, flash or I/O errors, crashes): 0
+
+---- ANOMALIES ----
+  none (thresholds: settings layer 80 %, /tmp 50 %, memory available 20 %, one process 100 MB, zombies, log errors)
+
+---- COULD BE CLEANED (optional; nothing was removed) ----
+  1. Setup leftovers: script copies and logs in /tmp, the kit, the package cache, shell histories.
+     router/cleanup.sh removes the known ones (it lists first; then -- --apply). Present now:
+     16 KB  /tmp/join-wifi.sh
+     8 KB  /tmp/perf.sh
+     4 KB  /tmp/podkop-check.sh
+     12 KB  /tmp/snapshot.sh
+     8 KB  /tmp/uplink.sh
+     4 KB  /tmp/wan-mac.sh
+     4 KB  /tmp/forget.out
+     4 KB  /tmp/wanmac.out
+     0 KB  /var/cache/apk
+  2. Cleared by a reboot anyway (memory): /tmp and the log buffer.
+  3. By hand, only after checking what it is (in the settings layer, outside the system's own folders):
+     4 KB  /etc/config/luci.apk-new
+     8 KB  /etc/config/uhttpd.apk-new
+     (*-opkg / *.apk-new: a package's new default config left beside yours at an upgrade: compare, then remove.)
+
+Status:     SNAPSHOT: no anomaly
+==== END ====
+Shared connection to 10.77.0.1 closed.
+
+Remote exit code: 0
+==== END ====

@@ -1,0 +1,35 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.0 -> router/state.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:51:24Z UTC
+Parameters: --router=192.168.1.1 --script=router/state.sh --log-dir=./v3(asked)
+
+==== EVIDENCE ====
+Script:     router/state.sh v1.0
+Time:       2026-10-17T22:06:34Z UTC (router clock; may be unset before internet)
+System:     OpenWrt 25.12.6 r33311-981c978eff on GL.iNet GL-MT3000
+Uptime:     22:06:34 up 21 min,  load average: 0.00, 0.00, 0.00
+
+---- Settings storage ----
+  /overlay: ubifs on /dev/ubi0_2
+  state unknown (.fs_state ?)
+  the run before this one ended uncleanly (UBIFS recovery needed): a power cut or a crash
+  at this start the storage was not yet marked ready: settings written before it were discarded
+
+---- Network ----
+  LAN address: 192.168.1.1/24
+  address server (dnsmasq): running; LAN range: start 100, 150 addresses, ignore=0
+  SSH (dropbear): running
+  root password: set
+  Wi-Fi radios: 2, disabled: 2
+
+---- Verdict ----
+  NOT READY: the settings storage is not marked ready (?). Wait 2 minutes and run this again;
+  do not change settings and never unplug the router's power meanwhile.
+
+Status:     NOT READY
+==== END ====
+Shared connection to 192.168.1.1 closed.
+
+Remote exit code: 1
+==== END ====

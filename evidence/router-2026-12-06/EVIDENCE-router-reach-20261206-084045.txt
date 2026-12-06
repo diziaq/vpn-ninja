@@ -1,0 +1,35 @@
+==== EVIDENCE ====
+Script:     mac/router-reach.sh v1.3  (router: 192.168.1.1)
+Run ID:     20261206-084045
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:40:45Z UTC  (macOS 26.7.1 arm64)
+Parameters: --router=192.168.1.1 --log-dir=./a(asked)
+Expected time: about 10 seconds.
+
+---- VPN clients ----
+  38827 /Applications/v2rayN.app/Contents/MacOS/v2rayN
+  38918 ~/Library/Application Support/v2rayN/bin/xray/xray
+  38921 ~/Library/Application Support/v2rayN/bin/sing_box/sing-box
+
+---- This Mac's IPv4 addresses ----
+  en0 <ip>
+  utun4 <ip>
+  in the router's range (192.168.1.x): none
+
+---- The way to the router ----
+  traffic to 192.168.1.1 goes through: utun4
+
+---- The router ----
+  ping: 2 packets transmitted, 0 packets received, 100.0% packet loss
+  a device with this address on the cable (ARP): none
+  port 22 (SSH) greeting: none
+  port 80 (web page): HTTP 000
+
+---- Verdict ----
+  VIA A TUNNEL: traffic to 192.168.1.1 goes into utun4 (a VPN client's tunnel), not the cable.
+  Quit the VPN client (v2rayN: menu bar icon -> Quit; Terminal sing-box: Ctrl+C), wait 10 seconds, run this again.
+  Also no interface is in 192.168.1.x yet: replug the network cable, then Renew DHCP Lease.
+
+Status:     VIA A TUNNEL
+==== END ====
+LOG: ./a/EVIDENCE-router-reach-20261206-084045.txt

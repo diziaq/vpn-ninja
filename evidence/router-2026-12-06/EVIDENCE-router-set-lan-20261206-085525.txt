@@ -1,0 +1,23 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.0 -> router/set-lan.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T08:55:25Z UTC
+Parameters: --router=192.168.1.1 --script=router/set-lan.sh --log-dir=./v2(asked) -- --ip 10.77.0.1
+
+==== EVIDENCE ====
+Script:     router/set-lan.sh v1.1
+Parameters: --ip=10.77.0.1 --yes=0
+Current LAN address: 192.168.1.1/24
+Change the LAN address from 192.168.1.1/24 to 10.77.0.1/24 and reboot the router? [yes/no] YE  yes
+Written to flash: network.lan.ipaddr=10.77.0.1/24
+
+The router reboots in 5 seconds; this session then ends. Do NOT touch the router's power.
+In about 1 minute: replug the network cable at the Mac's adapter, then on the Mac:
+  bash mac/router-reach.sh --router 10.77.0.1
+
+Status:     CHANGED: LAN 192.168.1.1/24 -> 10.77.0.1/24, rebooting
+==== END ====
+Shared connection to 192.168.1.1 closed.
+
+Remote exit code: 0
+==== END ====

@@ -1,0 +1,7 @@
+label,round,metric,value
+urlcheck,1,gateway_ms,57.269
+urlcheck,1,setup_ms_google.com,0
+urlcheck,1,setup_ms_amazon.com,163
+urlcheck,1,down_mbit_dl.google.com,5.9
+urlcheck,1,down_mbit_speedtest.selectel.ru,10.3
+urlcheck,1,down_mbit_http:,

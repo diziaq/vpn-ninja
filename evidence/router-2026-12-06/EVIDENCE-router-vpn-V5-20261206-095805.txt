@@ -1,0 +1,29 @@
+==== EVIDENCE ====
+Script:     mac/router-vpn-check.sh v1.0  (V5, expected exit <SERVER_C_IP>)
+Run ID:     20261206-095805
+Machine:    dd2e53042ae6
+Time:       2026-12-06T09:58:05Z UTC  (macOS 26.7.1 arm64)
+Parameters: --server-ip=<SERVER_C_IP> --label=V5 --bytes=10M(default) --probe-url=https://proof.ovh.net/files/1Gb.dat(default) --log-dir=./v4(asked)
+Expected time: about 30 seconds.
+
+---- This Mac ----
+  no VPN client: good
+  default route: 10.77.0.1 via en7
+
+---- What websites see ----
+  <SERVER_C_IP> (0.4s ipify)
+
+---- DNS (V7) ----
+  resolver Google sees for this Mac's lookups: no answer  (must not be the local provider's resolver)
+  resolvers macOS uses: 10.77.0.1 via en7
+
+---- Through the router ----
+  www.instagram.com    ok   HTTP 200, connect 0.04 s, TLS 0.30 s, total 1.37 s
+  10M download: 10.0 MB in 1.7 s, 47.8 Mbit/s
+
+---- Verdict ----
+  THROUGH THE SERVER: websites see <SERVER_C_IP>; DNS answered by no answer.
+
+Status:     THROUGH THE SERVER
+==== END ====
+LOG: ./v4/EVIDENCE-router-vpn-V5-20261206-095805.txt

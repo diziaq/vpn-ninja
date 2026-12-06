@@ -1,0 +1,7 @@
+==== EVIDENCE ====
+Script:     mac/router-kit-install.sh v1.0
+Time:       2026-12-06T09:26:37Z UTC
+Parameters: --router=10.77.0.1 --kit=.private/downloads/router-kit/apk-25.12.6 --log-dir=./v4_inst(asked)
+Kit files: 50 packages
+
+Status: COPIED to /tmp/kit

@@ -1,0 +1,51 @@
+==== EVIDENCE ====
+Script:     mac/field-client-check.sh v1.3  (test: singbox-C-443-firefox)
+Run ID:     20261205-201436
+Machine:    dd2e53042ae6
+Time:       2026-12-05T20:14:36Z UTC  (macOS 26.7.1 arm64)
+Parameters: --log-dir=./a(asked) --label=singbox-C-443-firefox --quick=no(default) --sites=www.instagram.com(default) --bytes=10M(default) --probe-url=https://proof.ovh.net/files/1Gb.dat(default)
+Expected time: about 1 minute (at most about 4).
+
+---- VPN client ----
+  20449  parent 20448 (sudo)  running 00:53  sing-box
+  tunnel route (Tun): utun4 ; system proxy: not set
+
+---- Addresses ----
+  without VPN (step 1): own address unknown (step 1 not run), resolver unknown
+  now: websites see no answer; resolver Google sees <ip>; a lookup sent to 8.8.8.8 is answered by no answer
+  DNS setting:  Wi-Fi: Empty;
+  resolvers in use, and where lookups to each go (measured): 192.168.0.1 via en0
+
+---- Verdict ----
+  NO INTERNET: nothing gets through the default route.
+  Likely: the server or port is blocked from this network, or the client is stuck after a switch.
+  Do: v2rayN -> Tun off, then on; still nothing: the next link; then the Stuck table of docs/FIELD-CHECK.md.
+
+---- Sites, through the VPN ----
+  www.instagram.com    FAIL TLS handshake failed
+
+---- DNS lookups by each path (a NO ANSWER here with websites working = names fail once they enter the tunnel) ----
+  UDP to 1.1.1.1: NO ANSWER
+  TCP to 1.1.1.1: NO ANSWER
+  HTTPS (DoH) to 1.1.1.1: NO ANSWER
+  the system resolver: <ip>
+
+---- DNS answers: system resolver vs DNS over HTTPS ----
+  www.instagram.com    system: <ip>                       DoH 1.1.1.1: no answer
+
+---- Download speed through the VPN ----
+  10M from the probe file: FAIL (TLS handshake failed, HTTP 000, 0 bytes)
+
+---- Snapshot (proxy-state.sh, its own log) ----
+  ---- Reading ----
+    The local proxy does not answer: the client's core is not running or uses another port.
+    No system proxy is set: browsers use the TUN if one is up, else go direct.
+    Cores: 1 process(es) of one client (e.g. v2rayN: Xray plus its TUN helper): normal.
+  
+  LOG: ./a/EVIDENCE-proxy-state-20261205-201447.txt
+
+Result: NO INTERNET (singbox-C-443-firefox)
+
+Status:     NO INTERNET
+==== END ====
+LOG: ./a/EVIDENCE-field-check-singbox-C-443-firefox-20261205-201436.txt

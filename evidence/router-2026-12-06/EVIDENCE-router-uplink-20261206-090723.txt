@@ -1,0 +1,31 @@
+==== EVIDENCE ====
+Script:     mac/run-on-router.sh v1.0 -> router/uplink.sh
+Machine:    dd2e53042ae6
+Time:       2026-12-06T09:07:23Z UTC
+Parameters: --router=10.77.0.1 --script=router/uplink.sh --log-dir=./v2(asked)
+
+==== EVIDENCE ====
+Script:     router/uplink.sh v1.0
+Time:       2026-12-06T09:07:27Z UTC (router clock)
+
+---- WAN side ----
+  WAN interface: up=true, device eth0, address <ip>, gateway <ip>
+  LAN address: 10.77.0.1/24
+
+---- Beyond the router ----
+  gateway <ip>: 2 packets transmitted, 0 packets received, 100% packet loss
+  ping 8.8.8.8: 3 packets transmitted, 0 packets received, 100% packet loss
+  ping 1.1.1.1: 3 packets transmitted, 0 packets received, 100% packet loss
+  name lookup through the router: <ip>
+  router clock year: 2026
+
+---- Verdict ----
+  NO INTERNET: WAN has <ip>, but neither 8.8.8.8 nor 1.1.1.1 answers.
+  The home network itself may have no internet (check with a phone on it), or it blocks the router.
+
+Status:     NO INTERNET
+==== END ====
+Shared connection to 10.77.0.1 closed.
+
+Remote exit code: 1
+==== END ====

@@ -1,0 +1,30 @@
+==== EVIDENCE ====
+Script:     mac/router-vpn-check.sh v1.0  (no-wan, expected exit <SERVER_C_IP>)
+Run ID:     20261206-095735
+Machine:    dd2e53042ae6
+Time:       2026-12-06T09:57:35Z UTC  (macOS 26.7.1 arm64)
+Parameters: --server-ip=<SERVER_C_IP> --label=no-wan --bytes=10M(default) --probe-url=https://proof.ovh.net/files/1Gb.dat(default) --log-dir=./v4(asked)
+Expected time: about 30 seconds.
+
+---- This Mac ----
+  no VPN client: good
+  default route:  via 
+
+---- What websites see ----
+  FAIL (name not resolved)
+
+---- DNS (V7) ----
+  resolver Google sees for this Mac's lookups: no answer  (must not be the local provider's resolver)
+  resolvers macOS uses: 
+
+---- Through the router ----
+  www.instagram.com    FAIL name not resolved
+  10M download: FAIL (name not resolved, HTTP 000, 0 bytes)
+
+---- Verdict ----
+  NO INTERNET: no address service answers. Services -> Podkop -> Stop: internet back means the link or the
+  server is the problem (with internet on the Mac: docs/FIELD-CHECK.md step 3); still none: Router setup step 3.
+
+Status:     NO INTERNET
+==== END ====
+LOG: ./v4/EVIDENCE-router-vpn-no-wan-20261206-095735.txt

@@ -15,7 +15,7 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 | G2 | VPN protocols survive from RU (both servers, + monitor)? | **SERVER A: PASS** (2026-11-08/09). Phase 2b: 4/5 variants, Vision 3/3. Monitor (D-18): 12 h 02 m, 289 cycles, both links 289/289 OK (100 %), office line 100 %, no gaps (keep-awake worked), evening 2 h 50 m covered, no errors; median 1 MB speed Vision 7.2 / XHTTP 11.1 Mbit/s. Keys rotated afterwards (D-19). **Open: server B** (D-17). | `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2b-tunnel-20261108-195210.txt`, `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2c-monitor-20261108-200950.txt` |
 | G3 | Works on 2+ real home ISPs (friends)? | NOT STARTED | - |
 | G4 | Work laptop needs a router? | NOT DECIDED. Known: GlobalProtect portal `<EMPLOYER_GP_PORTAL>` (<EMPLOYER_GP_PORTAL_IP>, the employer's company AS, DE) answers HTTPS from RU (prelogin HTTP 200). GP tunnel (IPsec UDP 4501) untested. AWS Client VPN is OpenVPN-based (OpenVPN blocked in RU since Feb 2026); its endpoint/proto not yet known. AWS EC2/S3 in 6 regions reachable from RU-PC without throttling. | phase0 quick evidence |
-| G5 | Router stack + twin pass? | NOT STARTED: one unit bought in Georgia for a pilot (D-20); setup guide (Router setup tab of `docs/index.html`) written, untested on hardware. | - |
+| G5 | Router stack + twin pass? | **UNIT 1 PASS** (BERYL-7C95, 2026-12-06): OpenWrt 25.12.6 + Podkop from the offline kit, V1/V2/V4/V5/V7 passed, repeater works, speed series done (D-25). **Unit 2 (BERYL-150F): prepared, not run** (`docs/BERYL-150F-RUN.md`). | `evidence/router-2026-12-06/`, `evidence/speed-2026-12-06/` |
 
 ## Server A (Time4VPS, <SERVER_A_IP>)
 

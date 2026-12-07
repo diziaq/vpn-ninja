@@ -6,7 +6,16 @@ Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setu
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).
 
-## Now: BERYL-150F as the test bed, then the generic runbook
+## Now (recommended order, 2026-12-07; the user picks between A and B)
+
+A. **Prove server C from the Russian PC** (Phase 2b with C's links; see "Phase 2b for C" below). C is the only server;
+   only A was ever proven from Russia (G2). The biggest open risk.
+B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepared, about 90 minutes.
+C. **Server B** (Webdock, D-21; runbook `docs/NEW-SERVER.md`): a second hoster, so one blocked address or one camouflage
+   failure (C, 2026-12-05) does not cut everything.
+D. **Renew server C before 2027-01-02** (manual, monthly).
+E. **G4:** GlobalProtect and AWS Client VPN on the work laptop behind BERYL (gate 0.1, the employer's approval, is the user's).
+F. Then the generic runbook (item 2) and G3 (friends' home lines).
 
 0. **BERYL-7C95 stays as it is** (user, 2026-12-06): working, behind TPLINK-2195 (D-25); no more scripts run on it,
    no cleanup, no wan-mac install. The speed series is done (Speed results tab).

@@ -12,12 +12,16 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 | G0 | RU-PC usable and representative? | **PASS (provisional)**: tools run, regular RU ISP, filtering visible (Instagram/YouTube/X timeout, LinkedIn TLS fail), no proxy/inspection. Overnight uptime later proven by the 12 h monitor (no gaps). | `windows/phase0-EXECUTED/RESULTS/EVIDENCE-phase0-quick-20261105-210922.txt`, line checks in phase1 evidence |
 | G1 | Two or more hosters reachable? | **PASS**: Time4VPS (LT) and BuyVM (LU) full 2 MB downloads. Vultr partial (Frankfurt freeze at 15 957 bytes, Amsterdam unstable, Stockholm/Warsaw OK). Hetzner, OVH, Linode fully blocked. HostHatch/Leaseweb inconclusive (bad test URLs). | `windows/phase1-EXECUTED/RESULTS/EVIDENCE-phase1-hosting-20261105-214320.txt` |
 | 2a (server A) | Is <SERVER_A_IP> usable from RU? | **PASS**: ports 22/80/443 open 3/3; HTTP, HTTPS no-SNI and HTTPS SNI each 3/3 full 8 MB, 10-21 Mbit/s, no freeze. | `windows/phase2a-EXECUTED/RESULTS/EVIDENCE-phase2a-ipcheck-20261105-232638.txt` |
-| G2 | VPN protocols survive from RU (both servers, + monitor)? | **SERVER A: PASS** (2026-11-08/09). Phase 2b: 4/5 variants, Vision 3/3. Monitor (D-18): 12 h 02 m, 289 cycles, both links 289/289 OK (100 %), office line 100 %, no gaps (keep-awake worked), evening 2 h 50 m covered, no errors; median 1 MB speed Vision 7.2 / XHTTP 11.1 Mbit/s. Keys rotated afterwards (D-19). **Open: server B** (D-17). | `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2b-tunnel-20261108-195210.txt`, `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2c-monitor-20261108-200950.txt` |
+| G2 | VPN protocols survive from RU (both servers, + monitor)? | **SERVER A: PASS** (2026-11-08/09). Phase 2b: 4/5 variants, Vision 3/3. Monitor (D-18): 12 h 02 m, 289 cycles, both links 289/289 OK (100 %), office line 100 %, no gaps (keep-awake worked), evening 2 h 50 m covered, no errors; median 1 MB speed Vision 7.2 / XHTTP 11.1 Mbit/s. Keys rotated afterwards (D-19). **SERVER C: works from the Russian PC** (user's statement, 2026-12-07; no evidence file in the repository). **Open: server B** (D-17). | `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2b-tunnel-20261108-195210.txt`, `windows/phase2b2c-EXECUTED/RESULTS/EVIDENCE-phase2c-monitor-20261108-200950.txt` |
 | G3 | Works on 2+ real home ISPs (friends)? | NOT STARTED | - |
 | G4 | Work laptop needs a router? | NOT DECIDED. Known: GlobalProtect portal `<EMPLOYER_GP_PORTAL>` (<EMPLOYER_GP_PORTAL_IP>, the employer's company AS, DE) answers HTTPS from RU (prelogin HTTP 200). GP tunnel (IPsec UDP 4501) untested. AWS Client VPN is OpenVPN-based (OpenVPN blocked in RU since Feb 2026); its endpoint/proto not yet known. AWS EC2/S3 in 6 regions reachable from RU-PC without throttling. | phase0 quick evidence |
 | G5 | Router stack + twin pass? | **UNIT 1 PASS** (BERYL-7C95, 2026-12-06): OpenWrt 25.12.6 + Podkop from the offline kit, V1/V2/V4/V5/V7 passed, repeater works, speed series done (D-25). **Unit 2 (BERYL-150F): prepared, not run** (`docs/BERYL-150F-RUN.md`). | `evidence/router-2026-12-06/`, `evidence/speed-2026-12-06/` |
 
-## Server A (Time4VPS, <SERVER_A_IP>)
+## Server A (Time4VPS, <SERVER_A_IP>): DISPOSED
+
+**Disposed (user, 2026-12-07):** not renewed (D-23); the address is no longer ours and may go to another customer.
+Never connect to it, list it in a client, router or check, or allow it anywhere; its links and SSH host key are void.
+Its redaction rules stay in `.private/redact-map.tsv` so old evidence stays redacted.
 
 **Not renewed (D-23, 2026-12-03):** period ends 2026-12-04; server C takes over. Load tests 2026-12-03: 2 GB at
 32.6 Mbit/s on one stream (74 % of direct), 55.2 Mbit/s on four, server stable.
@@ -66,6 +70,9 @@ time. Cause named by `server/reality-check.sh` (16:13): C could not reach its ca
 neighbour VPS by its default name (failed in windows the same evening, L59); 20:02 UTC moved to a self-steal-like
 neighbour picked by `find-camouflage.sh` (`<CAMOUFLAGE_C>`): both ports relay, links' sni in line (L60). Keys and client
 IDs unchanged; clients need the new SNI.
+
+**From Russia (2026-12-07):** the user confirmed C works from the Russian PC (user's statement; no evidence file in
+the repository, so variants, duration and speed are not recorded).
 
 ## Server B
 

@@ -47,7 +47,7 @@ On the computer, one at a time; each prints its log path:
 | `r router/set-lan.sh -- --ip 10.77.0.1` | `ALREADY SET` (no reboot) |
 | `r router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU` (the same key) | `Every value was already in place: nothing written, Wi-Fi not reloaded`; a phone stays connected |
 | `bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/downloads/router-kit/apk-25.12.6 --log-dir ~/vpn-unit2` | `INSTALLED`; the open browser page stays logged in |
-| `r router/wan-mac.sh -- --install` | `UNCHANGED` |
+| `r router/wan-mac.sh -- --install` | `INSTALLED` again (it only copies the tool; no network reload) |
 | `r router/podkop-check.sh` | `ALL PASSED` |
 
 ## 3. The MODE switch as a VPN pause (10 minutes; optional)

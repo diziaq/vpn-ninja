@@ -4,7 +4,7 @@
 Cold start on vpn-ninja (/Users/sn/FT/project/public/vpn-ninja, branch dev). Read, in this order: CLAUDE.md,
 docs/NEXT-SESSION-PROMPT.md (the handoff below the prompt), docs/STATUS.md, docs/NEXT-STEPS.md (section "Now"),
 docs/LESSONS.md L61-L68, then `git log --oneline -15`. Then give me the 5-line summary CLAUDE.md asks for and ask me
-which of "Now" A (server C from the Russian PC) or B (BERYL-150F) we do first. Do not touch BERYL-7C95.
+whether we do "Now" B (BERYL-150F) or C (server B) first (A is done). Do not touch BERYL-7C95.
 ```
 
 # Handoff (state at commit 7233269 on dev, 2026-12-07)
@@ -21,7 +21,7 @@ otherwise miss.
 - **BERYL-150F** (unit 2): not set up. Everything that can be done without it is done: kit and image checksums
   verified, router scripts reviewed (L68) and tested in the OpenWrt container. The user runs
   `docs/BERYL-150F-RUN.md` (handbook tab "BERYL-150F run"); the agent reads the logs it produces (`~/vpn-unit2`).
-- **Server C** is the only server (A not renewed, D-23); paid until 2027-01-02. Never proven from the Russian PC.
+- **Server C** is the only server (A not renewed, D-23); paid until 2027-01-02. Works from the Russian PC (user's statement, 2026-12-07; no evidence file).
 - **Recommended order:** `docs/NEXT-STEPS.md`, section "Now" (A..F). The user had not chosen between A and B.
 
 ## Open items waiting for the user

@@ -161,7 +161,7 @@ Then stop sing-box in window 1 with Ctrl+C. Repeat for other config files with t
 **Prepare: VPN ON** with the client and link being watched (as in 4a or 6a). A second Terminal window, step 0b there.
 **Run** and leave it open while you browse normally (30 minutes; Ctrl+C ends it earlier, the log stays):
 ```
-bash mac/watch-vpn.sh --label v2rayN-C-443 --relay C=<server C address>:443:<C's camouflage name> --relay A=<server A address>:443:<A's camouflage name>
+bash mac/watch-vpn.sh --label v2rayN-C-443 --relay C=<server C address>:443:<C's camouflage name>
 ```
 Every 10 seconds one line: what websites see, the client's local port, each server's relay tested outside the tunnel,
 and the client's process ids; "<-- CHANGE" marks where a failure starts and ends. When the internet stops, note the

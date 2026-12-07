@@ -8,8 +8,7 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## Now (recommended order, 2026-12-07; the user picks between A and B)
 
-A. **Prove server C from the Russian PC** (Phase 2b with C's links; see "Phase 2b for C" below). C is the only server;
-   only A was ever proven from Russia (G2). The biggest open risk.
+A. ~~Prove server C from the Russian PC~~: **done** (user's statement, 2026-12-07; no evidence file in the repository).
 B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepared, about 90 minutes.
 C. **Server B** (Webdock, D-21; runbook `docs/NEW-SERVER.md`): a second hoster, so one blocked address or one camouflage
    failure (C, 2026-12-05) does not cut everything.
@@ -72,7 +71,8 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
 
 - Clients (phone apps, later the router) switch to C's links from the password manager before about 2026-12-05.
 - Phase 2b for C from the Russian PC (tunnel test with C's links; package copied from `phase2b2c-EXECUTED`): C's
-  address is in another /24 than A's, so A's passes do not cover it. Until then C is unproven from Russia.
+  address is in another /24 than A's, so A's passes do not cover it. **Done 2026-12-07:** C works from the Russian PC
+  (user's statement; no evidence file in the repository).
 
 ## 1. Server B (unblocked by D-17)
 
@@ -111,6 +111,9 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
 - Accept: passes on 2+ different home ISPs (ideally the one at the future address).
 
 ## 5. AmneziaWG 3.1 for phones; OpenVPN probe (G4)
+
+- **Postponed (user, 2026-12-07)**: a friend was available, the test was put off. When it runs: on server B, not C
+  (the Amnezia app installs Docker, which changes the firewall rules of the only server); C's check before and after if C.
 
 - AmneziaWG: AmneziaVPN app on a personal device adds server A by SSH and installs **only AmneziaWG**
   (never its Xray container: port 443 conflict). Docker publishes the UDP port and bypasses ufw; confirm

@@ -1,0 +1,31 @@
+{
+  "comment": "The client programs of every probe package: official release archives, one set per OS and CPU, each pinned to the SHA-256 its release publishes (Xray: the .dgst files and the GitHub asset digest; sing-box: the GitHub asset digest). Read by tools/build-probe.py (what to bundle and verify) and by probe.py's check (verify before use). Change a version only together with every pin of it.",
+  "xray_version": "26.11.9",
+  "singbox_version": "1.14.7",
+  "sets": {
+    "win-amd64": {
+      "xray": {"file": "Xray-windows-64.zip", "sha256": "1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d", "exe": "xray.exe"},
+      "sing-box": {"file": "sing-box-{version}-windows-amd64.zip", "sha256": "61b1041bf371c8c275fca15987419110a1a4f4fae3221d89b40c6b4b84cb9924", "exe": "sing-box.exe"}
+    },
+    "mac-arm64": {
+      "xray": {"file": "Xray-macos-arm64-v8a.zip", "sha256": "233f0c66681cd0726f81a6b2b6ed6a5710869e312047b522e46ed53035bebd26", "exe": "xray"},
+      "sing-box": {"file": "sing-box-{version}-darwin-arm64.tar.gz", "sha256": "51856cf9ee9fcf7878bb0aadf6ac8579474a0bbf22621aa6ad5214012ddd436b", "exe": "sing-box"}
+    },
+    "mac-amd64": {
+      "xray": {"file": "Xray-macos-64.zip", "sha256": "488963e676e06f5e48547f9dd38116aaca8de4234959b4272ae8f284e658dfd0", "exe": "xray"},
+      "sing-box": {"file": "sing-box-{version}-darwin-amd64.tar.gz", "sha256": "f43d03b64526300b6fd2137f9981302b82d62cc2b37a60ff242c458249e833d9", "exe": "sing-box"}
+    },
+    "linux-amd64": {
+      "xray": {"file": "Xray-linux-64.zip", "sha256": "b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82", "exe": "xray"},
+      "sing-box": {"file": "sing-box-{version}-linux-amd64-musl.tar.gz", "sha256": "eeefe94753321ecf679d5f12e5e7c287889304be50a7185b975a55a6e900fc39", "exe": "sing-box"}
+    },
+    "linux-arm64": {
+      "xray": {"file": "Xray-linux-arm64-v8a.zip", "sha256": "64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be", "exe": "xray"},
+      "sing-box": {"file": "sing-box-{version}-linux-arm64-musl.tar.gz", "sha256": "bac1ea2997b5483704d851bc734a88bad97843c026f3458b6440b064ecc2594f", "exe": "sing-box"}
+    }
+  },
+  "urls": {
+    "xray": "https://github.com/XTLS/Xray-core/releases/download/v{version}/{file}",
+    "sing-box": "https://github.com/SagerNet/sing-box/releases/download/v{version}/{file}"
+  }
+}

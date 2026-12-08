@@ -1,0 +1,25 @@
+{
+  "comment": "The per-OS lines of README.txt and README-RU.txt ({unpack}, {start}), filled in by tools/build-probe.py: a bundle names only its own OS.",
+  "win": {
+    "unpack": ["1. Unpack: right-click the zip > Properties > tick \"Unblock\" if shown > OK; then right-click the zip",
+               "   > Extract All, and open the extracted folder. Started from inside the zip, nothing works."],
+    "start": ["Start: double-click START.cmd (Python 3.9 or newer must be installed)."],
+    "unpack_ru": ["1. Распаковать: правый клик по zip > Свойства > галочка \"Разблокировать\" (если есть) > ОК; затем",
+                  "   правый клик по zip > \"Извлечь все\" и открыть получившуюся папку. Изнутри zip ничего не работает."],
+    "start_ru": ["Запуск: двойной клик START.cmd (нужен Python 3.9 или новее)."]
+  },
+  "mac": {
+    "unpack": ["1. Unpack: double-click the zip; move the folder it makes to the Desktop or Documents."],
+    "start": ["Start: double-click START.command. If macOS refuses to open it: open Terminal, type  bash  and a",
+              "   space, drag START.command into the window, press Enter."],
+    "unpack_ru": ["1. Распаковать: двойной клик по zip; получившуюся папку перенести на Рабочий стол или в Документы."],
+    "start_ru": ["Запуск: двойной клик START.command. Если macOS не открывает его: открыть Терминал, набрать  bash  и",
+                 "   пробел, перетащить START.command в окно, нажать Enter."]
+  },
+  "linux": {
+    "unpack": ["1. Unpack: python3 -m zipfile -e <the zip> .   (or unzip), then cd into the folder it makes."],
+    "start": ["Start: sh start.sh"],
+    "unpack_ru": ["1. Распаковать: python3 -m zipfile -e <zip> .   (или unzip), затем перейти в получившуюся папку."],
+    "start_ru": ["Запуск: sh start.sh"]
+  }
+}

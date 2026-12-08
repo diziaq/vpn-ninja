@@ -18,6 +18,7 @@ B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepare
 C. **Server B** (Webdock, D-21; runbook `docs/NEW-SERVER.md`): a second hoster, so one blocked address or one camouflage
    failure (C, 2026-12-05) does not cut everything.
 D. **Renew server C before 2027-01-02** (manual, monthly).
+D2. **The Python probe** (D-26, `probe/`): ready, tested on macOS and Linux, never run on Windows or in the field. Use it for the next Russian-PC test (server B, or C's monitor if the old kit is not at hand); its first run on Windows is also the Windows test (the check stage).
 E. **G4:** GlobalProtect and AWS Client VPN on the work laptop behind BERYL (gate 0.1, the employer's approval, is the user's).
 F. Then the generic runbook (item 2) and G3 (friends' home lines).
 

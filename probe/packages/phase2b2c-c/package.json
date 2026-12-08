@@ -1,0 +1,16 @@
+{
+  "package": "phase2b2c-c",
+  "title": "server C from a Russian network: smoke test, tunnel test (Xray and sing-box), monitor",
+  "country": "ru",
+  "links": [
+    {"key": "link_vision", "transport": "vision", "what": "Vision (port 443)"},
+    {"key": "link_xhttp", "transport": "xhttp", "what": "XHTTP (port 8443)"}
+  ],
+  "evidence": {
+    "check": "check",
+    "smoke": "smoke",
+    "full": "phase2b-tunnel",
+    "monitor": "phase2c-monitor",
+    "pack": "pack"
+  }
+}

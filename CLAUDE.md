@@ -125,6 +125,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   prints secrets.
 - `router/`: scripts that run on the OpenWrt router (POSIX sh, no bash there), started from the Mac with `mac/run-on-router.sh`: `state.sh` (read-only: settings storage ready, unclean start, LAN, address server, root password set), `set-lan.sh` (own LAN address, only when the change will survive), `uplink.sh` (read-only: WAN address, internet beyond the gateway, names, clock), `kit-install.sh` (the offline kit: checksums, install, podkop-engine version proven; copied and started by `mac/router-kit-install.sh`), `podkop-check.sh` (Podkop's global check summarised), `perf.sh` (read-only: what limits speed: processor, engine, channel load, links), `snapshot.sh` (read-only: storage and memory now, anomalies with thresholds, what could be cleaned), `mode-switch.sh` (optional: the side MODE switch as a VPN pause, learnt first), `cleanup.sh` (setup leftovers; dry run by default), `wan-mac.sh` (show, set or restore the WAN MAC with a backup in /etc/wan-mac.backup; `--install` keeps it on the router as `wan-mac`, step tools of the guided setup), `join-wifi.sh` (internet from another Wi-Fi: --scan, --join with the password hidden, --status listing every client entry, --repair keeping one, --forget), `wifi.sh` (--check read-only; --apply: country, channels, WORK with WPA2/WPA3, key asked hidden). Tested by `tools/test/test-router-scripts.sh` in an OpenWrt container.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
+- `probe/`: the one field probe for every OS (D-26): `probe.py` (entry point: check, then a menu of stages), `probe_lib/`, `packages/<package>/` (`probe.ini` template with placeholders, test plan), launchers; bundle built by `python3 tools/build-probe.py <package> --os win|mac|linux [--arch both|arm64|x64]` into `dist/probe-<package>-<os>[-<arch>]-ru.zip`; tested by `python3 -m unittest` in `probe/` and `tools/test/test-probe-py.sh`.
 - `macos-probe/`: the same tests as a macOS package for a Mac in Russia (`.command` files, no admin) and `MANIFEST.md`;
   zip built by `tools/build-mac-probe.sh`, tested end to end by `tools/test/test-mac-probe-package.sh`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
@@ -139,7 +140,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   settings), `commands.md` (Mac-side commands).
 - `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
   `tools/test/test-params.sh`).
-- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
 - `.private/` (not in git): real values, original archive, raw evidence, and `downloads/` (verified Xray releases

@@ -74,6 +74,10 @@ IDs unchanged; clients need the new SNI.
 **From Russia (2026-12-07):** the user confirmed C works from the Russian PC (user's statement; no evidence file in
 the repository, so variants, duration and speed are not recorded).
 
+**Phone (2026-12-08, home Wi-Fi, user's report):** v2rayNG 2.3.15 on the user's Android with C's two links as they are
+(fingerprint firefox): 443 exit C, instagram and youtube open, 10 min video without stops, reconnect ok; 8443 exit C, both
+sites open. Mobile data not checked yet (`docs/PHONE.md`).
+
 **From Russia, Mac kit (2026-12-08, 12:40-13:04 local):** `evidence/rupc-mac-2026-12-08/`. Smoke test GO (10 s). Full
 test PASS for both links: Vision (443) passes with xray chrome and firefox and with sing-box firefox (the router's
 engine with the links' fingerprint); XHTTP (8443) passes with xray chrome, firefox and safari (sing-box has no XHTTP).

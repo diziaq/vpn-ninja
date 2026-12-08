@@ -6,7 +6,8 @@
 # wan-mac.sh: show, set with a backup, restore from it, install, a damaged backup, a bad MAC.
 # mode-switch.sh: learn, pause and resume once each, install and remove idempotent, a foreign handler refused.
 # perf.sh: processor, radio, channel load, a device; snapshot.sh: read-only, anomaly; cleanup.sh: list, apply, settings untouched.
-# wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN.
+# podkop-set.sh: apply (link hidden, fp=firefox), second run unchanged, bad links refused, DNS fallback, paused.
+# wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN, --ssid, --width.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
 # Cases: state READY / NOT READY with an unclean last start, root password not set; set-lan refuses while the storage
 # is not ready, changes and "reboots" when ready (mask kept), says ALREADY SET, does nothing unconfirmed; run-on-router
@@ -165,6 +166,25 @@ rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --co
 inct 'rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
 run w5 FAKE_REG=CN sh /tmp/wifi.sh --check
 has w5 'still CN: on a CN unit keep it as SPARE' && ok "wifi --check: a CN region still in force is flagged (W1)" || { bad "wifi CN"; cat "$tmp/w5.out"; }
+# --ssid: the everyday name (router-guide.sh step final): set with a new key; again: nothing written, no reload
+inct 'rm -f /tmp/wifi.calls'
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE --ssid "Travel Net"' <<< "newkey-4567" > "$tmp/w6.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.default_radio0.ssid')" == "Travel Net" ]] && [[ "$(inct 'uci -q get wireless.default_radio1.key')" == newkey-4567 ]] \
+  && inct 'grep -q reload /tmp/wifi.calls' && ! grep -q 'newkey-4567' "$tmp/w6.out" \
+  && ok "wifi --apply --ssid: the new name and key on both access points, reloaded, key not shown" || { bad "wifi ssid (exit $rc)"; cat "$tmp/w6.out"; }
+inct 'rm -f /tmp/wifi.calls'
+rc=0; docker exec -i "$cid" sh -c 'PATH=/stub:$PATH sh /tmp/wifi.sh --apply --country GE --ssid "Travel Net"' <<< "newkey-4567" > "$tmp/w7.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'already in place: nothing written, Wi-Fi not reloaded' "$tmp/w7.out" && ! inct 'grep -q reload /tmp/wifi.calls 2>/dev/null' \
+  && ok "wifi --apply --ssid again with the same name and key: nothing written, no reload" || { bad "wifi ssid again (exit $rc)"; cat "$tmp/w7.out"; }
+# --width 160 (router-guide.sh step wifi160): HE160 on the 5 GHz radio only; again: unchanged; --width 80 reverts
+wapply() { local l="$1" rc=0; shift; inct 'rm -f /tmp/wifi.calls'; docker exec -i "$cid" sh -c "PATH=/stub:\$PATH sh /tmp/wifi.sh --apply --country GE --ssid 'Travel Net' $*" <<< "newkey-4567" > "$tmp/$l.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$l.rc"; }
+wapply w8 --width 160; wapply w9 --width 160
+[[ "$(cat "$tmp/w8.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.radio1.htmode')" == HE160 ]] && [[ "$(inct 'uci -q get wireless.radio0.htmode')" == HE20 ]] && has w8 'waiting 75 seconds' \
+  && has w8 '5 GHz channel 36 / 160 MHz' && [[ "$(cat "$tmp/w9.rc")" -eq 0 ]] && has w9 'already in place: nothing written, Wi-Fi not reloaded' \
+  && ok "wifi --apply --width 160: HE160 on 5 GHz only, the longer wait; again: nothing written, no reload" || { bad "wifi width 160"; cat "$tmp/w8.out" "$tmp/w9.out"; }
+wapply w10 --width 80; wapply w11 --width 120
+[[ "$(cat "$tmp/w10.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.radio1.htmode')" == HE80 ]] && has w10 'waiting 15 seconds' && [[ "$(cat "$tmp/w11.rc")" -eq 2 ]] \
+  && ok "wifi --apply --width 80: back to HE80; a width other than 80 or 160 refused (exit 2)" || { bad "wifi width 80"; cat "$tmp/w10.out" "$tmp/w11.out"; }
 
 # kit-install.sh: the real kit's checksums are checked for real; apk and sing-box are stand-ins (the container is not
 # the router's package set; the real offline install of this kit was proven by tools/fetch-router-kit.sh's own test)
@@ -449,6 +469,85 @@ run ms8 sh /tmp/mode-switch.sh --install --vpn-on sideways
   && ok "mode-switch: a handler not written by it refused; a bad side refused" || { bad "mode-switch refusals"; cat "$tmp/ms7.out" "$tmp/ms8.out"; }
 inct 'rm -f /etc/rc.button/BTN_0 /etc/init.d/podkop /tmp/podkop.calls /tmp/podkop.enabled'
 
+# podkop-set.sh: Podkop's shipped defaults (podkop 0.7.24: russia_inside list, UDP DNS, no fully routed IPs); the init
+# script and "podkop global_check" are stubs that record calls. The link is built at run time (no link in this file).
+docker cp "$root/router/podkop-set.sh" "$cid:/tmp/podkop-set.sh" >/dev/null
+docker cp "$root/router/podkop-check.sh" "$cid:/tmp/podkop-check.sh" >/dev/null
+inct 'cat > /etc/config/podkop <<"EOF"
+config settings "settings"
+	option dns_type "udp"
+	option dns_server "77.88.8.8"
+	option bootstrap_dns_server "77.88.8.8"
+	list source_network_interfaces "br-lan"
+	option log_level "warn"
+config section "main"
+	option connection_type "proxy"
+	option proxy_config_type "url"
+	option proxy_string ""
+	list community_lists "russia_inside"
+EOF
+cat > /etc/init.d/podkop <<"EOF"
+#!/bin/sh
+[ "$1" = enabled ] || echo "$1" >> /tmp/podkop.calls
+case "$1" in enable) touch /tmp/podkop.enabled ;; disable) rm -f /tmp/podkop.enabled ;; enabled) [ -f /tmp/podkop.enabled ] ;; esac
+EOF
+printf "#!/bin/sh\n[ \"\$1\" = global_check ] || exit 1\necho \"✅ sing-box running\"; echo \"✅ DNS works\"; echo \"❌ FakeIP\"; exit 1\n" > /usr/bin/podkop
+chmod +x /etc/init.d/podkop /usr/bin/podkop; rm -f /tmp/podkop.calls /tmp/podkop.enabled /etc/mode-switch.paused
+uci set network.lan.ipaddr=10.77.0.1; uci commit network; rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state'
+pu="1b2c3d4e-0000-4000-8000-$(printf '%012d' 4242)"   # a client ID shape, built here (the privacy scan blocks full IDs)
+plink() { printf 'vl%s://%s@198.51.100.7:%s?type=tcp&security=%s&pbk=PBKtest_-x&sni=www.example.com%s&flow=xtls-rprx-vision#srv C\n' ess "$pu" "${1:-443}" "${2:-reality}" "${3-&fp=chrome}"; }
+pset() { local l="$1" rc=0; shift; docker exec -i "$cid" sh -c "PATH=/stub:\$PATH sh /tmp/podkop-set.sh $*" > "$tmp/$l.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$l.rc"; }
+pcfg() { inct "uci -q get podkop.$1" || true; }
+pcalls() { inct 'cat /tmp/podkop.calls 2>/dev/null | tr "\n" " "'; }
+plink | pset ps1
+[[ "$(cat "$tmp/ps1.rc")" -eq 0 ]] && has ps1 'Status: +APPLIED; global check ALL PASSED: 2 checks' && [[ "$(pcfg main.connection_type)" == proxy ]] && [[ "$(pcfg main.proxy_config_type)" == url ]] \
+  && [[ "$(pcfg main.fully_routed_ips)" == 10.77.0.0/24 ]] && [[ -z "$(pcfg main.community_lists)" ]] && [[ "$(pcfg settings.source_network_interfaces)" == br-lan ]] \
+  && [[ "$(pcfg settings.dns_type)" == dot ]] && [[ "$(pcfg settings.dns_server)" == 1.1.1.1 ]] && [[ "$(pcfg settings.bootstrap_dns_server)" == 77.88.8.8 ]] \
+  && [[ "$(pcalls)" == "enable restart " ]] && [[ -z "$(inct 'uci changes podkop')" ]] \
+  && ok "podkop-set: proxy, URL, the LAN /24 only, no lists, br-lan, DoT 1.1.1.1 / 77.88.8.8; enabled, restarted, global check passed" || { bad "podkop-set apply (exit $(cat "$tmp/ps1.rc"), calls $(pcalls))"; cat "$tmp/ps1.out"; }
+[[ "$(pcfg main.proxy_string)" == "$(plink 443 reality '&fp=firefox')" ]] && has ps1 'Fingerprint chrome changed to fp=firefox' \
+  && ok "podkop-set: fp=chrome stored as fp=firefox, said so" || { bad "podkop-set fp"; cat "$tmp/ps1.out"; }
+! grep -qE "$pu|PBKtest|vless://" "$tmp/ps1.out" && ok "podkop-set: the link (ID, key) never in the output" || bad "podkop-set showed the link"
+inct 'rm -f /tmp/podkop.calls'
+plink | pset ps2
+[[ "$(cat "$tmp/ps2.rc")" -eq 0 ]] && has ps2 'Status: +ALREADY SET: nothing changed; global check ALL PASSED' && [[ -z "$(pcalls)" ]] \
+  && ok "podkop-set again with the same link: ALREADY SET, no restart, check still run" || { bad "podkop-set again (calls $(pcalls))"; cat "$tmp/ps2.out"; }
+plink 443 reality '' | pset ps2b
+[[ "$(cat "$tmp/ps2b.rc")" -eq 0 ]] && has ps2b 'Fingerprint none changed to fp=firefox' && has ps2b 'Status: +APPLIED' && [[ "$(pcalls)" == "restart " ]] \
+  && [[ "$(pcfg main.proxy_string)" == "$(plink 443 reality '' | sed 's/#/\&fp=firefox#/')" ]] \
+  && ok "podkop-set: a link without fp gets fp=firefox (before the name), applied" || { bad "podkop-set no fp (calls $(pcalls))"; cat "$tmp/ps2b.out"; }
+inct 'rm -f /tmp/podkop.calls'
+inct 'cp /etc/config/podkop /tmp/podkop.keep'
+printf 'https://example.com/x\n' | pset pb1
+plink 8443 | pset pb2
+plink 443 tls | pset pb3
+plink 443 reality '&fp=chrome' | sed 's/pbk=PBKtest_-x&//' | pset pb4
+[[ "$(cat "$tmp/pb1.rc")" -eq 1 ]] && has pb1 'REFUSED: link \(not a vless:// link\)' && [[ "$(cat "$tmp/pb2.rc")" -eq 1 ]] && has pb2 'REFUSED: link \(port 8443, not 443' \
+  && [[ "$(cat "$tmp/pb3.rc")" -eq 1 ]] && has pb3 'no security=reality' && [[ "$(cat "$tmp/pb4.rc")" -eq 1 ]] && has pb4 'no pbk=' \
+  && inct 'cmp -s /etc/config/podkop /tmp/podkop.keep' && [[ -z "$(pcalls)" ]] && ! grep -qE "$pu|PBKtest" "$tmp"/pb[1-4].out \
+  && ok "podkop-set: not vless, port 8443, no reality, no pbk: refused, nothing changed, no restart, link not shown" || { bad "podkop-set refusals"; cat "$tmp"/pb[1-4].out; }
+inct 'rm -f /tmp/podkop.calls'
+plink | pset ps3 --dns-type udp --dns-server 77.88.8.8
+[[ "$(cat "$tmp/ps3.rc")" -eq 0 ]] && has ps3 'Status: +APPLIED' && [[ "$(pcfg settings.dns_type)" == udp ]] && [[ "$(pcfg settings.dns_server)" == 77.88.8.8 ]] && [[ "$(pcalls)" == "restart " ]] \
+  && ok "podkop-set --dns-type udp --dns-server 77.88.8.8: the fallback set, restarted once" || { bad "podkop-set udp (calls $(pcalls))"; cat "$tmp/ps3.out"; }
+inct 'uci set podkop.main.proxy_string=x'
+plink | pset ps4
+[[ "$(cat "$tmp/ps4.rc")" -eq 1 ]] && has ps4 'REFUSED: unapplied changes in podkop' && inct 'uci changes podkop | grep -q proxy_string' \
+  && ok "podkop-set: unapplied LuCI changes refused, left as they are" || { bad "podkop-set unapplied"; cat "$tmp/ps4.out"; }
+inct 'uci revert podkop; rm -f /overlay/.fs_state; ln -s 1 /overlay/.fs_state'
+plink | pset ps5
+inct 'rm -f /overlay/.fs_state; ln -s 2 /overlay/.fs_state; printf "#!/bin/sh\necho \"❌ sing-box not running\"; echo \"✅ DNS works\"; exit 1\n" > /usr/bin/podkop; rm -f /tmp/podkop.calls'
+plink | pset ps6 --lan-range 192.0.2.0/24
+[[ "$(cat "$tmp/ps5.rc")" -eq 1 ]] && has ps5 'REFUSED: storage not ready' && [[ "$(cat "$tmp/ps6.rc")" -eq 1 ]] && has ps6 'APPLIED, BUT the global check: FAILURES: 1' \
+  && [[ "$(pcfg main.fully_routed_ips)" == 192.0.2.0/24 ]] \
+  && ok "podkop-set: refused while the storage is not ready; --lan-range used; a failing check makes it exit 1" || { bad "podkop-set not ready / failing check"; cat "$tmp/ps5.out" "$tmp/ps6.out"; }
+inct 'rm -f /tmp/podkop.calls; echo 2026-12-08T10:00 > /etc/mode-switch.paused'
+plink | pset ps7
+[[ "$(cat "$tmp/ps7.rc")" -eq 0 ]] && has ps7 'APPLIED, Podkop paused by the MODE switch' && [[ -z "$(pcalls)" ]] && [[ "$(pcfg main.fully_routed_ips)" == 10.77.0.0/24 ]] \
+  && ok "podkop-set while paused by the MODE switch: saved, Podkop not started" || { bad "podkop-set paused (calls $(pcalls))"; cat "$tmp/ps7.out"; }
+inct 'rm -f /etc/mode-switch.paused'
+inct 'rm -f /etc/init.d/podkop /usr/bin/podkop /tmp/podkop.calls /tmp/podkop.enabled /tmp/podkop.keep'
+
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
 mkdir -p "$tmp/bin" "$tmp/remote"
 cat > "$tmp/bin/ssh" <<EOF
@@ -456,7 +555,12 @@ cat > "$tmp/bin/ssh" <<EOF
 echo "ssh \$*" >> "$tmp/ssh.calls"
 for a in "\$@"; do last="\$a"; done
 case "\$*" in *" -O exit "*) exit 0 ;; esac
-[ -n "\${FAKE_COPY_FAIL:-}" ] && case "\$last" in cat*) exit 255 ;; esac
+case "\${FAKE_COPY_FAIL:-}" in
+  hostkey) case "\$last" in cat*) printf '@@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @@@\nHost key verification failed.\n' >&2; exit 255 ;; esac ;;
+  denied) case "\$last" in cat*) echo "root@192.168.1.1: Permission denied (publickey,password)." >&2; exit 255 ;; esac ;;
+  refused) case "\$last" in cat*) echo "ssh: connect to host 192.168.1.1 port 22: Connection refused" >&2; exit 255 ;; esac ;;
+  ?*) case "\$last" in cat*) exit 255 ;; esac ;;
+esac
 case "\$last" in
   cat*) f=\$(sed -E 's/^cat > ([^ ]+).*/\\1/' <<< "\$last"); cat > "$tmp/remote/\$(basename "\$f")" ;;
   "sh /tmp/"*) set -- \$last; shift; f="\$1"; shift; sh "$tmp/remote/\$(basename "\$f")" "\$@" ;;
@@ -472,6 +576,13 @@ lg=$(find "$tmp/logs" -name 'EVIDENCE-router-hello-*.txt' | head -n 1)
   && ok "run-on-router: copied, ran with the options, logged, exit code passed, one shared connection" || { bad "run-on-router (exit $rc)"; cat "$tmp/r.out"; }
 rc=0; FAKE_COPY_FAIL=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs2" < /dev/null > "$tmp/r2.out" 2>&1 || rc=$?
 [[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 192.168.1.1' "$tmp/r2.out" && ok "run-on-router: a failed copy ends with exit 4 and the next check" || { bad "run-on-router copy failure (exit $rc)"; cat "$tmp/r2.out"; }
+rc=0; FAKE_COPY_FAIL=hostkey PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs2h" < /dev/null > "$tmp/r2h.out" 2>&1 || rc=$?
+[[ "$rc" -eq 5 ]] && grep -q 'Status: FAILED (host key changed)' "$tmp/r2h.out" && grep -q 'Fix:    ssh-keygen -R 192.168.1.1' "$tmp/r2h.out" && grep -q 'Fix:' "$(find "$tmp/logs2h" -name 'EVIDENCE-*' | head -n 1)" \
+  && ok "run-on-router: a changed host key is named, with the exact command, exit 5" || { bad "run-on-router host key (exit $rc)"; cat "$tmp/r2h.out"; }
+rc=0; FAKE_COPY_FAIL=denied PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs2d" < /dev/null > "$tmp/r2d.out" 2>&1 || rc=$?
+[[ "$rc" -eq 4 ]] && grep -q 'Status: FAILED (password refused)' "$tmp/r2d.out" && ok "run-on-router: a refused password is named" || { bad "run-on-router denied (exit $rc)"; cat "$tmp/r2d.out"; }
+rc=0; FAKE_COPY_FAIL=refused PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs2r" < /dev/null > "$tmp/r2r.out" 2>&1 || rc=$?
+[[ "$rc" -eq 4 ]] && grep -q 'Status: FAILED (SSH not ready)' "$tmp/r2r.out" && ok "run-on-router: SSH not ready yet is named" || { bad "run-on-router refused (exit $rc)"; cat "$tmp/r2r.out"; }
 # --secret: asked on the Mac, handed to the script on its input; never left in the log even if the script prints it
 printf '#!/bin/sh\nread -r k\necho "router got ${#k} characters"\necho "careless: $k"\n' > "$root/router/.test-$$/takes.sh"
 rc=0; printf 'Sup3rSecret!\n' | RUN_ON_ROUTER_NO_TTY=1 PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script "router/.test-$$/takes.sh" --log-dir "$tmp/logs4" --secret "Key" > "$tmp/r4.out" 2>&1 || rc=$?
@@ -481,6 +592,22 @@ lg4=$(find "$tmp/logs4" -name 'EVIDENCE-router-takes-*.txt' | head -n 1)
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --script server/health-check.sh --log-dir "$tmp/logs3" < /dev/null > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "run-on-router: only router/*.sh scripts" || bad "run-on-router accepted a server script (exit $rc)"
 
+# the shared connection (VPN_SSH_CONTROL_DIR, L77): its path per address, left open for the caller; without it an own
+# connection closed at the end (as before); a "# Needs:" helper copied along
+mkdir -p "$tmp/ctl"; : > "$tmp/ssh.calls"
+printf '#!/bin/sh\n# Needs: router/.test-%s/helper.sh\nsh "$(dirname "$0")/helper.sh"\n' "$$" > "$root/router/.test-$$/main.sh"
+printf '#!/bin/sh\necho "helper ran"\n' > "$root/router/.test-$$/helper.sh"
+rc=0; VPN_SSH_CONTROL_DIR="$tmp/ctl" PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/main.sh" --log-dir "$tmp/logs5" < /dev/null > "$tmp/r5.out" 2>&1 || rc=$?
+[[ "$rc" -eq 0 ]] && grep -q 'helper ran' "$tmp/r5.out" && [[ "$(grep -c "ControlPath=$tmp/ctl/%h" "$tmp/ssh.calls")" -eq 3 ]] && ! grep -q -- '-O exit' "$tmp/ssh.calls" \
+  && grep -q 'ControlPersist=1h' "$tmp/ssh.calls" && grep -q 'shared connection of the caller' "$(find "$tmp/logs5" -name 'EVIDENCE-*' | head -n 1)" \
+  && ok "run-on-router with VPN_SSH_CONTROL_DIR: every call through <dir>/%h, the connection left open; the needed helper copied and run" || { bad "run-on-router shared (exit $rc)"; cat "$tmp/r5.out" "$tmp/ssh.calls"; }
+: > "$tmp/ssh.calls"
+rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs6" < /dev/null > /dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 3 ]] && ! grep -q '%h' "$tmp/ssh.calls" && grep -q 'ControlPersist=120' "$tmp/ssh.calls" && grep -q -- '-O exit' "$tmp/ssh.calls" \
+  && ok "run-on-router without the variable: its own connection, closed at the end (as before)" || { bad "run-on-router own connection"; cat "$tmp/ssh.calls"; }
+rc=0; VPN_SSH_CONTROL_DIR="$tmp/nope" PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs7" < /dev/null > /dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 2 ]] && ok "run-on-router: VPN_SSH_CONTROL_DIR naming no folder is refused (exit 2)" || bad "run-on-router bad control dir (exit $rc)"
+
 # router-kit-install.sh: a folder that is not the kit is refused; a failed copy ends with exit 4 and the next check
 mkdir -p "$tmp/notkit" "$tmp/kit"; echo "x  a.apk" > "$tmp/kit/SHA256SUMS"
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/notkit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki1.out" 2>&1 || rc=$?
@@ -488,6 +615,14 @@ rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/n
 printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/scp"; chmod +x "$tmp/bin/scp"
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki2.out" 2>&1 || rc=$?
 [[ "$rc" -eq 4 ]] && grep -q 'router-reach.sh --router 10.77.0.1' "$tmp/ki2.out" && ok "router-kit-install: a failed copy ends with exit 4 and the next check" || { bad "router-kit-install copy (exit $rc)"; cat "$tmp/ki2.out"; }
+printf '#!/bin/sh\necho "scp $*" >> "%s/ssh.calls"\n' "$tmp" > "$tmp/bin/scp"; : > "$tmp/ssh.calls"
+rc=0; VPN_SSH_CONTROL_DIR="$tmp/ctl" PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki3.out" 2>&1 || rc=$?
+[[ "$(grep -c "ControlPath=$tmp/ctl/%h" "$tmp/ssh.calls")" -ge 4 ]] && grep -q "^scp -O -r .*ControlPath=$tmp/ctl/%h" "$tmp/ssh.calls" && ! grep -q -- '-O exit' "$tmp/ssh.calls" \
+  && ok "router-kit-install with VPN_SSH_CONTROL_DIR: ssh, scp and the install share the caller's connection" || { bad "router-kit-install shared (exit $rc)"; cat "$tmp/ki3.out" "$tmp/ssh.calls"; }
+: > "$tmp/ssh.calls"
+rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki4.out" 2>&1 || rc=$?
+grep -q '^scp -O -r -o ConnectTimeout=8 ' "$tmp/ssh.calls" && ! grep -q 'ControlPath' <(grep '^scp\|rm -rf /tmp/kit' "$tmp/ssh.calls") \
+  && ok "router-kit-install without the variable: plain ssh and scp (as before)" || { bad "router-kit-install plain"; cat "$tmp/ssh.calls"; }
 
 # cleanup.sh does not count its own copy: on a router with nothing left it lists none
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null

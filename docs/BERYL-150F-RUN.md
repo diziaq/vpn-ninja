@@ -19,8 +19,9 @@ the real Podkop, the MODE switch's sides, a real reboot.
   TPLINK-2195, on a power socket it can stay on (moving it later means a restart).
 - **Once, on the computer** (a log folder, and a short name for the long router command):
   ```
-  mkdir -p ~/vpn-unit2
-  r() { bash mac/run-on-router.sh --router 10.77.0.1 --log-dir ~/vpn-unit2 --script "$@"; }
+  mkdir -p .private/work/logs/beryl-150f
+  ssh-keygen -R 192.168.1.1; ssh-keygen -R 10.77.0.1   # forget BERYL-7C95's keys at the same addresses (L76)
+  r() { bash mac/run-on-router.sh --router 10.77.0.1 --log-dir .private/work/logs/beryl-150f --script "$@"; }
   ```
   Never unplug BERYL's power while a step runs; the network cable may be moved when a step says so.
 
@@ -28,14 +29,21 @@ the real Podkop, the MODE switch's sides, a real reboot.
 
 On the computer:
 ```
-bash mac/router-guide.sh --log-dir ~/vpn-unit2 --kit .private/work/downloads/router-kit/apk-25.12.6 --server-ip <SERVER_C_IP> --country RU
+bash mac/router-guide.sh --log-dir .private/work/logs/beryl-150f --kit .private/work/downloads/router-kit/apk-25.12.6 --server-ip <SERVER_C_IP> --country RU
 ```
-(`--country`: two letters of the country the router is in; BERYL-7C95 has RU.) It walks 13 steps, each with prepare,
+(`--country`: two letters of the country the router is in; BERYL-7C95 has RU.) It walks 16 steps, each with prepare,
 act, check, expected, if unexpected; it runs the checks itself. Where you act: **flash** (the image, Router setup tab),
 **password** (the new root password), **lan** (type `yes`, then replug the cable when told), **uplink** (BERYL's WAN
-into a TPLINK-2195 LAN socket), **wifi** (root password, then the new WORK key, then a phone joins), **podkop** (the
-browser settings), **verify** (a phone video), **resilience** (pull the WAN cable for a minute when told), **tools**
-(installs `wan-mac`). At **backup** press `s`: the backup comes last, in step 6, so it holds everything below.
+into a TPLINK-2195 LAN socket), **wifi** (the new WORK key, then a phone joins), **podkop** (paste server C's Vision
+link when asked: hidden; `router/podkop-set.sh` sets Podkop and must end `APPLIED; global check ALL PASSED`),
+**verify** (a phone video), **resilience** (pull the WAN cable for a minute when told), **tools** (installs `wan-mac`),
+**mode** (optional, `y`: the MODE switch as a VPN pause, learnt and proven in timed rounds; or `n` and do section 3 by
+hand; measured 2026-12-08: dot side paused, dot-less side through the server, 4-7 s each way),
+**final** (optional: the everyday root password and Wi-Fi name and key; create them in the password manager first;
+devices join again), **wifi160** (optional, Enter skips it: a measured 160 MHz trial, NEXT-STEPS 6a). At **backup** press `s`: the backup comes last, in step 6, so it holds everything below.
+The root password is asked once per address for the whole run: at 192.168.1.1, once more at 10.77.0.1 after step
+lan, after the reboot in step resilience, and the new one in step final. "The root password was refused: type the
+current one" means exactly that; the check then runs again by itself.
 A step that fails offers `h` (what to do), `r` (check again), `s`, `q`; `--from STEP` resumes later.
 
 ## 2. Second runs: each must change nothing (10 minutes)
@@ -46,20 +54,24 @@ On the computer, one at a time; each prints its log path:
 |---|---|
 | `r router/set-lan.sh -- --ip 10.77.0.1` | `ALREADY SET` (no reboot) |
 | `r router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU` (the same key) | `Every value was already in place: nothing written, Wi-Fi not reloaded`; a phone stays connected |
-| `bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/work/downloads/router-kit/apk-25.12.6 --log-dir ~/vpn-unit2` | `INSTALLED`; the open browser page stays logged in |
+| `bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/work/downloads/router-kit/apk-25.12.6 --log-dir .private/work/logs/beryl-150f` | `INSTALLED`; the open browser page stays logged in |
 | `r router/wan-mac.sh -- --install` | `INSTALLED` again (it only copies the tool; no network reload) |
+| `r router/podkop-set.sh --secret "Vision link (port 443)"` (the same link) | `ALREADY SET: nothing changed; global check ALL PASSED` (Podkop not restarted) |
 | `r router/podkop-check.sh` | `ALL PASSED` |
 
 ## 3. The MODE switch as a VPN pause (10 minutes; optional)
+
+Done by the guide's step **mode** (`y`): skip this section then. By hand:
 
 1. Learn which side is which: `r router/mode-switch.sh -- --install` &rarr; `INSTALLED (learning)`.
 2. Move the switch to the side you want for "VPN on" (the dot side, say), then `r router/mode-switch.sh -- --show`
    &rarr; `Last position reported: pressed` (or `released`). Write down which side gave which word, and tell the agent.
 3. `r router/mode-switch.sh -- --install --vpn-on <that word>` &rarr; `INSTALLED: VPN on at position ...`.
-4. Prove it: switch to the other side, wait 10 seconds,
-   `bash mac/router-vpn-check.sh --server-ip <SERVER_C_IP> --label PAUSE --log-dir ~/vpn-unit2` &rarr; `NOT THROUGH`
-   (your own address: paused); `r router/podkop-check.sh` &rarr; the line `NOTE: the VPN is paused by the MODE switch`.
-   Back to the VPN side, wait 20 seconds, the same check with `--label RESUME` &rarr; `THROUGH THE SERVER`.
+4. Prove it, with the switch timed: `bash mac/router-vpn-check.sh --server-ip <SERVER_C_IP> --label MODE --repeat --bytes 0
+   --log-dir .private/work/logs/beryl-150f`. Each round: flip the switch and press Enter at the same moment; it reports
+   after how many seconds the address websites see changed, then the verdict: to the dot-less side `THROUGH THE SERVER`,
+   to the other `NOT THROUGH` (your own address: paused). `q` ends it; one log holds every round. While paused,
+   `r router/podkop-check.sh` shows `NOTE: the VPN is paused by the MODE switch`.
 5. A restart in the paused position: `ssh root@10.77.0.1 reboot` (the command, never the power), wait 2 minutes, the
    check &rarr; still `NOT THROUGH`; switch back &rarr; `THROUGH THE SERVER`.
 6. Not wanted after all: `r router/mode-switch.sh -- --remove` &rarr; `REMOVED`.

@@ -147,6 +147,23 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
 - Verify Podkop compatibility with OpenWrt 25.12.x (apk package manager).
 - Day-1 guide; the hardware check is the Router arrival check tab of `docs/index.html`.
 
+## 6a. Wi-Fi 160 MHz on BERYL (user's question, 2026-12-08): later, only on evidence
+
+LuCI offers 160 MHz for the 5 GHz radio; `router/wifi.sh --apply` sets 80 MHz (HE80, channel 36) on purpose. Do not
+change it in LuCI: `wifi.sh --check` and its second run would then report a difference.
+- **Why not now:** the Wi-Fi is not the limit. Through the VPN, server C's link sets about 40-50 Mbit/s (from Russia
+  2026-12-08: 37-49 Mbit/s); without it, TPLINK-2195's sockets cap at about 94 Mbit/s (SPEED.md). An 80 MHz Wi-Fi 6
+  link already carries several times that, so 160 MHz cannot raise any of these numbers.
+- **What it would cost:** 160 MHz on channels 36-64 includes the radar (DFS) channels 52-64: the radio must listen
+  for about a minute before it starts and must leave the channel when it detects radar, which drops every client for
+  that time; the wider channel also meets more interference and reaches less far (general knowledge, not measured).
+- **When to try it:** only if BERYL sits on a line faster than about 300 Mbit/s and `mac/speed-series.sh` then shows the
+  WORK Wi-Fi below the cable (BERYL LAN) by a clear margin. Then: a `wifi.sh` option for the width (a version bump
+  with a test, not a LuCI change), the speed series at 80 and 160 MHz in the same place, and a day of use to see
+  radar drops in the router's log. Keep 160 only if it wins and no drop shows.
+- **How (built 2026-12-08):** `mac/router-guide.sh` optional step **wifi160** (`--from wifi160`; Enter skips it):
+  measures at 80 MHz, sets `router/wifi.sh --width 160`, measures again, compares, keep or back to `--width 80`.
+
 ## 7. Purchases and dates
 
 - Routers: **two new CN units ordered 2026-11-24** (D-22), expected in the first week of December at a pickup

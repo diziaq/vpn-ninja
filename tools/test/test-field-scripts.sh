@@ -19,7 +19,7 @@ stub() { printf '#!/bin/bash\n%s\n' "$2" > "$tmp/bin/$1"; chmod +x "$tmp/bin/$1"
 stub curl 'a="$*"
 case "$a" in
   *api.ipify.org*|*checkip.amazonaws.com*) case "$a" in *api.ipify.org*) [ "${FAKE_CF:-ok}" = ok ] || exit 28 ;; esac
-                   case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}" ;; esac
+                   case "$a" in *socks5h*) v="${FAKE_VIA:-none}" ;; *--interface*) v="${FAKE_OWN_BOUND:-none}" ;; *) v="${FAKE_EXIT:-none}"; [ -n "${FAKE_EXIT_FILE:-}" ] && [ -s "$FAKE_EXIT_FILE" ] && v=$(cat "$FAKE_EXIT_FILE") ;; esac
                    [ "$v" = none ] && exit 28; printf %s "$v"; case "$a" in *time_total*) printf " 0.3" ;; esac ;;
   *--interface*https://8.8.8.8/*) [ "${FAKE_DIRECT:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "302 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] && [ "${FAKE_CF:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
@@ -191,6 +191,9 @@ rc=$(FAKE_ADAPTER="" FAKE_ROUTER_IF=utun4 FAKE_SSH_GREET="" FAKE_CORES="$core1" 
 [[ "$rc" == 1 ]] && grep -q 'VIA A TUNNEL: traffic to 10.77.0.1 goes into utun4' "$tmp/r2" && grep -q 'Also no interface is in 10.77.0.x yet' "$tmp/r2" && ok "router-reach: VIA A TUNNEL, with the missing address named" || { bad "router-reach tunnel (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r2"; }
 rc=$(FAKE_ADAPTER="" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r3" "$root/mac/router-reach.sh" --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NO ADDRESS: no interface has an address in 10.77.0.x' "$tmp/r3" && grep -q 'Renew DHCP Lease' "$tmp/r3" && ok "router-reach: NO ADDRESS" || { bad "router-reach no address (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/r3"; }
+rc=$(FAKE_ADAPTER="en7 198.51.100.156" FAKE_ROUTER_IF=en7 FAKE_CORES="" run "$tmp/r4b" "$root/mac/router-reach.sh" --log-dir "$L")
+[[ "$rc" == 1 ]] && grep -q 'en7 has 198.51.100.156, an address from another network' "$tmp/r4b" && grep -q 'Renew DHCP Lease' "$tmp/r4b" && grep -q 'IP address 10.77.0.2, subnet mask 255.255.255.0, router 10.77.0.1' "$tmp/r4b" \
+  && ok "router-reach: an old address on the cable: renew, then the manual address" || { bad "router-reach old address"; sed -n '/Verdict/,$p' "$tmp/r4b"; }
 rc=$(FAKE_ADAPTER="en7 169.254.75.8" FAKE_ROUTER_IF=en0 FAKE_CORES="" run "$tmp/r5" "$root/mac/router-reach.sh" --log-dir "$L")
 grep -q 'en7 has a self-assigned address' "$tmp/r5" && grep -q "LAN socket (the one NOT marked WAN)" "$tmp/r5" && grep -q 'IP address 10.77.0.2, subnet mask 255.255.255.0' "$tmp/r5" \
   && ok "router-reach: self-assigned address: WAN socket and manual address named" || { bad "router-reach self-assigned"; sed -n '/Verdict/,$p' "$tmp/r5"; }
@@ -210,6 +213,17 @@ rc=$(FAKE_EXIT=$own FAKE_RES=$locres FAKE_CORES="" run "$tmp/v2" "$root/mac/rout
 [[ "$rc" == 1 ]] && grep -q "NOT THROUGH: websites see $own" "$tmp/v2" && ok "router-vpn-check: NOT THROUGH names the address seen" || { bad "router-vpn-check not through (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v2"; }
 rc=$(FAKE_EXIT=none FAKE_RES=none FAKE_CORES="" run "$tmp/v3" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NO INTERNET' "$tmp/v3" && ok "router-vpn-check: NO INTERNET with the Podkop stop test" || { bad "router-vpn-check no internet (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v3"; }
+echo "$own" > "$tmp/exitfile"
+rc=0; { sleep 1; echo; sleep 2; echo "$srv" > "$tmp/exitfile"; sleep 4; echo; sleep 3; echo q; } | FAKE_EXIT_FILE="$tmp/exitfile" FAKE_RES=$tunres FAKE_CORES="" "$B" "$root/mac/router-vpn-check.sh" --server-ip $srv --label MODE --repeat --bytes 0 --switch-wait 8 --log-dir "$L" > "$tmp/v5" 2>&1 || rc=$?
+lg=$(find "$L" -name 'EVIDENCE-router-vpn-MODE-*' | head -n 1)
+[[ "$rc" == 0 ]] && grep -q 'Then press Enter to check (q = stop)' "$tmp/v5" && grep -qE 'switch: changed after [0-9]+ s \(' "$tmp/v5" && grep -q 'ROUND 1: THROUGH THE SERVER' "$tmp/v5" && grep -q 'switch: no change within 8 s' "$tmp/v5" && grep -q 'ROUND 2: THROUGH THE SERVER' "$tmp/v5" \
+  && grep -q 'Status:     ROUNDS 2: THROUGH THE SERVER 2' "$tmp/v5" && [ "$(find "$L" -name 'EVIDENCE-router-vpn-MODE-*' | wc -l | tr -d ' ')" = 1 ] && grep -q 'ROUND 2' "$lg" \
+  && ok "router-vpn-check --repeat: waits before each round, times the switch, checks until q, one log with every round" || { bad "router-vpn-check repeat (exit $rc)"; grep -E "switch:|ROUND|Now websites" "$tmp/v5"; }
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="" run "$tmp/v6" "$root/mac/router-vpn-check.sh" --server-ip $srv --bytes 0 --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'download: skipped (--bytes 0)' "$tmp/v6" && grep -q 'up to 1.5 minutes' "$tmp/v6" && ok "router-vpn-check: --bytes 0 skips the download; the time estimate covers slow lines" || { bad "router-vpn-check bytes 0"; tail -n 8 "$tmp/v6"; }
+rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="" run "$tmp/v7" "$root/mac/router-vpn-check.sh" --bytes 0 --log-dir "$L")
+[[ "$rc" == 3 ]] && grep -q "ADDRESS SEEN: websites see $srv" "$tmp/v7" && grep -q 'NOT PROVED: that this is the intended server (no --server-ip or VPN_SERVER_IP given)' "$tmp/v7" \
+  && grep -q 'Status:     SERVER NOT COMPARED' "$tmp/v7" && ok "router-vpn-check without --server-ip: checks what it can, names what it did not prove, exit 3" || { bad "router-vpn-check no server (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v7"; }
 rc=$(FAKE_EXIT=$srv FAKE_RES=$tunres FAKE_CORES="$core1" run "$tmp/v4" "$root/mac/router-vpn-check.sh" --server-ip $srv --log-dir "$L")
 [[ "$rc" == 1 ]] && grep -q 'NOT A ROUTER TEST' "$tmp/v4" && ok "router-vpn-check: a VPN client on the Mac is refused as a router test" || { bad "router-vpn-check client (exit $rc)"; sed -n '/Verdict/,$p' "$tmp/v4"; }
 

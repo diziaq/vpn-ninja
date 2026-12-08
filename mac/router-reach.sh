@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2001  # parameters are set by p_def/p_complete (lib/params.sh); sed indents a list
-# router-reach.sh v1.4 - can this computer reach the router over the cable, and if not, why? Read-only.
+# router-reach.sh v1.5 - can this computer reach the router over the cable, and if not, why? Read-only.
 #
 # For router setup (Router setup tab): after the router moved to its own address range, "ssh root@10.77.0.1" closed
 # at once (2026-12-06). Checks: VPN clients running (a Tun client claims large address blocks, and a router address
@@ -12,6 +12,8 @@
 #   NO ADDRESS       no interface is in the router's range: replug the network cable, Renew DHCP Lease;
 #   NOT ANSWERING    the route is right but the router does not greet: it is still booting (wait 1 minute; never
 #                    its power), or the cable is in the wrong socket.
+# v1.5: NO ADDRESS names an address from another network on the cable (the old firmware's, 192.168.8.x after a flash,
+#       2026-12-08: renewing did not help) and gives the manual address as the next step.
 # v1.4: WRONG WAY when the route to the router uses another interface than the one in its range (the Wi-Fi on a home
 #       network with the same range): v1.3 then called the home router REACHABLE.
 # v1.3: reads only the SSH greeting line (v1.2 also read the binary key exchange: "tr: Illegal byte sequence").
@@ -37,7 +39,7 @@ p_parse "$@"
 P_SUMMARY_QUIET=1
 p_complete
 log="$out_dir/EVIDENCE-router-reach-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-reach.sh 1.4 "$log" "router: $router"
+f_begin router-reach.sh 1.5 "$log" "router: $router"
 echo "Expected time: about 10 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 net="${router%.*}"
@@ -85,8 +87,13 @@ case "$via" in
         echo "     -> TCP/IP -> Configure IPv4: Manually; IP address ${net}.2, subnet mask 255.255.255.0, router $router),"
         echo "     then run this again: the router may answer without handing out addresses (its address server is off)."
       else
-        echo "  Unplug the network cable at the computer's adapter, wait 5 seconds, plug it back (never the router's power);"
-        echo "  then System Settings -> Network -> the adapter -> Details -> Renew DHCP Lease. Run this again."
+        other=$(awk -v i="$via" '$1 == i {print $2}' <<< "$addrs" | head -n 1)
+        [ -n "$via" ] && [ -n "$other" ] && echo "  $via has $other, an address from another network: the router's old firmware, or the router before its last change."
+        echo "  1. Unplug the network cable at the computer's adapter, wait 5 seconds, plug it back (never the router's power);"
+        echo "     then System Settings -> Network -> the adapter -> Details -> TCP/IP -> Renew DHCP Lease. Run this again."
+        echo "  2. Still no address in $net.x: give the adapter one by hand (Details -> TCP/IP -> Configure IPv4: Manually;"
+        echo "     IP address ${net}.2, subnet mask 255.255.255.0, router $router), run this again; set it back to"
+        echo "     Using DHCP after the step."
       fi
       verdict="NO ADDRESS"
     elif [ -n "$via" ] && [ "$via" != "${inrange%% *}" ]; then

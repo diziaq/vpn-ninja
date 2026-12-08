@@ -178,7 +178,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
   </div>
 </section>
 
-<div class="callout"><p><b>Guided mode (recommended):</b> on the computer, in the repository folder, <code>bash mac/router-guide.sh</code> walks through every step below: what to prepare, what to do, the check it runs itself, what to expect and what to do when something else happens. <code>bash mac/router-guide.sh --list</code> prints all step cards (a checklist); <code>--from STEP</code> resumes. The sections below are the same steps in detail. Small tasks later (passwords, a new link, reboot, backup): <code>docs/COOKBOOK.md</code>.</p></div>
+<div class="callout"><p><b>Guided mode (recommended):</b> on the computer, in the repository folder, <code>bash mac/router-guide.sh</code> walks through every step below: what to prepare, what to do, the check it runs itself, what to expect and what to do when something else happens. <code>bash mac/router-guide.sh --list</code> prints all step cards (a checklist); <code>--from STEP</code> resumes. The root password is asked once per router address for the whole run (one shared connection, nothing stored; again after a reboot or a new address). The sections below are the same steps in detail. Small tasks later (passwords, a new link, reboot, backup): <code>docs/COOKBOOK.md</code>.</p></div>
 
 <section id="problems" aria-labelledby="problems-h">
   <h2 id="problems-h">Problems met so far, and their fixes (read this first)</h2>
@@ -407,6 +407,12 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
   <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O .private/work/downloads/router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the computer, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
   <p class="small">If the install script or the package server is unreachable, use the offline kit above instead.</p>
 
+  <h3 id="podkop-set">Settings by script (recommended)</h3>
+  <p>On the <b>computer</b> in the repository folder (the guided setup runs the same in its step podkop): the Vision link is asked here, hidden; it is never shown or logged, only written into Podkop's own settings.</p>
+<pre><code>bash mac/run-on-router.sh --router 10.77.0.1 --script router/podkop-set.sh --secret "Vision link (port 443)" --log-dir .private/work/logs</code></pre>
+  <p><code>router/podkop-set.sh</code> refuses a link that is not <code>vless://</code>, not port 443, not <code>security=reality</code>, or lacks <code>pbk=</code> or <code>sni=</code>, before changing anything; it sets <code>fp=firefox</code> when the link has another fingerprint or none (L52, L59, L72). Then it sets every value of the table below (Fully Routed IPs: the router's LAN range, from its own address), restarts Podkop and runs Podkop's global check. It must end with <code>Status:     APPLIED; global check ALL PASSED</code>; run again with the same link: <code>ALREADY SET: nothing changed</code>, no restart. DNS fallback: add <code>-- --dns-type udp --dns-server 77.88.8.8</code>. Settings saved in the browser without Save &amp; Apply are refused, not overwritten: apply or revert them there first. <span class="small">Tested in an OpenWrt container with Podkop's shipped settings and stand-ins for Podkop's start and check (2026-12-08); not yet on a router with the real Podkop.</span></p>
+  <h3>Or: the browser form (manual fallback)</h3>
+  <p>On BERYL-150F the form was once left unsaved and Podkop kept its defaults (L77): after Save &amp; Apply, check with <code>router/podkop-check.sh</code>.</p>
   <p><b>Browser:</b> reload, then <b>Services &rarr; Podkop</b>. In the main section:</p>
   <div class="table-wrap">
   <table>
@@ -460,6 +466,16 @@ sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/
   </table>
   </div>
   <p class="small">In Georgia these checks prove the router setup, not that it passes Russian filtering; that part is proven by the Russian-PC tests and on day 1 in Russia.</p>
+</section>
+
+<section id="finish" aria-labelledby="finish-h">
+  <h2 id="finish-h">6b. Optional: the MODE switch, everyday values, 160 MHz</h2>
+  <p>All three are optional steps of <code>bash mac/router-guide.sh</code> (steps <b>mode</b>, <b>final</b> and <b>wifi160</b>), after step 6 and before the backup, so the backup holds them.</p>
+  <ul>
+    <li><b>MODE switch as a VPN pause</b> (step mode): the guide installs <code>router/mode-switch.sh</code>, you move the switch to the side you want for "VPN on" and name it, the guide reads which word the router reports for it (<code>pressed</code> or <code>released</code>) and sets it; then it proves it in timed rounds (<code>mac/router-vpn-check.sh --repeat --bytes 0</code>: flip and press Enter at the same moment): the other side <code>NOT THROUGH</code>, back <code>THROUGH THE SERVER</code>. The log keeps "VPN on = &lt;your side&gt;, reported as &lt;word&gt;". Measured on BERYL-150F (2026-12-08): dot side paused, dot-less side through the server; pause and resume each took 4&ndash;7 s. By hand: <code>docs/BERYL-150F-RUN.md</code> section 3.</li>
+    <li><b>Everyday values</b> (step final): create the new root password and, if wanted, a new Wi-Fi name and key in the password manager <b>first</b>. The guide runs <code>passwd</code> on the router (nothing shows while typing), then opens a fresh connection that asks the new password once; the Wi-Fi name and key go through <code>router/wifi.sh --apply --ssid &lt;name&gt;</code> with the key asked hidden. Every device must join again with the new name and key. A backup made before: make a new one.</li>
+    <li><b>160 MHz trial</b> (step wifi160, skipped by default: Enter): it rarely helps, because the VPN and the home router's sockets set the speed, not an 80 MHz Wi-Fi (NEXT-STEPS 6a). Taken: the guide measures the Wi-Fi (<code>speed-test.sh --label work-wifi-80</code>), sets <code>router/wifi.sh --width 160</code> (HE160 on channel 36; it spans the radar channels 52&ndash;64, so the radio listens about a minute first), you rejoin, it measures <code>work-wifi-160</code>, shows both with <code>speed-compare.sh</code> and asks: keep, or back with <code>--width 80</code>. It comes after the Wi-Fi name change, so nothing resets the width afterwards.</li>
+  </ul>
 </section>
 
 <section id="backup" aria-labelledby="backup-h">

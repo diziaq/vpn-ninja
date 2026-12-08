@@ -14,7 +14,7 @@
 #       how often and in which order passwords are asked.
 # v1.1: the Wi-Fi key is asked on the computer (run-on-router.sh --secret): the router echoed it into the log (L63).
 # Usage:  bash mac/router-guide.sh [--list] [--from STEP] [--server-ip IP] [--kit DIR] [--country RU] [--log-dir DIR]
-#         (VPN_LOG_DIR, VPN_KIT supply --log-dir and --kit: source .private/paths.env)
+#         (VPN_LOG_DIR, VPN_KIT supply --log-dir and --kit: source .private/work/paths.env)
 # Steps:  mac flash ready password lan uplink wifi kit podkop verify resilience tools backup
 # Time: about 45 minutes with a fresh unit, most of it waiting for the router.
 # Works with the bash macOS ships (3.2).
@@ -106,7 +106,7 @@ EOF
     sh -c 'c=$(ps -axo comm= | grep -iE "(^|/)(xray|sing-box|v2rayn|mihomo)$"); if [ -n "$c" ]; then echo "  VPN client still running: $c"; exit 1; fi; echo "  no VPN client: good"' && passed="$passed mac"; }
 
 st_flash() { card flash "OpenWrt on the router (skip when it already runs OpenWrt 25.12.6)" <<'EOF'
-P: the image in the kit's folder: .private/downloads/router-kit/openwrt-25.12.6-...-squashfs-sysupgrade.bin, checksum
+P: the image in the kit's folder: .private/work/downloads/router-kit/openwrt-25.12.6-...-squashfs-sysupgrade.bin, checksum
    c2965b9d49d2ff42bf00c4f04ef73eaae904f553c68af47332fec702b30bf6f4 (shasum -a 256 <file>); never flash another.
 A: stock page http://192.168.8.1 -> set the admin password if asked -> SYSTEM -> Upgrade -> Local Upgrade -> the .bin,
    untick "Keep Settings", confirm. NEVER UNPLUG THE ROUTER'S POWER for 5 minutes. Refused or failed: recovery mode
@@ -194,7 +194,7 @@ EOF
   if confirm "W3: does a phone see WORK, join it, and hold it two rooms away?"; then passed="$passed wifi"; else skipped="$skipped wifi(W3)"; fi; }
 
 st_kit() { card kit "Podkop from the offline kit" <<'EOF'
-P: the kit folder (.private/downloads/router-kit/apk-25.12.6); no internet needed.
+P: the kit folder (.private/work/downloads/router-kit/apk-25.12.6); no internet needed.
 A: the guide runs mac/router-kit-install.sh: the root password up to three times (old copy, copy, install).
 C: its result.
 E: Status: INSTALLED: sing-box version 1.14.6-pdk-r30, podkop, luci-app-podkop.
@@ -202,7 +202,7 @@ U: checksums FAILED: copy again (run the step again). sing-box 1.13: OpenWrt's o
    apk errors: copy the message (never a link) and ask.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped kit"; return 0; }
-  ask_value kit "the kit folder (e.g. .private/downloads/router-kit/apk-25.12.6)" dir
+  ask_value kit "the kit folder (e.g. .private/work/downloads/router-kit/apk-25.12.6)" dir
   checked "Run the step again; a lasting error: copy its message and ask." bash "$S/mac/router-kit-install.sh" --router "$router" --kit "$kit" --log-dir "$out_dir" && passed="$passed kit"; }
 
 st_podkop() { card podkop "Podkop's settings (browser)" <<EOF
@@ -228,7 +228,7 @@ U: NOT THROUGH: Fully Routed IPs must be the router's LAN range. NO INTERNET: Se
    = the link or the server (later, with internet: docs/FIELD-CHECK.md step 3, reality-check.sh); Podkop -> Start.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped verify"; return 0; }
-  ask_value server "the server's address (from .private/servers.md or the link)" ip
+  ask_value server "the server's address (from .private/sealed/servers.md or the link)" ip
   checked "Follow the verdict above; then r." bash "$S/mac/router-vpn-check.sh" --server-ip "$server" --label V2 --log-dir "$out_dir" || return 0
   if confirm "V3: does a 2-3 minute video play smoothly on a phone on WORK (mobile data off)?"; then passed="$passed verify"; else skipped="$skipped verify(V3)"; fi; }
 

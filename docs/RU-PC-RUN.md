@@ -16,7 +16,7 @@ programs themselves, a real 3-hour evening run, an Intel Mac.
 1. Build both zips (they are never committed; `dist/` is ignored). In the [repository folder](GLOSSARY.md#g-repo):
    ```
    bash tools/build-ru-probe.sh phase2b2c-c-READY-NOT-RUN
-   bash tools/build-mac-probe.sh phase2b2c-c-READY-NOT-RUN --cache .private/downloads/macos
+   bash tools/build-mac-probe.sh phase2b2c-c-READY-NOT-RUN --cache .private/work/downloads/macos
    ```
    Each prints its zip: `dist/probe-phase2b2c-c-win-ru.zip` (Windows, about 46 MB) and `dist/probe-phase2b2c-c-mac-ru.zip`
    (Mac, about 93 MB).

@@ -15,7 +15,7 @@ the real Podkop, the MODE switch's sides, a real reboot.
 - **The computer:** v2rayN and any other VPN app quit; **Wi-Fi off** while on the cable (a home Wi-Fi in the same range
   sends traffic the wrong way: `router-reach.sh` then says WRONG WAY). Terminal in the [repository folder](GLOSSARY.md#g-repo).
 - **At hand:** the password manager with two new entries for this unit (its root password, its WORK Wi-Fi key);
-  server C's current Vision link with `fp=firefox`; server C's address (`.private/servers.md`); BERYL-150F 1-2 m from
+  server C's current Vision link with `fp=firefox`; server C's address (`.private/sealed/servers.md`); BERYL-150F 1-2 m from
   TPLINK-2195, on a power socket it can stay on (moving it later means a restart).
 - **Once, on the computer** (a log folder, and a short name for the long router command):
   ```
@@ -28,7 +28,7 @@ the real Podkop, the MODE switch's sides, a real reboot.
 
 On the computer:
 ```
-bash mac/router-guide.sh --log-dir ~/vpn-unit2 --kit .private/downloads/router-kit/apk-25.12.6 --server-ip <SERVER_C_IP> --country RU
+bash mac/router-guide.sh --log-dir ~/vpn-unit2 --kit .private/work/downloads/router-kit/apk-25.12.6 --server-ip <SERVER_C_IP> --country RU
 ```
 (`--country`: two letters of the country the router is in; BERYL-7C95 has RU.) It walks 13 steps, each with prepare,
 act, check, expected, if unexpected; it runs the checks itself. Where you act: **flash** (the image, Router setup tab),
@@ -46,7 +46,7 @@ On the computer, one at a time; each prints its log path:
 |---|---|
 | `r router/set-lan.sh -- --ip 10.77.0.1` | `ALREADY SET` (no reboot) |
 | `r router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country RU` (the same key) | `Every value was already in place: nothing written, Wi-Fi not reloaded`; a phone stays connected |
-| `bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/downloads/router-kit/apk-25.12.6 --log-dir ~/vpn-unit2` | `INSTALLED`; the open browser page stays logged in |
+| `bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/work/downloads/router-kit/apk-25.12.6 --log-dir ~/vpn-unit2` | `INSTALLED`; the open browser page stays logged in |
 | `r router/wan-mac.sh -- --install` | `INSTALLED` again (it only copies the tool; no network reload) |
 | `r router/podkop-check.sh` | `ALL PASSED` |
 

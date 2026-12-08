@@ -138,7 +138,7 @@ send rotate server/rotate-keys.sh
 [[ "$(cat "$tmp/rotate.rc")" -eq 0 ]] && ! has rotate 'vless://' && ok "rotation completes, prints no link" || { bad "rotate-keys"; tail -n 15 "$tmp/rotate.out"; }
 
 echo "mac/load-test.sh (router container with the kit's sing-box -> this Xray server -> Cloudflare)..."
-if ! ls "$root"/.private/downloads/router-kit/apk-*/sing-box-*.apk >/dev/null 2>&1; then
+if ! ls "$root"/.private/work/downloads/router-kit/apk-*/sing-box-*.apk >/dev/null 2>&1; then
   echo "     (skipped: no offline kit; run bash tools/fetch-router-kit.sh)"
 else
   srv_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$cid")
@@ -148,8 +148,8 @@ else
   # the Mac scripts' required parameters, given once through VPN_<FLAG> variables (lib/params.sh); no terminal
   touch "$tmp/key"
   export P_NONINTERACTIVE=1 VPN_KEY="$tmp/key" VPN_KNOWN_HOSTS="$tmp/kh" VPN_LOG_DIR="$tmp/loadlogs"
-  VPN_XRAY=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1); export VPN_XRAY
-  VPN_SING_BOX=$(ls "$root"/.private/downloads/router-kit/podkop-engine/podkop-engine_*_aarch64_cortex-a53.apk 2>/dev/null | tail -n 1 || true); export VPN_SING_BOX
+  VPN_XRAY=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1); export VPN_XRAY
+  VPN_SING_BOX=$(ls "$root"/.private/work/downloads/router-kit/podkop-engine/podkop-engine_*_aarch64_cortex-a53.apk 2>/dev/null | tail -n 1 || true); export VPN_SING_BOX
   mkdir -p "$tmp/sshstub"
   # ssh stub: run the last argument (the remote command) inside the server container
   printf '#!/bin/sh\nfor a; do last="$a"; done\nexec docker exec -i %s sh -c "$last"\n' "$cid" > "$tmp/sshstub/ssh"
@@ -177,7 +177,7 @@ else
   [[ -z "$(docker ps -aq --filter label=vpn-ninja-test=1 --filter ancestor=openwrt/rootfs:aarch64_generic-25.12.6)" ]] \
     && ok "load test: router container removed" || bad "load test left its container"
   # sing-box 1.13.21 (OpenWrt 25.12.6) cannot pass Reality on Xray 26.9.8+ (L50): expect the failure, so a fix shows up
-  sb13=$(find "$root/.private/downloads/router-kit" -name 'sing-box-1.13*.apk' 2>/dev/null | sort | tail -n 1)
+  sb13=$(find "$root/.private/work/downloads/router-kit" -name 'sing-box-1.13*.apk' 2>/dev/null | sort | tail -n 1)
   if [[ -n "$sb13" ]]; then
     lrc=0; PATH="$tmp/sshstub:$PATH" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 1M --chunk 1M --client sing-box --sing-box "$sb13" > "$tmp/load-sb.out" 2>&1 || lrc=$?
     [[ "$lrc" -eq 3 ]] && grep -q 'reality verification failed' "$tmp/load-sb.out" && ok "load test: OpenWrt's sing-box 1.13 fails Reality as known (L50)" \
@@ -187,12 +187,12 @@ else
   lrc=0; PATH="$tmp/sshstub:$PATH" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box > "$tmp/load-kit.out" 2>&1 || lrc=$?
   { [[ "$lrc" -eq 0 ]] || { [[ "$lrc" -eq 1 ]] && only429 "$tmp/load-kit.out"; }; } && ok "load test: the kit's sing-box ($(grep -o 'sing-box version [^ ]*' "$tmp/load-kit.out" | head -n 1)) passes" \
     || { bad "load test: the kit's sing-box (exit $lrc)"; grep -E 'FAILED|version|Status' "$tmp/load-kit.out" | head -6; }
-  sb14=$(ls "$root"/.private/downloads/sing-box-1.14.*/sing-box-*-linux-arm64-musl.tar.gz 2>/dev/null | tail -n 1 || true)
+  sb14=$(ls "$root"/.private/work/downloads/sing-box-1.14.*/sing-box-*-linux-arm64-musl.tar.gz 2>/dev/null | tail -n 1 || true)
   if [[ -n "$sb14" ]]; then
     lrc=0; PATH="$tmp/sshstub:$PATH" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$sb14" > "$tmp/load-sb14.out" 2>&1 || lrc=$?
     { [[ "$lrc" -eq 0 ]] || { [[ "$lrc" -eq 1 ]] && only429 "$tmp/load-sb14.out"; }; } && ok "load test: upstream $(basename "$sb14" .tar.gz) passes$(only429 "$tmp/load-sb14.out" && echo ' (tunnel up; source rate-limited)')" || { bad "load test: upstream sing-box (exit $lrc)"; grep -E 'FAILED|Status' "$tmp/load-sb14.out" | head -6; }
   fi
-  pe=$(ls "$root"/.private/downloads/router-kit/podkop-engine/podkop-engine_*_aarch64_cortex-a53.apk 2>/dev/null | tail -n 1 || true)
+  pe=$(ls "$root"/.private/work/downloads/router-kit/podkop-engine/podkop-engine_*_aarch64_cortex-a53.apk 2>/dev/null | tail -n 1 || true)
   if [[ -n "$pe" ]]; then   # the build Podkop recommends; it must pass where OpenWrt's sing-box fails (L50)
     lrc=0; PATH="$tmp/sshstub:$PATH" bash "$root/mac/load-test.sh" T "$srv_ip" --bytes 2M --chunk 1M --client sing-box --sing-box "$pe" > "$tmp/load-pe.out" 2>&1 || lrc=$?
     { [[ "$lrc" -eq 0 ]] || { [[ "$lrc" -eq 1 ]] && only429 "$tmp/load-pe.out"; }; } && grep -q 'sing-box version 1.14.6-pdk' "$tmp/load-pe.out" && ok "load test: podkop-engine $(basename "$pe" | cut -d_ -f2) passes" \

@@ -1,13 +1,13 @@
 # Bandwidth tests (optional)
 
 For the user checking how much traffic a server carries and how fast. Optional: the server works without these.
-Terms: [glossary](GLOSSARY.md). Every run writes a log to [`.private/evidence-raw/`](GLOSSARY.md#g-evidence);
+Terms: [glossary](GLOSSARY.md). Every run writes a log to [`.private/work/logs/`](GLOSSARY.md#g-evidence);
 send its path to [the agent](GLOSSARY.md#g-agent).
 
 **Before:** Docker Desktop running (`open -a Docker`), Terminal in the repository folder, and once per window:
 
 ```
-source .private/paths.env
+source .private/work/paths.env
 export VPN_NAME=C VPN_IP=<server IPv4>
 ssh-add --apple-use-keychain "$VPN_KEY"
 ```
@@ -65,7 +65,7 @@ bash mac/load-test.sh --bytes 50M --chunk 1M --streams 8
 
 ```
 bash mac/load-test.sh --bytes 200M --client sing-box
-bash mac/load-test.sh --bytes 200M --client sing-box --sing-box .private/downloads/sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz
+bash mac/load-test.sh --bytes 200M --client sing-box --sing-box .private/work/downloads/sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz
 ```
 
 The first uses OpenWrt 25.12.6's own sing-box (1.13.21): it **fails** against our servers ("reality verification
@@ -75,10 +75,10 @@ passes in Docker tests.
 ## A sing-box config from links, and a test of each port
 
 ```
-bash mac/vless-to-singbox.sh - < links.txt > .private/clients/C-sing-box.json   # --sing-box, --upstream from paths.env
-sudo sing-box run -c .private/clients/C-sing-box.json                            # the whole computer through the server
-bash mac/vless-to-singbox.sh --mode proxy - < links.txt > .private/clients/C-proxy.json
-bash mac/test-singbox-config.sh .private/clients/C-proxy.json
+bash mac/vless-to-singbox.sh - < links.txt > .private/work/clients/C-sing-box.json   # --sing-box, --upstream from paths.env
+sudo sing-box run -c .private/work/clients/C-sing-box.json                            # the whole computer through the server
+bash mac/vless-to-singbox.sh --mode proxy - < links.txt > .private/work/clients/C-proxy.json
+bash mac/test-singbox-config.sh .private/work/clients/C-proxy.json
 ```
 
 `links.txt` holds the server's links, one per line (from the password manager; delete it afterwards).
@@ -107,7 +107,7 @@ For each non-empty line of `links.txt`: the link's settings with secrets masked,
 TLS visit through the address reaches the camouflage site (and stalls near 16 KB, the "freeze"), then a tunnel test
 for each client (Xray; sing-box for Vision links) and fingerprint, ending with a summary. Runs on any computer with the
 built-in bash, curl, nc and openssl: no Docker, no Homebrew. The client programs come from
-`.private/downloads/macos/` (checksum-verified; fill it before travelling, GitHub may be blocked); on another computer
+`.private/work/downloads/macos/` (checksum-verified; fill it before travelling, GitHub may be blocked); on another computer
 copy the repository's `mac/` folder and that folder, then use `--bin-dir`. `links.txt` holds secrets: keep it
 private and delete it afterwards; the log holds none of them.
 

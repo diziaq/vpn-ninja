@@ -3,7 +3,7 @@
 # Test for mac/diagnose-links.sh (bash from Homebrew, as the script requires).
 # A throwaway Xray server (Vision on 443, XHTTP on 8443, Reality with www.microsoft.com as camouflage) runs in a
 # container with both ports published on 127.0.0.1; its links are generated here (no real secrets). Needs Docker,
-# internet (camouflage site, download source) and the macOS client programs in .private/downloads/macos/.
+# internet (camouflage site, download source) and the macOS client programs in .private/work/downloads/macos/.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -17,8 +17,8 @@ fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
-[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads" >&2; exit 3; }
+zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/work/downloads" >&2; exit 3; }
 unzip -q -o "$zip" xray -d "$tmp/srv"
 
 rs=$(xs_range_server 20490)   # downloads from this Mac, not from a public test file (HTTP 429 when asked too often)
@@ -52,7 +52,7 @@ sleep 2
   echo ""; } > "$tmp/links.txt"
 
 echo "diagnose-links.sh (bash $BASH_VERSION)..."
-rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome" --bytes 500K --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out" > "$tmp/run.out" 2>&1 || rc=$?
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints "chrome" --bytes 500K --bin-dir "$root/.private/work/downloads/macos" --log-dir "$tmp/out" > "$tmp/run.out" 2>&1 || rc=$?
 log=$(find "$tmp/out" -name 'EVIDENCE-diagnose-links-*.txt' | head -n 1)
 [[ "$rc" -eq 0 ]] && grep -q '^Status: PASS: every link has a working tunnel' "$tmp/run.out" && ok "two links, empty lines skipped: PASS" || { bad "run (exit $rc)"; tail -n 25 "$tmp/run.out"; }
 [[ "$(grep -c '^== link' "$tmp/run.out")" -eq 2 ]] && ok "exactly 2 links diagnosed" || bad "link count"
@@ -62,15 +62,15 @@ grep -q 'PASS  xray fp=chrome' "$tmp/run.out" && [[ "$(grep -c 'PASS  xray fp=ch
 grep -q 'PASS  sing-box fp=chrome' "$tmp/run.out" && grep -q 'skip  sing-box: no XHTTP' "$tmp/run.out" && ok "sing-box: Vision passes, XHTTP skipped with the reason" || bad "sing-box lines"
 [[ -n "$log" ]] && ! grep -q "$uuid\|$pub" "$log" "$tmp/run.out" && ok "id and public key appear nowhere in output or log" || bad "secret in output or log"
 printf 'not-a-link\n' > "$tmp/bad.txt"
-rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/bad.txt" --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out2" > "$tmp/bad.out" 2>&1 || rc=$?
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/bad.txt" --bin-dir "$root/.private/work/downloads/macos" --log-dir "$tmp/out2" > "$tmp/bad.out" 2>&1 || rc=$?
 [[ "$rc" -eq 1 ]] && grep -q 'not a vless:// link, skipped' "$tmp/bad.out" && ok "a non-link line is reported and fails the run" || bad "non-link line (exit $rc)"
-rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints opera --bin-dir "$root/.private/downloads/macos" --log-dir "$tmp/out3" > /dev/null 2>&1 || rc=$?
+rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints opera --bin-dir "$root/.private/work/downloads/macos" --log-dir "$tmp/out3" > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "unknown fingerprint rejected" || bad "unknown fingerprint (exit $rc)"
 
 # v1.5/v1.6: --services and --name; a comment line is skipped; criterion lines per client; with --services the
 # Windows kit's variant rule (exit = server, series >= N-1 of N, download, A >= 80 %); X, C, B are only reported.
 # The test server's exit address is this Mac's, not 127.0.0.1: --exit-check off, except in the exit-check case.
-kit=(--bytes 500K --series 2 --series-gap 1 --series-url https://www.wikipedia.org/ --bin-dir "$root/.private/downloads/macos")
+kit=(--bytes 500K --series 2 --series-gap 1 --series-url https://www.wikipedia.org/ --bin-dir "$root/.private/work/downloads/macos")
 printf '# test list\nX https://www.wikipedia.org/\nA https://www.example.com/\nB http://127.0.0.1:9/\n' > "$tmp/svc.txt"
 { echo "# a comment line"; cat "$tmp/links.txt"; } > "$tmp/links-c.txt"
 rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links-c.txt" --fingerprints chrome --services "$tmp/svc.txt" --name phase2b-tunnel --exit-check off \
@@ -108,8 +108,8 @@ rc=0; bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --bin-dir "$tmp/nobin"
 
 # v1.2: the programs as v2rayN keeps them (bin/xray/xray, bin/sing_box/sing-box), run by the bash macOS ships
 mkdir -p "$tmp/v2bin/xray" "$tmp/v2bin/sing_box"
-mz=$(find "$root/.private/downloads/macos" -name "Xray-macos-$([[ "$(uname -m)" == arm64 ]] && echo arm64-v8a || echo 64).zip" | head -n 1)
-mt=$(find "$root/.private/downloads/macos" -name "sing-box-*-darwin-$([[ "$(uname -m)" == arm64 ]] && echo arm64 || echo amd64).tar.gz" | head -n 1)
+mz=$(find "$root/.private/work/downloads/macos" -name "Xray-macos-$([[ "$(uname -m)" == arm64 ]] && echo arm64-v8a || echo 64).zip" | head -n 1)
+mt=$(find "$root/.private/work/downloads/macos" -name "sing-box-*-darwin-$([[ "$(uname -m)" == arm64 ]] && echo arm64 || echo amd64).tar.gz" | head -n 1)
 unzip -q -o "$mz" xray -d "$tmp/v2bin/xray"; tar -xzf "$mt" -C "$tmp/v2bin/sing_box"; mv "$tmp"/v2bin/sing_box/*/sing-box "$tmp/v2bin/sing_box/sing-box"
 rc=0; /bin/bash "$root/mac/diagnose-links.sh" "$tmp/links.txt" --fingerprints firefox --bytes 500K --bin-dir "$tmp/v2bin" --log-dir "$tmp/out4" > "$tmp/v2.out" 2>&1 || rc=$?
 [[ "$rc" -eq 0 ]] && grep -q 'PASS  sing-box fp=firefox' "$tmp/v2.out" && [[ "$(grep -c 'PASS  xray fp=firefox' "$tmp/v2.out")" -eq 2 ]] \

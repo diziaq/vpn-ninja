@@ -6,7 +6,7 @@
 # no terminal and no --yes: nothing changed; --yes with a reachable site: changed, both ports relay, links' sni
 # updated, backups kept, no secret printed; the same site again: no change; xray rejecting the config: rolled back.
 # Not tested: the /24 neighbour scan (a container has no real neighbours). Needs Docker, internet (the new site) and
-# the Xray linux-arm64 zip in .private/downloads. KEEP=1 leaves the container for inspection. The new site must
+# the Xray linux-arm64 zip in .private/work/downloads. KEEP=1 leaves the container for inspection. The new site must
 # answer 3 times in a row. The new site is a local stand-in (nginx, TLS 1.3 + h2, a certificate from a test CA the
 # server trusts) on a private Docker network: an outside site through the test Mac's network proved flaky (L58).
 set -euo pipefail
@@ -26,8 +26,8 @@ fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
-[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads" >&2; exit 3; }
+zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/work/downloads" >&2; exit 3; }
 unzip -q -o "$zip" xray -d "$tmp"
 docker build -q -t "$image" -f "$root/tools/test/docker/ubuntu-systemd.Dockerfile" "$root/tools/test/docker" >/dev/null
 docker network create --subnet "$sub.0/24" "$net" >/dev/null

@@ -6,7 +6,7 @@
   privacy.py scan FILE...        report private values in files; exit 1 if any
   privacy.py scan --staged       same, for the files staged in git (used by the pre-commit hook)
 
-Private values come from .private/redact-map.tsv (never committed; regex TAB replacement per line).
+Private values come from .private/sealed/redact-map.tsv (never committed; regex TAB replacement per line).
 Independently of the map, the scanner always flags: any IPv4 address not in tools/allowed-ips.txt,
 a full UUID, a vless:// link, a Reality private key line, and a PEM private key.
 Bytes are preserved apart from replacements (CRLF files stay CRLF). Binary files are skipped.
@@ -19,7 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIVATE = os.environ.get("VPN_NINJA_PRIVATE", os.path.join(ROOT, ".private"))
-MAP_FILE = os.path.join(PRIVATE, "redact-map.tsv")
+MAP_FILE = os.path.join(PRIVATE, "sealed", "redact-map.tsv")
 ALLOWED_IPS_FILE = os.path.join(ROOT, "tools", "allowed-ips.txt")
 
 IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")

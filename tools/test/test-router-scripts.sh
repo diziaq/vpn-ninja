@@ -168,7 +168,7 @@ has w5 'still CN: on a CN unit keep it as SPARE' && ok "wifi --check: a CN regio
 
 # kit-install.sh: the real kit's checksums are checked for real; apk and sing-box are stand-ins (the container is not
 # the router's package set; the real offline install of this kit was proven by tools/fetch-router-kit.sh's own test)
-kitdir="$root/.private/downloads/router-kit/apk-25.12.6"
+kitdir="$root/.private/work/downloads/router-kit/apk-25.12.6"
 if [[ -f "$kitdir/SHA256SUMS" ]]; then
   kc=$(docker run -d --network none --label vpn-ninja-test=1 "$img" sleep 600 2>/dev/null)
   docker cp "$kitdir" "$kc:/tmp/kit" >/dev/null; docker cp "$root/router/kit-install.sh" "$kc:/tmp/kit-install.sh" >/dev/null
@@ -193,7 +193,7 @@ chmod +x /stub/apk /stub/sing-box /etc/init.d/rpcd'
   [[ "$(cat "$tmp/k2.rc")" -eq 1 ]] && grep -q 'FAILED: kit files do not match their checksums' "$tmp/k2.out" && ok "kit-install: a damaged kit file stops it before installing" || { bad "kit-install damaged (exit $(cat "$tmp/k2.rc"))"; tail -n 8 "$tmp/k2.out"; }
   docker rm -f "$kc" >/dev/null 2>&1
 else
-  echo "skip kit-install: no kit in .private/downloads/router-kit/apk-25.12.6"
+  echo "skip kit-install: no kit in .private/work/downloads/router-kit/apk-25.12.6"
 fi
 
 # join-wifi.sh: scan, join (password hidden, wwan in the wan zone, online), status, forget, a missing network

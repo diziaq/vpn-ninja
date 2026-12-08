@@ -3,7 +3,7 @@
 # lib-test-xray.sh - a throwaway Xray server for the Mac link-script tests (sourced by test-smoke-links.sh,
 # test-link-monitor.sh, test-mac-probe-package.sh). Vision and XHTTP inbounds with Reality (camouflage
 # www.microsoft.com) in a container, both ports published on 127.0.0.1; test keys made here, no real secrets.
-# Needs Docker, internet (camouflage site, download source) and Xray-linux-arm64-v8a.zip under .private/downloads.
+# Needs Docker, internet (camouflage site, download source) and Xray-linux-arm64-v8a.zip under .private/work/downloads.
 # The server's freedom outbound allows Docker Desktop's host network (192.168.65.0/24: host.docker.internal) so the
 # tests can download from xs_range_server; Xray blocks private targets by default.
 # The caller sets root and tmp, and removes the container in its EXIT trap: [[ -n "$xs_cid" ]] && docker rm -f "$xs_cid".
@@ -12,8 +12,8 @@ xs_cid=""; xs_uuid=""; xs_pub=""
 xs_start() {   # VISION_PORT XHTTP_PORT -> container running, $tmp/links.txt with a Vision and an XHTTP link
   local zip keys priv
   docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-  zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
-  [[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads" >&2; exit 3; }
+  zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+  [[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/work/downloads" >&2; exit 3; }
   unzip -q -o "$zip" xray -d "$tmp/srv"
   xs_cid=$(docker run -d --label vpn-ninja-test=1 -p "127.0.0.1:$1:443" -p "127.0.0.1:$2:8443" openwrt/rootfs:aarch64_generic-25.12.6 sleep 3600)
   docker cp "$tmp/srv/xray" "$xs_cid:/usr/bin/xray" >/dev/null

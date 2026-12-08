@@ -13,13 +13,13 @@
 # restarted; -Stop; kill -9 then restart (stale lock); server down (smoke STOP, monitor x); a silent server
 # (smoke STOP within the limit); an interrupted tunnel test (evidence INCOMPLETE); no secrets in evidence.
 # Needs: Docker running, internet (apt once, camouflage site, download source, service list), and in
-# PRIVATE_DIR (default <repo>/.private)/downloads: pwsh/powershell-7.4.6-linux-arm64.tar.gz,
+# PRIVATE_DIR (default <repo>/.private)/work/downloads: pwsh/powershell-7.4.6-linux-arm64.tar.gz,
 # xray-v26.10.31/Xray-linux-arm64-v8a.zip, sing-box-1.14.7/sing-box-1.14.7-linux-arm64-musl.tar.gz.
 # Usage: bash tools/test/test-ru-probe-windows.sh [--keep] [--quick]   (--quick: skip the full tunnel test)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-priv="${PRIVATE_DIR:-$root/.private}/downloads"
+priv="${PRIVATE_DIR:-$root/.private}/work/downloads"
 pkg="$root/windows/phase2b2c-c-READY-NOT-RUN"
 image="vpn-ninja-test/pwsh-probe:24.04"
 net="vpn-ninja-ruprobe-test"

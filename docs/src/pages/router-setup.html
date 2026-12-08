@@ -240,7 +240,7 @@ footer.prov dt{font-weight:600} footer.prov dd{margin:0}
 <section id="kit" aria-labelledby="kit-h">
   <h2 id="kit-h">0. Kit and downloads (the computer, while internet works)</h2>
   <p>Needed: the router, a USB-C charger of 5 V / 3 A or more, the Ethernet cable from the box, a laptop with an Ethernet port or a USB-C Ethernet adapter (driver-free models: <code>docs/ETHERNET-ADAPTERS.md</code>), internet for the router (a cable from another router, or a Wi-Fi network you know the password of), the VLESS links from the password manager.</p>
-  <p><b>The offline kit</b> (everything this guide downloads, so the router can be set up with no internet at all) is in the project at <code>.private/downloads/router-kit/</code>:</p>
+  <p><b>The offline kit</b> (everything this guide downloads, so the router can be set up with no internet at all) is in the project at <code>.private/work/downloads/router-kit/</code>:</p>
   <ul>
     <li>the OpenWrt image and <code>openwrt-25.12.6-filogic-sha256sums</code>;</li>
     <li><code>apk-25.12.6/</code>: the 48 packages Podkop, sing-box and the web interface need on top of a fresh OpenWrt, plus Podkop's 2 files, with <code>SHA256SUMS</code> (built and installed with the network switched off in Docker by <code>bash tools/fetch-router-kit.sh</code>, 2026-12-03).</li>
@@ -391,10 +391,10 @@ iwinfo</code></pre>
   <h2 id="podkop-h">5. Podkop: send everything through the server</h2>
   <h3>Install from the offline kit (works with or without internet)</h3>
   <p><b>By script</b> (recommended), on the <b>computer</b> in the repository folder: it copies the kit, checks every file's checksum, installs without internet and proves the podkop-engine version (about 1 minute; the root password is asked twice):</p>
-<pre><code>source .private/paths.env
-bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/downloads/router-kit/apk-25.12.6</code></pre>
+<pre><code>source .private/work/paths.env
+bash mac/router-kit-install.sh --router 10.77.0.1 --kit .private/work/downloads/router-kit/apk-25.12.6</code></pre>
   <p>It must end with <code>Status:     INSTALLED: sing-box version 1.14.6-pdk-r30</code>. The same by hand: on the <b>computer</b></p>
-<pre><code>scp -O -r .private/downloads/router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
+<pre><code>scp -O -r .private/work/downloads/router-kit/apk-25.12.6 root@10.77.0.1:/tmp/kit</code></pre>
   <p>On the <b>router</b>:</p>
 <pre><code>cd /tmp/kit &amp;&amp; sha256sum -c SHA256SUMS | grep -v ': OK$'
 apk add --allow-untrusted /tmp/kit/*.apk
@@ -404,7 +404,7 @@ sing-box version | head -n 1</code></pre>
   <p>Requires internet in the router (step 3). On the <b>router</b>, set the clock (certificate checks fail without it), then install Podkop with its official script:</p>
 <pre><code>ntpd -q -p 0.openwrt.pool.ntp.org
 sh &lt;(wget -O - https://raw.githubusercontent.com/itdoginfo/podkop/refs/heads/main/install.sh)</code></pre>
-  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O .private/downloads/router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the computer, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
+  <p>The script asks in Russian whether to install the Russian translation: <b>n</b> for English, <b>y</b> for Russian. It installs <code>podkop</code>, <code>luci-app-podkop</code> and OpenWrt's <code>sing-box</code> 1.13, which <b>cannot connect to our servers</b> (L50). Replace it with podkop-engine from the kit: <code>scp -O .private/work/downloads/router-kit/podkop-engine/podkop-engine_*.apk root@10.77.0.1:/tmp/</code> on the computer, then <code>apk add --allow-untrusted /tmp/podkop-engine_*.apk</code> on the router; <code>sing-box version</code> must then show <code>1.14.6-pdk-r30</code>.</p>
   <p class="small">If the install script or the package server is unreachable, use the offline kit above instead.</p>
 
   <p><b>Browser:</b> reload, then <b>Services &rarr; Podkop</b>. In the main section:</p>

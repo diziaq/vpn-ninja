@@ -2,7 +2,7 @@
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
 # build-mac-probe.sh v1.1 - assemble a macOS probe package zip from macos-probe/<package>/.
 #
-#   tools/build-mac-probe.sh phase2b2c-c-READY-NOT-RUN --cache /path/to/.private/downloads/macos
+#   tools/build-mac-probe.sh phase2b2c-c-READY-NOT-RUN --cache /path/to/.private/work/downloads/macos
 #     -> dist/probe-phase2b2c-c-mac-ru.zip   (probe-<package>-<os>-<country>.zip, as tools/build-ru-probe.sh)
 # v1.1: zips named probe-<package>-mac-ru.zip (were mac-probe-<package>.zip).
 #
@@ -14,7 +14,7 @@
 # git-ignored. Archives missing from --cache are downloaded from the GitHub release (3 tries, 10 s apart), checked,
 # and saved into --cache.
 # Usage:  tools/build-mac-probe.sh [--package] NAME --cache DIR [--dist-dir DIR]
-#         (VPN_CACHE also supplies --cache: source .private/paths.env)
+#         (VPN_CACHE also supplies --cache: source .private/work/paths.env)
 # Exit: 0 built, 1 a check failed (checksum, download, missing file), 2 wrong usage.
 set -euo pipefail
 
@@ -22,7 +22,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
 p_def pkg   --package  pos1 text   -   "package folder under macos-probe/ (e.g. phase2b2c-c-READY-NOT-RUN)"
-p_def cache --cache    req  dir    -   "folder with the client archives (e.g. .private/downloads/macos); missing ones are downloaded into it"
+p_def cache --cache    req  dir    -   "folder with the client archives (e.g. .private/work/downloads/macos); missing ones are downloaded into it"
 p_def dist  --dist-dir opt  logdir "$root/dist" "folder for the zip"
 p_parse "$@"
 p_complete

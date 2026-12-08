@@ -4,9 +4,9 @@ These templates are committed; the files made from them are not. Nothing here ho
 
 | Template | Copy to | Holds | Committed? |
 |---|---|---|---|
-| `redact-map.tsv.example` | `.private/redact-map.tsv` | real value -> placeholder rules; the pre-commit guard blocks every one of them | no (`.private/` is ignored) |
-| `servers.md.example` | `.private/servers.md` | the real values behind each placeholder, for the person running commands | no |
-| `paths.env.example` | `.private/paths.env` | the paths the scripts take as parameters (key, known hosts, log folder, programs); loaded with `source` | no |
+| `redact-map.tsv.example` | `.private/sealed/redact-map.tsv` | real value -> placeholder rules; the pre-commit guard blocks every one of them | no (`.private/` is ignored) |
+| `servers.md.example` | `.private/sealed/servers.md` | the real values behind each placeholder, for the person running commands | no |
+| `paths.env.example` | `.private/work/paths.env` | the paths the scripts take as parameters (key, known hosts, log folder, programs); loaded with `source` | no |
 | `settings.local.json.example` | `.claude/settings.local.json` | this machine's Claude Code permissions (paths to local tools, Docker, extra folders) | no (ignored) |
 
 The shared Claude Code settings are `.claude/settings.json` (committed): read-only git and lint commands are
@@ -25,8 +25,8 @@ allowed; push, `git add -A`/`.`, `commit -a` and `--no-verify` are denied. Put a
    templates:
 
        mkdir -p .private
-       cp tools/templates/redact-map.tsv.example .private/redact-map.tsv
-       cp tools/templates/servers.md.example .private/servers.md
+       cp tools/templates/redact-map.tsv.example .private/sealed/redact-map.tsv
+       cp tools/templates/servers.md.example .private/sealed/servers.md
 
    Then replace every example value with the real one (server addresses and hostnames from the hoster's panel,
    the rest from the password manager). Keep the placeholders on the right-hand side unchanged.

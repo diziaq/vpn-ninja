@@ -162,7 +162,7 @@ Each stands for a value of your own, spelled the same on every page. Lower-case 
 | `<CAMOUFLAGE_SITE>` | The server's [camouflage site](#t-camouflage-site), a host name. |
 | `<VLESS_LINK>` | One of the server's [VLESS links](#t-vless-link); never shown, only named: it lives in the password manager. |
 | `<SSH_KEY>` | Path of your private [SSH key](#t-ssh-key) on the computer, for example `.private/vpn_servers`. |
-| `<KNOWN_HOSTS>` | Path of the [known-hosts file](#t-known-hosts), for example `.private/known_hosts`; created on first contact. |
+| `<KNOWN_HOSTS>` | Path of the [known-hosts file](#t-known-hosts), for example `.private/work/known_hosts`; created on first contact. |
 | `<LOG_DIR>` | The [log folder](#t-log-dir), for example `.private/logs`. |
 | `<LINKS_FILE>` | A private file of links, one per line, for a test script, for example `~/vpn-field/links.txt`; deleted after the test. |
 | `<BIN_DIR>` | The folder with client programs for `mac/diagnose-links.sh`, for example v2rayN's own `bin` folder. |
@@ -170,7 +170,7 @@ Each stands for a value of your own, spelled the same on every page. Lower-case 
 | `<COUNTRY>` | The two-letter [country code](#t-country-code) of the country the travel router is in now. |
 | `<WIFI_NAME>` | The name of the travel router's own Wi-Fi. |
 | `<HOME_WIFI_NAME>` | The name of another Wi-Fi the travel router takes its internet from ([repeater](#t-repeater)). |
-| `<KIT_DIR>` | The [offline router kit](#t-offline-router-kit) folder, for example `.private/downloads/router-kit/apk-25.12.6`. |
+| `<KIT_DIR>` | The [offline router kit](#t-offline-router-kit) folder, for example `.private/work/downloads/router-kit/apk-25.12.6`. |
 | `<ENGINE_APK>` | The [podkop-engine](#t-podkop-engine) `.apk` from the kit. |
 | `<UPSTREAM_TGZ>` | The upstream [sing-box](#t-sing-box) release archive for linux-arm64-musl. |
 | `<FLAG>` | Part of a variable name `VPN_<FLAG>`: a script's flag in capitals ([parameter](#t-parameter)). |

@@ -7,8 +7,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 T="$(mktemp -d)"
 trap 'rm -rf -- "$T"' EXIT
 export VPN_NINJA_PRIVATE="$T/private"
-mkdir -p "$VPN_NINJA_PRIVATE"
-printf '%s\t%s\n' '203\.0\.113\.7' '<SERVER_X_IP>' '(?i)acme corp' 'the employer' > "$VPN_NINJA_PRIVATE/redact-map.tsv"
+mkdir -p "$VPN_NINJA_PRIVATE/sealed"
+printf '%s\t%s\n' '203\.0\.113\.7' '<SERVER_X_IP>' '(?i)acme corp' 'the employer' > "$VPN_NINJA_PRIVATE/sealed/redact-map.tsv"
 P="python3 $ROOT/tools/privacy.py"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 # Sample values are assembled at runtime so this file itself passes the commit guard.
@@ -29,7 +29,7 @@ grep -q 'IPv4 not in' "$T/scan1.log" || fail "unknown IPv4 not reported"
 $P scan "$T/out.txt" > "$T/scan2.log" 2>&1 || fail "scanner blocked a clean file: $(cat "$T/scan2.log")"
 
 # 2b. a network-prefix rule must not leave the rest of the address behind; the scanner blocks such leftovers
-printf '%s\t%s\n' '198\.51\.' '<X_NET>' >> "$VPN_NINJA_PRIVATE/redact-map.tsv"
+printf '%s\t%s\n' '198\.51\.' '<X_NET>' >> "$VPN_NINJA_PRIVATE/sealed/redact-map.tsv"
 printf 'from 198.51.%s.4 port 22\n' "$((50 * 2))" > "$T/net.txt"
 $P redact "$T/net.txt" "$T/net-out.txt"
 [ "$(cat "$T/net-out.txt")" = "from <X_NET> port 22" ] || fail "prefix rule left digits: $(cat "$T/net-out.txt")"
@@ -51,7 +51,7 @@ $P redact "$T/home.txt" "$T/home-out.txt"
 [ "$(cat "$T/home-out.txt")" = "Identity file ~/.ssh/k not found" ] || fail "home path kept: $(cat "$T/home-out.txt")"
 
 # 3. generic checks work without any map
-rm "$VPN_NINJA_PRIVATE/redact-map.tsv"
+rm "$VPN_NINJA_PRIVATE/sealed/redact-map.tsv"
 printf 'id %s\n' "$uuid" > "$T/uuid.txt"
 if $P scan "$T/uuid.txt" > "$T/scan3.log" 2>&1; then fail "UUID not blocked without map"; fi
 grep -q 'missing' "$T/scan3.log" || fail "missing-map warning not shown"

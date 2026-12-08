@@ -4,7 +4,7 @@
 # with short cycles: pass with the large download, second start refused, --stop, server down and back, a crashed
 # local client restarted, Ctrl+C, kill, closed window (HUP), a monitor killed hard (-9) and its PID file taken over,
 # no links, no secrets in output or evidence. The "direct" control is a local web server (no request leaves this Mac
-# without the tunnel). Needs Docker, internet (through the test server) and .private/downloads/macos/.
+# without the tunnel). Needs Docker, internet (through the test server) and .private/work/downloads/macos/.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -22,7 +22,7 @@ trap cleanup EXIT
 fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
-bin="$root/.private/downloads/macos"
+bin="$root/.private/work/downloads/macos"
 M="$root/mac/link-monitor.sh"
 
 echo "Throwaway Xray server..."

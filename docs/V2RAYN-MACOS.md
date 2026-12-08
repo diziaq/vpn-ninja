@@ -15,7 +15,7 @@ on your screen, the agent corrects this page.
 The repository keeps a checked copy (download and checksum verified on 2026-12-05). In Terminal, repository folder:
 
 ```
-shasum -a 256 -c .private/downloads/macos/v2rayN-7.25.6/SHA256SUMS
+shasum -a 256 -c .private/work/downloads/macos/v2rayN-7.25.6/SHA256SUMS
 ```
 
 - Success: `v2rayN-macos-arm64.dmg: OK` (Apple silicon; an Intel-based macOS computer needs `v2rayN-macos-64.dmg` from the
@@ -25,7 +25,7 @@ shasum -a 256 -c .private/downloads/macos/v2rayN-7.25.6/SHA256SUMS
 ## 2. Install
 
 ```
-open .private/downloads/macos/v2rayN-7.25.6/v2rayN-macos-arm64.dmg
+open .private/work/downloads/macos/v2rayN-7.25.6/v2rayN-macos-arm64.dmg
 ```
 
 Drag **v2rayN** into **Applications**, close the window, then (the app is not signed, so macOS would call it

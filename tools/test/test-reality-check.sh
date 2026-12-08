@@ -4,7 +4,7 @@
 # Cases: a healthy server (camouflage reachable): OK, exit 0; the fault seen on server C on 2026-12-05 (the
 # camouflage target cannot be reached from the server, ports still open): PROBLEM naming the port and the cause,
 # exit 1; a config without Reality: exit 2. The script is sent the way mac/run-on-server.sh sends it (with
-# params.sh beside it). Needs Docker, internet (the camouflage site) and the Xray linux-arm64 zip in .private/downloads.
+# params.sh beside it). Needs Docker, internet (the camouflage site) and the Xray linux-arm64 zip in .private/work/downloads.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -18,8 +18,8 @@ fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
-[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/downloads" >&2; exit 3; }
+zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+[[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/work/downloads" >&2; exit 3; }
 unzip -q -o "$zip" xray -d "$tmp"
 docker build -q -t "$image" -f "$root/tools/test/docker/ubuntu-systemd.Dockerfile" "$root/tools/test/docker" >/dev/null
 cid=$(docker run -d --label vpn-ninja-test=1 "$image" sleep 1800)

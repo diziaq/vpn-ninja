@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build-probe.py v1.1 - build a probe bundle zip for exactly one OS from probe/.
+"""build-probe.py v1.2 - build a probe bundle zip for exactly one OS from probe/.
 
     python3 tools/build-probe.py phase2b2c-c [--os win|mac|linux] [--arch both|arm64|x64] [--private DIR] [--dist-dir DIR]
       win              -> dist/probe-<package>-win-<country>.zip          (x64 programs only)
@@ -16,10 +16,11 @@ which bundle to build when it runs elsewhere), README.txt and README-RU.txt writ
 launcher of this OS (START.cmd, START.command or start.sh), an empty evidence/, and bin/<os>-<cpu>/ with the
 official client release archives, each checked against the SHA-256 pinned in probe/probe_lib/bins.json (the
 file the probe's own check reads). Text files of a Windows bundle have CRLF line ends.
-Archives come from <private>/downloads (any subfolder; the copy whose checksum matches the pin is used); a
+Archives come from <private>/work/downloads (any subfolder; the copy whose checksum matches the pin is used); a
 missing one is downloaded from its GitHub release (3 tries, 10 s apart), verified and saved into
-<private>/downloads/probe-bin/ with its SHA256SUMS line. Zips and binaries are never committed (dist/ is ignored).
+<private>/work/downloads/probe-bin/ with its SHA256SUMS line. Zips and binaries are never committed (dist/ is ignored).
 --private defaults to <repo>/.private, and from a git worktree to the main checkout's .private.
+v1.2: archives from <private>/work/downloads (the private folder's sealed/work layout).
 v1.1: one OS per bundle (no --os all), --arch both|arm64|x64, OS and CPU asked when not given, per-OS READMEs,
       bundle.json (the sets the bundle holds; the probe's check names the bundle to build when they do not fit).
 Exit: 0 built, 1 a check failed (checksum, download, missing file, a link in the template), 2 wrong usage.
@@ -207,7 +208,7 @@ def main(argv=None):
     ap.add_argument("--os", choices=[o for o, _ in OSES], help="win, mac or linux (asked when not given)")
     ap.add_argument("--arch", choices=["both", "arm64", "x64"], help="macOS and Linux: both, arm64 or x64 (asked when "
                     "not given); Windows: x64 only")
-    ap.add_argument("--private", default=None, help="the private folder with downloads/ (default: .private)")
+    ap.add_argument("--private", default=None, help="the private folder with work/downloads/ (default: .private)")
     ap.add_argument("--dist-dir", default=os.path.join(ROOT, "dist"), help="folder for the zip")
     a = ap.parse_args(argv)
     pkg_dir = os.path.join(PROBE, "packages", a.package)
@@ -223,7 +224,7 @@ def main(argv=None):
         ini_text = f.read()
     if re.search(r"vless://[0-9a-fA-F]", ini_text):
         fail("%s holds a link; the template must hold placeholders only" % ini)
-    downloads = os.path.join(a.private or default_private(), "downloads")
+    downloads = os.path.join(a.private or default_private(), "work", "downloads")
     pins = load_pins()
     win = os_name == "win"
     sets = bundle_sets(os_name, arch)

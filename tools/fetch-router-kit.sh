@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fetch-router-kit.sh v1.1 - build the offline package kit for the GL-MT3000 router and prove it installs offline.
+# fetch-router-kit.sh v1.2 - build the offline package kit for the GL-MT3000 router and prove it installs offline.
 #
 # The router runs official OpenWrt (aarch64_cortex-a53, target mediatek/filogic). Podkop and the web interface need
 # packages that are not in the stock image; on a router without (working) internet they cannot be downloaded.
@@ -7,10 +7,11 @@
 #   1. builds the router's stock package set (OpenWrt's image profile for glinet_gl-mt3000) in a container root;
 #   2. asks apk what Podkop, its web page and LuCI (the web interface) add on top of it, and downloads exactly those;
 #   3. installs stock + kit in a second container with networking OFF and no package sources (as on the router);
-#   4. writes the kit to .private/downloads/router-kit/apk-<release>/ with SHA256SUMS and PACKAGES.txt.
-# v1.1: podkop-engine (from .private/downloads/router-kit/podkop-engine/, checksum-verified) replaces OpenWrt's
+#   4. writes the kit to .private/work/downloads/router-kit/apk-<release>/ with SHA256SUMS and PACKAGES.txt.
+# v1.2: the kit lives in .private/work/downloads/router-kit (the private folder's sealed/work layout).
+# v1.1: podkop-engine (from .private/work/downloads/router-kit/podkop-engine/, checksum-verified) replaces OpenWrt's
 #       sing-box, which cannot pass Reality on Xray 26.9.8+ (LESSONS L50); the offline test requires sing-box >= 1.14.
-# Needs: Docker, the two Podkop files already in .private/downloads/router-kit/ (podkop-*.apk, luci-app-podkop-*.apk).
+# Needs: Docker, the two Podkop files already in .private/work/downloads/router-kit/ (podkop-*.apk, luci-app-podkop-*.apk).
 #
 # Usage (from the repository root):  bash tools/fetch-router-kit.sh [--release 25.12.6]
 # Containers carry the label vpn-ninja-test=1 and are removed at the end, also after a failure.
@@ -28,7 +29,7 @@ done
 [[ "$RELEASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: --release '$RELEASE' is not like 25.12.6" >&2; exit 2; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-kitdir="$root/.private/downloads/router-kit"
+kitdir="$root/.private/work/downloads/router-kit"
 out="$kitdir/apk-$RELEASE"
 image="openwrt/rootfs:aarch64_generic-$RELEASE"   # same CPU architecture; the router's own packages are installed into it
 base="https://downloads.openwrt.org/releases/$RELEASE"

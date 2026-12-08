@@ -15,8 +15,8 @@
   script version, and rename it to `-EXECUTED` once its evidence is in.
 - In git these are **redacted copies**: real server addresses, hostnames and the Russian PC's location are
   replaced by placeholders (`<SERVER_A_IP>`, ...). The exact files and the zips as delivered are in
-  `.private/archive/vpn-russia-materials/windows/` (local only, not in git). A package that needs a real
-  value (for example `servers.txt`) gets it filled in from `.private/servers.md` when the zip is built.
+  `.private/sealed/archive/vpn-russia-materials/windows/` (local only, not in git). A package that needs a real
+  value (for example `servers.txt`) gets it filled in from `.private/sealed/servers.md` when the zip is built.
 - Zips and binaries are never committed. Build a zip with `tools/build-ru-probe.sh <folder>`: it adds
   `bin/xray.exe` from the pinned, checksum-verified Xray release (and `bin/sing-box.exe` from the pinned sing-box
   release when the folder holds a `needs-sing-box` file) and writes `dist/probe-<name>-win-ru.zip` (v1.2; zips built earlier were named `ru-probe-<name>.zip`, as in the rows above).

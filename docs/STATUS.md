@@ -2,7 +2,7 @@
 
 Terms: [glossary](GLOSSARY.md).
 
-Real addresses, hostnames and the camouflage site are placeholders here; real values: `.private/servers.md`.
+Real addresses, hostnames and the camouflage site are placeholders here; real values: `.private/sealed/servers.md`.
 
 ## Gates
 
@@ -21,7 +21,7 @@ Real addresses, hostnames and the camouflage site are placeholders here; real va
 
 **Disposed (user, 2026-12-07):** not renewed (D-23); the address is no longer ours and may go to another customer.
 Never connect to it, list it in a client, router or check, or allow it anywhere; its links and SSH host key are void.
-Its redaction rules stay in `.private/redact-map.tsv` so old evidence stays redacted.
+Its redaction rules stay in `.private/sealed/redact-map.tsv` so old evidence stays redacted.
 
 **Not renewed (D-23, 2026-12-03):** period ends 2026-12-04; server C takes over. Load tests 2026-12-03: 2 GB at
 32.6 Mbit/s on one stream (74 % of direct), 55.2 Mbit/s on four, server stable.
@@ -99,7 +99,7 @@ Both label photos genuine-looking (GL-MT3000, CN, MAC prefix 94:83:C4). **First 
 (`docs/history/BERYL-7C95-STOCK-INSPECTION.md`): stock GL.iNet firmware (OpenWrt 21.02-SNAPSHOT, kernel 5.4), board
 `glinet,mt3000-snand`, country code CN, 491 MB RAM, admin page at 192.168.8.1. OpenWrt 25.12.6's image lists
 `glinet,mt3000-snand` among its supported devices, so the stock Local Upgrade (path A) should accept it. No hardware test before departure. Manual setup: Router setup tab of `docs/index.html` (OpenWrt 25.12.6 + Podkop 0.7.24; image and
-packages cached in `.private/downloads/router-kit/`). Arrival check: Router arrival check tab.
+packages cached in `.private/work/downloads/router-kit/`). Arrival check: Router arrival check tab.
 
 **Names (user, 2026-12-06):** BERYL-7C95, BERYL-150F, TPLINK-2195 ([glossary](GLOSSARY.md#g-units)).
 **BERYL-7C95 set up and verified (2026-12-06):** OpenWrt 25.12.6 (flashed earlier through its own Wi-Fi), own LAN

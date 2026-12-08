@@ -28,10 +28,11 @@ otherwise miss.
 
 - **MODE switch sides:** which physical side reports `pressed` is unknown until BERYL-150F step 3 (`mode-switch.sh
   -- --show`); record it in `router/mode-switch.sh`'s header and the cookbook once known.
-- **`.private/redact-map.tsv` is read-only** (all `.private/` files are, `docs/PRIVATE-FOLDER.md`); the agent's write was
-  refused. Two MAC address rules (BERYL-7C95's own and TPLINK-2195's WAN) are still to be added: the user runs
-  `chmod u+w .private/redact-map.tsv`, then the agent appends rules built from
-  `.private/evidence-raw/router-unit1-2026-12-06/home-network-values.md` without printing values. Rules must be exact
+- **`.private/sealed/redact-map.tsv` is locked** (all of `sealed/` is, `docs/PRIVATE-FOLDER.md`), and the agent never writes
+  in `.private/`. Two MAC address rules (BERYL-7C95's own and TPLINK-2195's WAN) are still to be added: the agent
+  drafts the two lines from `.private/sealed/evidence-raw/router-unit1-2026-12-06/home-network-values.md` (still there after the 2026-12-08 trim) without
+  printing values (it tells the user which lines of that file they are), and the user adds them after
+  `bash tools/private-lock.sh unlock --private .private sealed/redact-map.tsv`. Rules must be exact
   addresses: a generic MAC rule would make the pre-commit scan block every `AA:BB:CC:DD:EE:FF` example.
 - **`.gitignore`:** the user removed `**/.passwords.txt`; the agent restored it (a clone without the user's global
   ignore would expose a `.passwords.txt`). The user may still want it gone: ask only if it comes up.
@@ -66,8 +67,8 @@ otherwise miss.
 - The **privacy hook** blocks IPv4s not in `tools/allowed-ips.txt`: use `192.0.2.x`, `198.51.100.x` in tests.
 - Test switches: `GUIDE_NO_TTY=1` and `GUIDE_TICK=0` (router-guide.sh), `SPEED_SERIES_NAP=0` (speed-series.sh),
   `RUN_ON_ROUTER_NO_TTY` (run-on-router.sh).
-- The sandbox refuses new folders in some `.private/` places (`.private/notes` failed); `.private/evidence-raw/<topic>/`
-  works.
+- The agent writes nothing in `.private/` (user, 2026-12-08): scripts' logs go to `.private/work/logs/`, the user seals
+  them into `sealed/evidence-raw/` with `tools/private-lock.sh seal` once redacted and committed.
 - `tools/test/test-server-scripts.sh` and two older test files carry info-level shellcheck notes (SC2015/SC2016),
   older than this session; the files changed this session are clean.
 

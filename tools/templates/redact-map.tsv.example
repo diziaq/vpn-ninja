@@ -1,4 +1,4 @@
-# TEMPLATE for .private/redact-map.tsv. Copy it there and replace every example value with a real one.
+# TEMPLATE for .private/sealed/redact-map.tsv. Copy it there and replace every example value with a real one.
 # The real file is never committed (.private/ is git-ignored).
 #
 # Format: one rule per line, <python regex> TAB <replacement>. Lines starting with # are comments.

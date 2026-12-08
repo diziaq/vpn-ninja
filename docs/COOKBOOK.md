@@ -1,11 +1,11 @@
 # Cookbook: small maintenance tasks, one recipe each
 
 For the user. Each recipe: **By script** (in this repository's folder on the computer; load the paths once per Terminal
-window with `source .private/paths.env`) and **By hand** (any computer with a terminal and a browser, nothing else
+window with `source .private/work/paths.env`) and **By hand** (any computer with a terminal and a browser, nothing else
 needed), then **Check**. Some tasks have only the manual way.
 
 Before any router task: the computer on the router (cable in a LAN socket, or the WORK Wi-Fi), VPN apps quit.
-Addresses: router `10.77.0.1`; a server `<server>` (from the password manager or `.private/servers.md`).
+Addresses: router `10.77.0.1`; a server `<server>` (from the password manager or `.private/sealed/servers.md`).
 Always: **never unplug the router's power** while it writes (the network cable is always safe); passwords, keys and
 links only in the password manager. Words: **ssh** = commands on the router or server from your terminal; **LuCI** =
 the router's web page `http://10.77.0.1`.
@@ -164,7 +164,7 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 - **By hand:** LuCI &rarr; System &rarr; System &rarr; General &rarr; Timezone.
 
 ### Web page language (Russian)
-- **By hand:** LuCI &rarr; System &rarr; System &rarr; Language and Style. Podkop's own page in Russian: on the computer `scp -O .private/downloads/router-kit/luci-i18n-podkop-ru-0.7.24.apk root@10.77.0.1:/tmp/`, then on the router `apk add --allow-untrusted /tmp/luci-i18n-podkop-ru-0.7.24.apk`.
+- **By hand:** LuCI &rarr; System &rarr; System &rarr; Language and Style. Podkop's own page in Russian: on the computer `scp -O .private/work/downloads/router-kit/luci-i18n-podkop-ru-0.7.24.apk root@10.77.0.1:/tmp/`, then on the router `apk add --allow-untrusted /tmp/luci-i18n-podkop-ru-0.7.24.apk`.
 
 ### The lights
 - **By hand:** LuCI &rarr; System &rarr; LED Configuration (e.g. a light off at night).
@@ -179,14 +179,14 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 
 ## Server
 
-`ssh` to a server needs the project's key: `ssh -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts root@<server>` (written below as **ssh-server**).
+`ssh` to a server needs the project's key: `ssh -i .private/sealed/secrets/vpn_servers -o UserKnownHostsFile=.private/work/known_hosts root@<server>` (written below as **ssh-server**).
 
 ### Show the server's current links
 - **By hand:** `ssh-server cat /root/vpn-links.txt` (on your screen only) &rarr; copy both lines into the password manager.
 
 ### New keys and new links (a link may have leaked)
 - **By script:** `bash mac/run-on-server.sh --name C --ip <server> --script server/rotate-keys.sh` (new client ID, Reality keys, short ID, XHTTP path; the old links stop at once).
-- **By hand:** copy the script and run it: `scp -i .private/secrets/vpn_servers -o UserKnownHostsFile=.private/known_hosts server/rotate-keys.sh root@<server>:/root/`, then `ssh-server bash /root/rotate-keys.sh`.
+- **By hand:** copy the script and run it: `scp -i .private/sealed/secrets/vpn_servers -o UserKnownHostsFile=.private/work/known_hosts server/rotate-keys.sh root@<server>:/root/`, then `ssh-server bash /root/rotate-keys.sh`.
 - **Then:** show the links (above); update the password manager, v2rayN, the router (new link recipe), sing-box configs.
 - **Check:** a client with the new link works; the old one does not.
 
@@ -241,7 +241,7 @@ Any browser change: LuCI, log in as root, change, **Save &amp; Apply**. Wi-Fi ch
 - **Check:** `dig +short TXT o-o.myaddr.l.google.com` no longer prints your provider's resolver (compare once with the VPN off).
 
 ### A sing-box config from a link
-- **By script:** `bash mac/vless-to-singbox.sh --fingerprint firefox - > .private/secrets/<name>.json` &rarr; paste the link, Enter, Ctrl+D (Docker running). Run with v2rayN quit: `sudo sing-box run -c .private/secrets/<name>.json`.
+- **By script:** `bash mac/vless-to-singbox.sh --fingerprint firefox - > .private/sealed/secrets/<name>.json` &rarr; paste the link, Enter, Ctrl+D (Docker running). Run with v2rayN quit: `sudo sing-box run -c .private/sealed/secrets/<name>.json`.
 - **By hand:** not practical; use v2rayN instead (add the link, Tun on).
 
 ### Failures that come and go

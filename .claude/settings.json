@@ -23,7 +23,7 @@
       "Bash(git commit -n *)",
       "Bash(git commit --no-verify *)",
       "Read(./.private/**/secrets/**)",
-      "Edit(./.private/archive/**)"
+      "Edit(./.private/sealed/archive/**)"
     ]
   }
 }

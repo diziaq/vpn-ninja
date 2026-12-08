@@ -20,7 +20,7 @@ find it until step 5 tells you otherwise.
   (`bash mac/vless-to-singbox.sh - > <file>`; keep it in the password manager), saved here as
   `~/vpn-field/singbox-C-443.json` (and so on).
 - `~/vpn-field/links.txt`: the links to test, one per line, from the password manager. Delete it at the end.
-- For step 3 only: this must be the computer with the servers' SSH key (`.private/secrets/vpn_servers`).
+- For step 3 only: this must be the computer with the servers' SSH key (`.private/sealed/secrets/vpn_servers`).
 
 **0b. Run** in Terminal, in the repository folder. It sets the log folder and the program folder for every script in
 this window (repeat it in every new Terminal window):
@@ -30,7 +30,7 @@ mkdir -p ~/vpn-field/logs && export VPN_LOG_DIR=~/vpn-field/logs VPN_BIN_DIR="$H
 ```
 
 On the computer with the SSH key, load the key settings first, then the same line again (it overrides the log folder):
-`source .private/paths.env`.
+`source .private/work/paths.env`.
 
 ## 1. This network without any VPN (the baseline)
 
@@ -71,7 +71,7 @@ hangs, step 3), and a real tunnel per client and fingerprint with the exit addre
 ## 3. The servers themselves (only on the computer with the SSH key)
 
 **3a. Prepare: VPN either way** (SSH works through it or without it; the check is read-only). The server's address
-from `.private/servers.md`. Do this for each server, and always when step 2 or 4 fails for one server only.
+from `.private/sealed/servers.md`. Do this for each server, and always when step 2 or 4 fails for one server only.
 
 **3b. Run** (for server C; for A use `--name A` and A's address):
 ```

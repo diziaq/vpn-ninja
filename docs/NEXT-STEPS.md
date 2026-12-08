@@ -63,7 +63,7 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
 ## 0b. Router: sing-box version (L50, found 2026-12-03)
 
 - OpenWrt 25.12.6's sing-box 1.13.21 cannot connect to our Xray 26.9.8+ servers (Reality). Upstream sing-box 1.14.7
-  (`linux-arm64-musl`, in `.private/downloads/sing-box-1.14.7/`, digest checked) passes in Docker.
+  (`linux-arm64-musl`, in `.private/work/downloads/sing-box-1.14.7/`, digest checked) passes in Docker.
 - Done 2026-12-05: the offline kit carries **podkop-engine 1.14.6-r30** (Podkop's recommended build) instead of
   sing-box 1.13; the router guide installs it. Still open: the test from a Russian connection (one report of
   sing-box 1.14.5 failing on some Russian networks).
@@ -83,15 +83,15 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
 ## 1. Server B (unblocked by D-17)
 
 - Buy Webdock VPS Essential, Denmark, monthly, **clean Ubuntu 24.04** image, SSH key
-  `.private/secrets/vpn_servers.pub` (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
+  `.private/sealed/secrets/vpn_servers.pub` (D-21). If its address fails 2a: HostHatch Sweden/Netherlands, then Vultr Stockholm (hourly; destroy and
   recreate). Register from normal Georgian internet, no VPN, GlobalProtect disconnected (D-14).
-- On purchase: add B's address and host to `.private/servers.md` and `.private/redact-map.tsv` before any commit.
+- On purchase: add B's address and host to `.private/sealed/servers.md` and `.private/sealed/redact-map.tsv` before any commit.
 - **Follow `docs/NEW-SERVER.md`** (steps 0-15; Phase 2a, step 10, is needed for B). Summary of the order, each from the computer with `bash mac/run-on-server.sh B <ip> server/<script>.sh [options]`:
   `harden-server.sh` (baseline; asks before upgrade, SSH, firewall, reboot), then Phase 2a, then
   `setup-server.sh` v1.5 (port check L27, access log off L43), then `bash mac/check-server.sh` (values from runbook step 0).
 - Phase 2a for B: `server/test-web-start.sh` on B; new package `windows/phase2a-b-READY-NOT-RUN/` copied from
   `phase2a-EXECUTED` with `servers.txt` = `B <ip> <note>` (real IP filled in at build time from
-  `.private/servers.md`; never committed).
+  `.private/sealed/servers.md`; never committed).
 - If PASS: `server/test-web-stop.sh`, then `setup-server.sh` v1.5 on B, then Phase 2b + monitor with B's links (package copied from
   `phase2b2c-EXECUTED`; consider monitor v1.2 first, item 2).
 - Accept (G2 complete): at least one Vision variant passes on B; monitor >= 3 h incl. evening >= 97 % on B.

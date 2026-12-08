@@ -2,7 +2,7 @@
 # lib-ssh.sh v2.0 - shared SSH parameters and settings for scripts on the computer (sourced, not run).
 # Declares the parameters every SSH-using script needs (with lib/params.sh): --name, --ip (also as the first two
 # plain arguments), --key, --known-hosts, --log-dir. Nothing has a default: values come from the command line,
-# from VPN_<FLAG> environment variables (e.g. after "source .private/paths.env"), or from pre-flight questions.
+# from VPN_<FLAG> environment variables (e.g. after "source .private/work/paths.env"), or from pre-flight questions.
 # After p_complete, vpn_ssh_setup builds VPN_SSH_OPTS and VPN_LOG_DIR from them.
 # shellcheck disable=SC2034,SC2154  # variables are used by the sourcing scripts; parameters are set by lib/params.sh
 # no test of its own: covered by tools/test/test-check-server.sh, test-run-on-server.sh, test-login-test.sh.

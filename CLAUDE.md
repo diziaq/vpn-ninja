@@ -33,20 +33,24 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 - **Never commit** real addresses, hostnames, the camouflage site, employer hosts, names, the probe PC's location,
   client IDs, keys or links. Committed files use placeholders: `<SERVER_A_IP>`, `<SERVER_A_HOST>`, `srvA`,
   `<CAMOUFLAGE_A>`, `<EMPLOYER_GP_PORTAL>`, `<RU-PC town>`, `the employer`, `the user`, ...
-- Real values live in **`.private/`** (git-ignored): `servers.md` (what each placeholder means), `redact-map.tsv`
-  (rules), `archive/` (the original folder with exact packages and zips), `evidence-raw/`. Read them when you need
+- Real values live in **`.private/`** (git-ignored): two folders: **`sealed/`** (locked: `secrets/`, `servers.md` (what each
+  placeholder means), `redact-map.tsv` (rules), `evidence-raw/`, `billing/`, `archive/` (two early snapshot zips)) and
+  **`work/`** (writable: `downloads/`, `logs/` (every script's log folder), `known_hosts`, `paths.env`). Read them when you need
   a real value for a command you give the user; never copy them into a tracked file or a commit message.
   What each path holds, who reads it, and when a file may be deleted: `docs/PRIVATE-FOLDER.md` (files there are
   read-only; delete only content-proven duplicates).
 - The **pre-commit hook** (`git config core.hooksPath tools/git-hooks`; check it is set) runs
   `tools/privacy.py scan --staged` and blocks private values, unknown IPv4s, UUIDs, vless links, private keys and
   binaries. Never bypass it (`--no-verify` is denied in `.claude/settings.json`). If it blocks, redact.
-- New evidence: save the raw file to `.private/evidence-raw/`, then
-  `python3 tools/privacy.py redact .private/evidence-raw/<f> evidence/<f>`.
-- A new server, domain or person: add a map line to `.private/redact-map.tsv` **before** committing anything that
+- New evidence: scripts write raw logs to `.private/work/logs/` (a file returned from the Russian PC: the user saves it
+  there); the agent runs `python3 tools/privacy.py redact .private/work/logs/<f> evidence/<f>`, commits, and then
+  the user seals the raw log: `bash tools/private-lock.sh seal --private .private work/logs/<f>`. **The agent never
+  writes, moves or deletes anything in `.private/`** (user, 2026-12-08): it reads and recommends; the user locks and
+  unlocks with `tools/private-lock.sh` (`docs/PRIVATE-FOLDER.md`).
+- A new server, domain or person: add a map line to `.private/sealed/redact-map.tsv` **before** committing anything that
   mentions it. New machine setup: `tools/templates/README.md`.
 - Secrets (vless links, passwords, private keys) never go into chat, evidence or files: password manager only.
-  The `secrets/` subfolder of the old working folder is off-limits to the agent.
+  `.private/sealed/secrets/` is off-limits to the agent.
 
 ## Environment and access
 
@@ -56,12 +60,12 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   disables its extension or enforcement (D-16, L15); check `route -n get <ip>` first (L14); GitHub downloads may
   fail while GP is on (L16).
 - The agent's guard **forbids remote shells**: the user runs every server command; you give them one at a time.
-  The SSH key lives in **`.private/secrets/vpn_servers`** (passphrase; `ssh-add --apple-use-keychain
-  .private/secrets/vpn_servers`), known hosts in `.private/known_hosts`. Never copy or link keys into HOME;
-  the agent passes the path but never reads, prints or copies the files in `.private/secrets/`.
+  The SSH key lives in **`.private/sealed/secrets/vpn_servers`** (passphrase; `ssh-add --apple-use-keychain
+  .private/sealed/secrets/vpn_servers`), known hosts in `.private/work/known_hosts`. Never copy or link keys into HOME;
+  the agent passes the path but never reads, prints or copies the files in `.private/sealed/secrets/`.
 - The Russian PC is reached by the user over Remote Desktop only (short sessions; no admin; never a full-tunnel
   VPN there, it cuts Remote Desktop: local SOCKS proxy mode only).
-- Writes inside this repository are allowed; old paths on `/Volumes/...` are archived in `.private/archive/`.
+- Writes inside this repository are allowed; old paths on `/Volumes/...` are archived in `.private/sealed/archive/`.
 
 ## Working conventions
 
@@ -89,7 +93,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    `docs/GLOSSARY.md` (add the term there if missing), or to the page that defines or creates it (user, 2026-12-03).
 6. **Parameters** (user, 2026-12-05): every script takes all inputs as parameters (flags, also positional where
    documented) via `lib/params.sh`: missing required values are asked one by one before anything runs (exit 2 without
-   a terminal), `VPN_<FLAG>` environment variables also supply them (`source .private/paths.env`, template in
+   a terminal), `VPN_<FLAG>` environment variables also supply them (`source .private/work/paths.env`, template in
    `tools/templates/paths.env.example`), and the script prints one line with every parameter as used. No script
    reads `.private/` by default; outputs go to stdout or to a path given as a parameter (`--log-dir`, `--out`).
 7. **Checks only through committed scripts** (user, 2026-12-05): the agent runs no ad-hoc probes (no inline curl, dig,
@@ -140,9 +144,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   settings), `commands.md` (Mac-side commands).
 - `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
   `tools/test/test-params.sh`).
-- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `private-lock.sh` (the private folder's sealed/work layout: status, lock, unlock, seal, migrate), `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
-- `.private/` (not in git): real values, original archive, raw evidence, and `downloads/` (verified Xray releases
-  for Windows and linux-arm64, the PowerShell linux-arm64 tarball for Docker tests; the package builder uses this cache
-  first, so builds work while GitHub is unreachable).
+- `.private/` (not in git): `sealed/` (locked: real values, raw evidence, archive, the SSH key) and `work/` (writable:
+  `downloads/` with verified program releases, used first by the builders and tests so they work while GitHub is
+  unreachable; `logs/`; `known_hosts`; `paths.env`). Layout and locks: `tools/private-lock.sh`.

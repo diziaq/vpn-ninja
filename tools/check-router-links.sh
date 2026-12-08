@@ -1,11 +1,12 @@
 #!/bin/sh
-# check-router-links.sh v1.1 - can this network reach every web address the router setup uses?
+# check-router-links.sh v1.2 - can this network reach every web address the router setup uses?
 # POSIX sh, not bash: it also runs on the router itself (OpenWrt has no bash; it has uclient-fetch as wget).
 # Run it from the network where the router will work (on a laptop there, or on the router after step 3 of the
 # router setup). For each address it prints OK or FAIL and, on FAIL, the emergency copy in the offline kit.
 #
 # Usage:  sh tools/check-router-links.sh [--release 25.12.6]
 #         on the router:  sh /tmp/check-router-links.sh
+# v1.2: the kit folder is .private/work/downloads/router-kit (sealed/work layout).
 # v1.1: the kernel-modules feed (its folder name holds the kernel version, read from the listing).
 # Exit: 0 all reachable, 1 at least one unreachable (use the kit copies), 2 wrong usage.
 
@@ -14,7 +15,7 @@ if [ "${1:-}" = "--release" ] && [ -n "${2:-}" ]; then RELEASE=$2; elif [ $# -gt
   echo "usage: sh check-router-links.sh [--release 25.12.6]" >&2; exit 2
 fi
 B="https://downloads.openwrt.org/releases/$RELEASE"
-KIT=".private/downloads/router-kit"
+KIT=".private/work/downloads/router-kit"
 
 if command -v curl >/dev/null 2>&1; then
   probe() { curl -fsS -o /dev/null -r 0-1023 --max-time 15 "$1" 2>/dev/null; }

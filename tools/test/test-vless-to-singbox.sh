@@ -6,7 +6,7 @@
 # a TUN device) share a Docker network; the links are generated here (no real secrets). Proves: tun mode leaves the
 # XHTTP link out and passes "sing-box check" (upstream, and the macOS build when cached), proxy mode keeps it, a web request from the client leaves through the tunnel, a DNS query to an address that does
 # not exist is still answered (hijacked), and the server's access log shows the DNS-over-TLS connection to 1.1.1.1
-# (lookups go through the tunnel, not the local network). Needs Docker, internet and the kit files in .private/downloads/.
+# (lookups go through the tunnel, not the local network). Needs Docker, internet and the kit files in .private/work/downloads/.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -24,10 +24,10 @@ fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-zip=$(find "$root/.private/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
-engine=$(find "$root/.private/downloads/router-kit/podkop-engine" -name 'podkop-engine_*.apk' | sort | tail -n 1)
-upstream=$(find "$root/.private/downloads" -maxdepth 2 -name 'sing-box-*-linux-arm64-musl.tar.gz' | sort | tail -n 1)
-[[ -n "$zip" && -n "$engine" && -n "$upstream" ]] || { echo "error: Xray zip, podkop-engine apk or upstream sing-box missing under .private/downloads" >&2; exit 3; }
+zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+engine=$(find "$root/.private/work/downloads/router-kit/podkop-engine" -name 'podkop-engine_*.apk' | sort | tail -n 1)
+upstream=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'sing-box-*-linux-arm64-musl.tar.gz' | sort | tail -n 1)
+[[ -n "$zip" && -n "$engine" && -n "$upstream" ]] || { echo "error: Xray zip, podkop-engine apk or upstream sing-box missing under .private/work/downloads" >&2; exit 3; }
 unzip -q -o "$zip" xray -d "$tmp/srv"
 
 echo "Throwaway Xray server..."
@@ -89,7 +89,7 @@ rc=0; v2s --fingerprint chrome "$vision" > "$tmp/fp.json" 2> /dev/null || rc=$?
   && ok "--fingerprint overrides the link's (chrome), the default keeps it (firefox)" || bad "fingerprint (exit $rc)"
 rc=0; v2s --listen 0.0.0.0:1080 "$vision" > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "a non-loopback --listen is refused" || bad "non-loopback listen (exit $rc)"
-mac_sb=$(find "$root/.private/downloads/macos" -name 'sing-box-*-darwin-arm64.tar.gz' | sort | tail -n 1)
+mac_sb=$(find "$root/.private/work/downloads/macos" -name 'sing-box-*-darwin-arm64.tar.gz' | sort | tail -n 1)
 if [[ -n "$mac_sb" && "$(uname -s)" == Darwin ]]; then
   mkdir -p "$tmp/macsb" && tar -xzf "$mac_sb" -C "$tmp/macsb"
   sb=$(find "$tmp/macsb" -name sing-box -type f | head -n 1)

@@ -5,13 +5,13 @@
 # into links.txt, and runs the .command files in order with the bash macOS ships: 0 smoke, 1 tunnel test, 2 monitor
 # (one cycle), 3 stop + summary. The service list of the unpacked copy is shortened to two sites (time); "open" is a
 # stub (no Finder windows). Needs Docker, internet (through the test server) and the client archives in --cache
-# (VPN_CACHE, default .private/downloads/macos).
+# (VPN_CACHE, default .private/work/downloads/macos).
 # Usage: bash tools/test/test-mac-probe-package.sh [PACKAGE]   (default phase2b2c-c-READY-NOT-RUN)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 pkg="${1:-phase2b2c-c-READY-NOT-RUN}"
-cache="${VPN_CACHE:-$root/.private/downloads/macos}"
+cache="${VPN_CACHE:-$root/.private/work/downloads/macos}"
 tmp=$(mktemp -d) || exit 2
 mon=""; rs=""
 # shellcheck source=tools/test/lib-test-xray.sh

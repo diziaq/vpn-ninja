@@ -7,8 +7,8 @@
 # Log: the copy goes to <log-dir>/EVIDENCE-router-kit-copy-<time>.txt, the install to run-on-router.sh's log.
 #
 # Usage:  bash mac/router-kit-install.sh [--router 10.77.0.1] --kit DIR [--log-dir DIR]
-#         (VPN_KIT and VPN_LOG_DIR supply them: source .private/paths.env; the kit is
-#          .private/downloads/router-kit/apk-25.12.6)
+#         (VPN_KIT and VPN_LOG_DIR supply them: source .private/work/paths.env; the kit is
+#          .private/work/downloads/router-kit/apk-25.12.6)
 # Time: about 1 minute (copy about 20 seconds, install about 30). The root password is asked up to three times (old copy, copy, install).
 # Exit: the install's exit code; 4 the copy failed, 2 wrong usage.
 set -uo pipefail
@@ -20,7 +20,7 @@ p_def kit     --kit     req dir    -         "the offline kit folder with SHA256
 p_def out_dir --log-dir req logdir -         "folder for the logs"
 p_parse "$@"
 p_complete
-[ -f "$kit/SHA256SUMS" ] || { echo "error: $kit has no SHA256SUMS: not the kit folder (.private/downloads/router-kit/apk-25.12.6)" >&2; exit 2; }
+[ -f "$kit/SHA256SUMS" ] || { echo "error: $kit has no SHA256SUMS: not the kit folder (.private/work/downloads/router-kit/apk-25.12.6)" >&2; exit 2; }
 log="$out_dir/EVIDENCE-router-kit-copy-$(date -u +%Y%m%d-%H%M%S).txt"
 { echo "==== EVIDENCE ===="; echo "Script:     mac/router-kit-install.sh v1.0"; echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
   echo "$P_SUMMARY"; echo "Kit files: $(find "$kit" -name '*.apk' | wc -l | tr -d ' ') packages"; echo; } > "$log"

@@ -14,7 +14,7 @@ machine at hand (reached by Remote Desktop, no admin rights, no full-tunnel VPN)
 - **Do not edit executed packages**; copy to a new `phaseX-READY-NOT-RUN/` folder, bump the script versions, and
   rename it to `-EXECUTED` once its evidence is in (with an `EXECUTION-RECORD.md` and `RESULTS/`).
 - Zips and binaries are never committed. Build a zip with
-  `tools/build-mac-probe.sh <folder> --cache <.private/downloads/macos>`: it adds the Xray and sing-box release
+  `tools/build-mac-probe.sh <folder> --cache <.private/work/downloads/macos>`: it adds the Xray and sing-box release
   archives for both Mac processors, each checked against the SHA-256 pinned in the builder (the values the releases
   publish), and writes `dist/probe-<name>-mac-ru.zip`.
 - End-to-end test of a package: `bash tools/test/test-mac-probe-package.sh <folder>` (Docker, a throwaway Xray server).

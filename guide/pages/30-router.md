@@ -148,7 +148,7 @@ README recommends, in its place.
 
 ### By script
 
-**Prepare:** Docker running on the computer; internet. Put three files into `.private/downloads/router-kit/` in your
+**Prepare:** Docker running on the computer; internet. Put three files into `.private/work/downloads/router-kit/` in your
 checkout (git ignores `.private/`):
 
 - `podkop-<version>.apk` and `luci-app-podkop-<version>.apk` from Podkop's release page (proven with 0.7.24);
@@ -156,7 +156,7 @@ checkout (git ignores `.private/`):
   (proven with 1.14.6-r30).
 
 `tools/fetch-router-kit.sh` does not download podkop-engine: it takes the newest
-`podkop-engine_*_aarch64_cortex-a53.apk` from `.private/downloads/router-kit/podkop-engine/` and stops unless the file
+`podkop-engine_*_aarch64_cortex-a53.apk` from `.private/work/downloads/router-kit/podkop-engine/` and stops unless the file
 matches the `SHA256SUMS` beside it. Without the file it builds a kit with OpenWrt's own sing-box, and its offline test
 then fails (see "If unexpected" below). Take the package and its checksum from the release page that Podkop's README
 points to. **Not proven:** that download address; the repository does not record it.
@@ -165,7 +165,7 @@ Then the OpenWrt image, with its checksum:
 
 On the computer:
 ```
-cd .private/downloads/router-kit
+cd .private/work/downloads/router-kit
 curl -fLO https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgrade.bin
 curl -fLO https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/sha256sums
 shasum -a 256 openwrt-25.12.6-mediatek-filogic-glinet_gl-mt3000-squashfs-sysupgrade.bin
@@ -184,7 +184,7 @@ It builds the router's stock package list from OpenWrt's image profile, resolves
 add, downloads exactly those, swaps in podkop-engine, then installs everything in a second container **with the
 network switched off**, and writes the kit with its checksums.
 
-**Check:** its last line, and the kit folder `.private/downloads/router-kit/apk-25.12.6/` (this is `<KIT_DIR>` on
+**Check:** its last line, and the kit folder `.private/work/downloads/router-kit/apk-25.12.6/` (this is `<KIT_DIR>` on
 the rest of this page).
 
 **Expected:** `OK: <n> files, <size>; checksums in SHA256SUMS` (about 50 files); the two checksum lines printed
@@ -195,7 +195,7 @@ above are the same.
 - `Docker is not running`: start Docker.
 - `does not match its SHA256SUMS`: download podkop-engine again.
 - `sing-box older than 1.14` and `the offline install failed`: podkop-engine and its `SHA256SUMS` are not in
-  `.private/downloads/router-kit/podkop-engine/`; put them there and run again.
+  `.private/work/downloads/router-kit/podkop-engine/`; put them there and run again.
 - The image checksums differ: delete the image and download again. Never flash a file whose checksum differs.
 
 ### By hand
@@ -203,7 +203,7 @@ above are the same.
 There is no safe by-hand way for a novice to resolve the package set; use the script. Without the kit you can
 install Podkop from the internet on the router ([Podkop by hand](#podkop)), which needs working internet there.
 
-Copy the whole `.private/downloads/router-kit/` folder to the computer you will set the router up with.
+Copy the whole `.private/work/downloads/router-kit/` folder to the computer you will set the router up with.
 
 <a id="before"></a>
 ## Before you start

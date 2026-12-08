@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# build-ru-probe.sh v1.2 - assemble a Russian-PC package zip from windows/<package>/.
+# build-ru-probe.sh v1.3 - assemble a Russian-PC package zip from windows/<package>/.
 #
 #   tools/build-ru-probe.sh phase2b2c-EXECUTED          -> dist/probe-phase2b2c-win-ru.zip
 #   tools/build-ru-probe.sh phase2b2c-c-READY-NOT-RUN   -> dist/probe-phase2b2c-c-win-ru.zip (with sing-box)
 #
 # Zip names: probe-<package>-<os>-<country>.zip: what it is, which tests (the folder name without its status;
 # a trailing -c names the server), which machine (win, mac), where the probe machine is (ru).
+# v1.3: the cache moved to <private>/work/downloads (the private folder's sealed/work layout).
 # v1.2: zips named probe-<package>-win-ru.zip (were ru-probe-<package>.zip), the same scheme as the macOS builder.
 #
 # The zip contains a ru-probe/ folder with the package's run files plus bin/xray.exe from the
@@ -16,7 +17,7 @@ set -euo pipefail
 #
 # Where the Xray zip comes from, first match wins (the checksum is verified in every case):
 #   1. XRAY_ZIP=/path/to/Xray-windows-64.zip
-#   2. the local cache .private/downloads/xray-v<version>/Xray-windows-64.zip (not in git)
+#   2. the local cache .private/work/downloads/xray-v<version>/Xray-windows-64.zip (not in git)
 #   3. a download from GitHub, which is then saved into that cache. GitHub often fails while the
 #      corporate VPN is connected (LESSONS L16); the cache makes later builds independent of it.
 #
@@ -24,7 +25,7 @@ set -euo pipefail
 # licence) from the official sing-box release SINGBOX_VERSION, verified against the pinned SHA-256 (the release
 # publishes no checksum file; the pin is the GitHub release asset digest). Same first-match order:
 #   1. SINGBOX_ZIP=/path/to/sing-box-<v>-windows-amd64.zip
-#   2. the cache .private/downloads/sing-box-<version>/sing-box-<version>-windows-amd64.zip
+#   2. the cache .private/work/downloads/sing-box-<version>/sing-box-<version>-windows-amd64.zip
 #   3. a download from GitHub, saved into that cache.
 # The marker file itself is left out of the zip. Packages without it build exactly as before.
 # PRIVATE_DIR (default <repo>/.private) points at the cache folder, e.g. from a git worktree.
@@ -57,7 +58,7 @@ mkdir -p "$WORK/ru-probe/bin" "$DIST"
   done
 
 # 2. Xray, verified
-CACHE="$PRIVATE_DIR/downloads/xray-v$XRAY_VERSION/Xray-windows-64.zip"
+CACHE="$PRIVATE_DIR/work/downloads/xray-v$XRAY_VERSION/Xray-windows-64.zip"
 ZIP="${XRAY_ZIP:-}"
 if [[ -z "$ZIP" && -f "$CACHE" ]]; then
   ZIP="$CACHE"
@@ -81,7 +82,7 @@ cp "$WORK/x/LICENSE" "$WORK/ru-probe/bin/LICENSE-xray.txt"
 # 3. sing-box, verified (only when the package asks for it)
 if [[ -f "$SRC/needs-sing-box" ]]; then
   SB_NAME="sing-box-$SINGBOX_VERSION-windows-amd64"
-  SB_CACHE="$PRIVATE_DIR/downloads/sing-box-$SINGBOX_VERSION/$SB_NAME.zip"
+  SB_CACHE="$PRIVATE_DIR/work/downloads/sing-box-$SINGBOX_VERSION/$SB_NAME.zip"
   SBZIP="${SINGBOX_ZIP:-}"
   if [[ -z "$SBZIP" && -f "$SB_CACHE" ]]; then
     SBZIP="$SB_CACHE"

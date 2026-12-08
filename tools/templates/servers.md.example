@@ -1,5 +1,5 @@
-# TEMPLATE for .private/servers.md: the real values behind the placeholders used in git.
-# Copy to .private/servers.md and fill in. No keys or vless links here: those live in the password manager.
+# TEMPLATE for .private/sealed/servers.md: the real values behind the placeholders used in git.
+# Copy to .private/sealed/servers.md and fill in. No keys or vless links here: those live in the password manager.
 
 | Placeholder | Real value | Notes |
 |---|---|---|

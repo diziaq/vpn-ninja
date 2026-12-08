@@ -3,7 +3,7 @@
 # Test for mac/smoke-links.sh, run by the bash macOS ships (3.2), against a throwaway Xray server (lib-test-xray.sh):
 # pass (GO), one link down (PARTIAL), server down / closed port / silent server (STOP), each within the 2-minute limit,
 # the watchdog on a run that would take longer, Ctrl+C, no secrets in output or log. Needs Docker, internet, and the
-# macOS client programs in .private/downloads/macos/.
+# macOS client programs in .private/work/downloads/macos/.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -16,7 +16,7 @@ trap cleanup EXIT
 fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
-bin="$root/.private/downloads/macos"
+bin="$root/.private/work/downloads/macos"
 smoke() {   # NAME LINKS [more options] -> runs the script; sets rc, el (seconds), out, slog
   local name="$1" links="$2" t0; shift 2
   t0=$(date +%s); rc=0

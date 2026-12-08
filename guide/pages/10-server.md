@@ -79,7 +79,7 @@ One hoster that meets every row. For the [second server](#second-server), a seco
 
 - This repository checked out on the computer; a terminal open in its folder.
 - A folder for logs, `<LOG_DIR>`, for example `.private/logs` (the `.private/` folder is ignored by git).
-- A path for the [SSH key](80-terms.md#t-ssh-key), `<SSH_KEY>`, for example `.private/vpn_servers`, and for the [known-hosts file](80-terms.md#t-known-hosts), `<KNOWN_HOSTS>`, for example `.private/known_hosts` (created on first contact).
+- A path for the [SSH key](80-terms.md#t-ssh-key), `<SSH_KEY>`, for example `.private/vpn_servers`, and for the [known-hosts file](80-terms.md#t-known-hosts), `<KNOWN_HOSTS>`, for example `.private/work/known_hosts` (created on first contact).
 
 **Act**
 
@@ -112,7 +112,7 @@ export VPN_KEY=<SSH_KEY> VPN_KNOWN_HOSTS=<KNOWN_HOSTS> VPN_LOG_DIR=<LOG_DIR>
 export VPN_NAME=<SERVER_NAME> VPN_IP=<SERVER_IP>
 ```
 
-To avoid typing the first `export` line in every window, copy `tools/templates/paths.env.example` to `.private/paths.env`, put your values in it, and run `source .private/paths.env` in each new window.
+To avoid typing the first `export` line in every window, copy `tools/templates/paths.env.example` to `.private/work/paths.env`, put your values in it, and run `source .private/work/paths.env` in each new window.
 
 Every other page that starts a script assumes this step was done in the current terminal window.
 

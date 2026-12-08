@@ -13,7 +13,7 @@
 # Ctrl+C during the full test: evidence INCOMPLETE and back to the menu. Download, sites and exit page come from a
 # local test server (tools/test/probe-test-server.py), never a public test file (L70); the Xray server allows its
 # own subnet (L69). Windows cannot run here: START.cmd and the Windows programs are not tested.
-# Needs Docker and, in .private/downloads (of the main checkout when run from a worktree; PRIVATE_DIR overrides),
+# Needs Docker and, in .private/work/downloads (of the main checkout when run from a worktree; PRIVATE_DIR overrides),
 # the archives pinned in probe/probe_lib/bins.json for mac and linux-arm64 (the builder downloads missing ones),
 # xray-v26.10.31/Xray-linux-arm64-v8a.zip for the test server, and internet for the camouflage site of the server.
 # Usage: bash tools/test/test-probe-py.sh [mac|linux|all]   (default all)
@@ -24,7 +24,7 @@ what="${1:-all}"
 case "$what" in mac|linux|all) ;; *) echo "usage: $0 [mac|linux|all]" >&2; exit 2 ;; esac
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 privroot="${PRIVATE_DIR:+$(dirname "$PRIVATE_DIR")}"; [[ -n "$privroot" ]] || privroot=$root
-[[ -d "$privroot/.private/downloads" ]] || privroot=$(dirname "$common")
+[[ -d "$privroot/.private/work/downloads" ]] || privroot=$(dirname "$common")
 priv="$privroot/.private"
 tmp=$(mktemp -d) || exit 2
 helper=""; p=""; net="vpn-ninja-probepy-test"; srv=""; cli=""; image="vpn-ninja-test/python-probe:24.04"
@@ -171,7 +171,7 @@ if [[ "$what" != linux ]]; then
     && [[ ! -e "$p/START.cmd" && ! -e "$p/start.sh" && ! -d "$p/bin/linux-arm64" ]] && ! grep -q 'START.cmd' "$p/README.txt" \
     && ok "mac: folder named like the zip, both Mac CPUs, only the Mac launcher and README" || bad "mac: layout"
   find "$p" -exec xattr -w com.apple.quarantine '0083;00000000;Safari;' {} \;
-  root="$privroot" xs_start 20743 28743   # lib-test-xray.sh reads the server program from <root>/.private/downloads
+  root="$privroot" xs_start 20743 28743   # lib-test-xray.sh reads the server program from <root>/.private/work/downloads
   python3 -I "$root/tools/test/probe-test-server.py" 127.0.0.1 20791 >/dev/null 2>&1 & helper=$!
   vlink=$(grep '^vless.*type=tcp' "$tmp/links.txt"); xlink=$(grep '^vless.*type=xhttp' "$tmp/links.txt")
   uuid=$(sed -E 's#^vless://([^@]*)@.*#\1#' <<< "$vlink"); pub=$(sed -E 's#.*pbk=([^&]*).*#\1#' <<< "$vlink"); sid=ab12   # lib-test-xray.sh's short id: checked as a whole word (L9)
@@ -210,7 +210,7 @@ if [[ "$what" != mac ]]; then
   cli=$(docker run -d --init --label vpn-ninja-test=1 --network "$net" "$image" sleep 7200)
   sip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$net\").IPAddress}}" "$srv")
   subnet=$(docker network inspect -f "{{(index .IPAM.Config 0).Subnet}}" "$net")
-  unzip -q -o "$priv/downloads/xray-v26.10.31/Xray-linux-arm64-v8a.zip" xray -d "$tmp/sx"
+  unzip -q -o "$priv/work/downloads/xray-v26.10.31/Xray-linux-arm64-v8a.zip" xray -d "$tmp/sx"
   docker cp "$tmp/sx/xray" "$srv:/usr/bin/xray" >/dev/null
   keys=$(docker exec "$srv" /usr/bin/xray x25519)
   priv_key=$(sed -nE 's/^Private[^:]*: *//p' <<< "$keys" | head -n 1)

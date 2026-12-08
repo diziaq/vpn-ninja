@@ -66,6 +66,30 @@ run lock-all --private "$P"; run status --private "$P"; [ "$rc" -eq 1 ] && echo 
 run unlock-all --private "$P"; can_write "$P/sealed/servers.md" && can_create "$P/sealed/archive" && ok "unlock-all opens everything" || bad "unlock-all: $out"
 rm -f -- "$P/stray"; run lock-all --private "$P"; run status --private "$P"; [ "$rc" -eq 0 ] && ok "lock-all restores the layout" || bad "lock-all after unlock-all: $out"
 
+# edit: one sealed file writable until Enter, then locked again (also after an editor's replace-by-rename)
+( sleep 1; echo added >> "$P/sealed/servers.md"; echo ) | "${L[@]}" edit --private "$P" sealed/servers.md > "$T/e1.out" 2>&1 && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && grep -q added "$P/sealed/servers.md" && ok "edit: the file was writable while waiting" || bad "edit in place: $rc $(cat "$T/e1.out")"
+! can_write "$P/sealed/servers.md" && ok "edit: locked again after Enter" || bad "edit: not locked again"
+run status --private "$P"; [ "$rc" -eq 0 ] && ok "edit: status OK afterwards (folder locked too)" || bad "edit status: $out"
+( sleep 1; printf 'new\n' > "$P/sealed/.tmp-edit" 2>/dev/null && mv -f "$P/sealed/.tmp-edit" "$P/sealed/servers.md" 2>/dev/null; echo ) | "${L[@]}" edit --private "$P" sealed/servers.md > "$T/e2.out" 2>&1 && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && [ "$(cat "$P/sealed/servers.md")" = new ] && ok "edit: an editor's replace-by-rename works" || bad "edit rename: $rc $(cat "$T/e2.out")"
+run status --private "$P"; [ "$rc" -eq 0 ] && ok "edit: the replaced file is locked too" || bad "edit rename status: $out"
+( sleep 30 ) | "${L[@]}" edit --private "$P" sealed/redact-map.tsv > "$T/e3.out" 2>&1 & epid=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q "WRITABLE" "$T/e3.out" 2>/dev/null && break; sleep 0.5; done
+kill -TERM "$epid" 2>/dev/null || true; wait "$epid" 2>/dev/null || true
+run status --private "$P"; [ "$rc" -eq 0 ] && ok "edit: locked again when stopped (TERM)" || bad "edit stopped: $out"
+run edit --private "$P" sealed/archive; [ "$rc" -eq 2 ] && ok "edit: a folder is refused" || bad "edit folder: $rc"
+run edit --private "$P" sealed/servers.md sealed/redact-map.tsv; [ "$rc" -eq 2 ] && ok "edit: one file at a time" || bad "edit two: $rc"
+run edit --private "$P" work/known_hosts; [ "$rc" -eq 0 ] && echo "$out" | grep -q "always writable" && ok "edit: a work/ file needs nothing" || bad "edit work: $rc $out"
+
+# paths: relative to the current folder, absolute, or relative to the private folder; the folder from VPN_PRIVATE
+(cd "$T" && "${L[@]}" unlock --private priv priv/sealed/servers.md >/dev/null 2>&1) && can_write "$P/sealed/servers.md" && ok "a path relative to the current folder" || bad "cwd-relative path"
+run lock "$P/sealed/servers.md" --private "$P"; ! can_write "$P/sealed/servers.md" && ok "an absolute path" || bad "absolute path: $out"
+VPN_PRIVATE="$P" run status; [ "$rc" -eq 0 ] && ok "no --private: the folder from VPN_PRIVATE" || bad "VPN_PRIVATE status: $rc $out"
+( sleep 1; echo ) | VPN_PRIVATE="$P" "${L[@]}" edit "$P/sealed/redact-map.tsv" > "$T/e4.out" 2>&1 && rc=0 || rc=$?
+[ "$rc" -eq 0 ] && grep -q "LOCKED   sealed/redact-map.tsv" "$T/e4.out" && ok "edit with an absolute path, no --private" || bad "edit abs: $rc $(cat "$T/e4.out")"
+echo x > "$T/outside-file"; run edit --private "$P" "$T/outside-file"; [ "$rc" -eq 2 ] && echo "$out" | grep -q "outside the private folder" && ok "a file outside the private folder is rejected" || bad "outside file: $rc $out"
+
 run unlock --private "$P" ../outside; rc1=$rc
 mkdir -p "$T/outside"; run unlock --private "$P" "$T/outside"; rc2=$rc
 run unlock --private "$P" sealed/no-such-file; rc3=$rc

@@ -44,7 +44,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   binaries. Never bypass it (`--no-verify` is denied in `.claude/settings.json`). If it blocks, redact.
 - New evidence: scripts write raw logs to `.private/work/logs/` (a file returned from the Russian PC: the user saves it
   there); the agent runs `python3 tools/privacy.py redact .private/work/logs/<f> evidence/<f>`, commits, and then
-  the user seals the raw log: `bash tools/private-lock.sh seal --private .private work/logs/<f>`. **The agent never
+  the user seals the raw log: `bash tools/private-lock.sh seal work/logs/<f>`. **The agent never
   writes, moves or deletes anything in `.private/`** (user, 2026-12-08): it reads and recommends; the user locks and
   unlocks with `tools/private-lock.sh` (`docs/PRIVATE-FOLDER.md`).
 - A new server, domain or person: add a map line to `.private/sealed/redact-map.tsv` **before** committing anything that
@@ -144,7 +144,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   settings), `commands.md` (Mac-side commands).
 - `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
   `tools/test/test-params.sh`).
-- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `private-lock.sh` (the private folder's sealed/work layout: status, lock, unlock, seal, migrate), `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `private-lock.sh` (the private folder's sealed/work layout: status, lock, unlock, edit, seal, migrate), `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
 - `.private/` (not in git): `sealed/` (locked: real values, raw evidence, archive, the SSH key) and `work/` (writable:

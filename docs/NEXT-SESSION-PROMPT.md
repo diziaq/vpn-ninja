@@ -32,7 +32,7 @@ otherwise miss.
   in `.private/`. Two MAC address rules (BERYL-7C95's own and TPLINK-2195's WAN) are still to be added: the agent
   drafts the two lines from `.private/sealed/evidence-raw/router-unit1-2026-12-06/home-network-values.md` (still there after the 2026-12-08 trim) without
   printing values (it tells the user which lines of that file they are), and the user adds them after
-  `bash tools/private-lock.sh unlock --private .private sealed/redact-map.tsv`. Rules must be exact
+  `bash tools/private-lock.sh edit sealed/redact-map.tsv`. Rules must be exact
   addresses: a generic MAC rule would make the pre-commit scan block every `AA:BB:CC:DD:EE:FF` example.
 - **`.gitignore`:** the user removed `**/.passwords.txt`; the agent restored it (a clone without the user's global
   ignore would expose a `.passwords.txt`). The user may still want it gone: ask only if it comes up.

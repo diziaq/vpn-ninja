@@ -7,7 +7,7 @@ Built from the run on server C (2026-12-02/03); improved after every finding. Ta
 [`.private/work/logs/`](GLOSSARY.md#g-evidence) and prints its path: send that path to [the agent](GLOSSARY.md#g-agent) after each step; it reads the log,
 records the result and commits. `.private/work/` stays writable, so nothing needs unlocking: the new
 server's key goes into `.private/work/known_hosts` at the first connection. After the agent has committed the redacted
-copies, seal the raw logs: `bash tools/private-lock.sh seal --private .private work/logs/<folder>`.
+copies, seal the raw logs: `bash tools/private-lock.sh seal work/logs/<folder>`.
 
 **Never** paste passwords or [`vless://` links](GLOSSARY.md#g-links) into a chat, a file or a command line.
 
@@ -45,8 +45,8 @@ The scripts are tested on plain Ubuntu 24.04; a panel or web server would take p
 
 Tell the agent: "new server `<N>`, IP, hostname". It drafts the lines for [`.private/`](GLOSSARY.md#g-private)`sealed/servers.md`
 and `.private/sealed/redact-map.tsv` (it writes nothing in `.private/` itself), so logs about the server never reach git
-with the real address. Unlock both, add the lines, lock again:
-`bash tools/private-lock.sh unlock --private .private sealed/servers.md sealed/redact-map.tsv` (it prints the lock command).
+with the real address. Add them one file at a time: `bash tools/private-lock.sh edit sealed/servers.md`
+(the file stays writable until you press Enter in that Terminal, then it is locked again), the same for `sealed/redact-map.tsv`.
 
 - Success: the agent confirms that a test line redacts to `<SERVER_<N>_IP>`.
 

@@ -15,16 +15,21 @@ values. Templates for the hand-edited files: `tools/templates/`. Paths below are
   and folder in it (read-only and macOS's lock flag `uchg`, "Locked" in Finder); **`work/`** holds what changes in
   normal work and stays writable. The top level holds only these two and `README.md` (locked). Only the user changes
   `.private/`; the agent reads and recommends and writes nothing here. The tool is `tools/private-lock.sh` (tested by
-  `tools/test/test-private-lock.sh`), always with `--private .private`:
+  `tools/test/test-private-lock.sh`), run from the repository folder; it works on this repository's `.private` (another
+  folder: `--private DIR`). A path may be absolute, relative to where you are (`.private/sealed/servers.md`) or relative
+  to the private folder (`sealed/servers.md`); a path outside it is refused. Options may come before or after the paths:
   - `status`: every path that differs from the layout (exit 1), or OK; inside `secrets/` only a count, no names;
   - `unlock [--recursive] <path>...`: open sealed files or folders (a folder: new entries; `--recursive`: its contents
     too); it prints the matching `lock` command. `lock [--recursive] <path>...`: the reverse;
+  - `edit <file>`: one sealed file writable (with its folder, for editors that save by renaming) until you press
+    Enter in that Terminal; then both are locked again, also on Ctrl+C;
   - `seal <path>...`: move a raw log from `work/logs/` into `sealed/evidence-raw/` and lock it, once the agent has
     committed its redacted copy;
   - `lock-all`: the layout's locks again; `unlock-all`: everything writable (a backup, a reorganisation);
   - `migrate [--apply]`: the one-time move from the old flat layout (dry run without `--apply`).
 
-  When to unlock: `sealed/redact-map.tsv` and `sealed/servers.md` before adding a rule or a value; nothing else in
+  When to unlock: `sealed/redact-map.tsv` and `sealed/servers.md` before adding a rule or a value (`edit` is the
+  simplest: `bash tools/private-lock.sh edit sealed/redact-map.tsv`); nothing else in
   normal work (`work/known_hosts` takes a new server's key, `work/logs/` takes every script's log).
 - **Secrets**: `sealed/secrets/` and `sealed/archive/secrets/` are never read, listed, hashed, copied or printed by the agent
   (denied in `.claude/settings.json` and by its guard). Only `ssh` uses the key, by path.

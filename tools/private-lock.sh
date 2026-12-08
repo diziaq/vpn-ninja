@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# tools/private-lock.sh v1.0 - keep the private folder's layout and locks (user, 2026-12-08). Run by the user only:
+# tools/private-lock.sh v1.2 - keep the private folder's layout and locks (user, 2026-12-08). Run by the user only:
 # the agent never changes the private folder.
 #
 # Layout:  <private>/README.md   locked
@@ -8,17 +8,21 @@
 #                                secrets/, servers.md, redact-map.tsv, evidence-raw/, billing/, archive/
 #          <private>/work/       writable: downloads/, logs/ (every script's --log-dir), known_hosts, paths.env
 #
-# Usage:   bash tools/private-lock.sh status     --private DIR
-#          bash tools/private-lock.sh unlock     --private DIR [--recursive] PATH...
-#          bash tools/private-lock.sh lock       --private DIR [--recursive] PATH...
-#          bash tools/private-lock.sh seal       --private DIR PATH...
-#          bash tools/private-lock.sh lock-all   --private DIR
-#          bash tools/private-lock.sh unlock-all --private DIR
-#          bash tools/private-lock.sh migrate    --private DIR [--apply]
-#   PATH: relative to the private folder (sealed/redact-map.tsv, work/logs/run-1) or an absolute path inside it.
+# Usage:   tools/private-lock.sh status
+#          tools/private-lock.sh unlock [--recursive] PATH...
+#          tools/private-lock.sh lock   [--recursive] PATH...
+#          tools/private-lock.sh edit   FILE
+#          tools/private-lock.sh seal   PATH...
+#          tools/private-lock.sh lock-all | unlock-all
+#          tools/private-lock.sh migrate [--apply]
+#   --private DIR: another private folder (default: this repository's .private; or VPN_PRIVATE).
+#   PATH: absolute, relative to the current folder (.private/sealed/servers.md), or relative to the private folder
+#         (sealed/servers.md); a path outside the private folder is rejected.
 #   status:     every path whose state differs from the layout (inside a folder named secrets only a count); exit 0/1.
 #   unlock:     a sealed file can be changed; a sealed folder takes new entries (--recursive: its contents too); it
 #               prints the matching lock command. lock: the reverse.
+#   edit:       one sealed file writable (and its folder, for editors that save by writing a new file and renaming
+#               it) until you press Enter here; then both are locked again, also on Ctrl+C or when stopped.
 #   seal:       moves a file or folder from work/ into sealed/evidence-raw/ and locks it (raw logs, once redacted and
 #               committed). A name that exists there already is refused.
 #   lock-all:   the layout's locks again, whatever was unlocked. unlock-all: everything writable (for a backup or a
@@ -26,27 +30,43 @@
 #   migrate:    from the old flat layout (secrets/, servers.md, ..., downloads/ at the top) into sealed/ and work/; a
 #               dry run listing every move unless --apply, then lock-all. A second run moves nothing.
 # Changes only permissions, flags and (seal, migrate) places; prints every change; writes no log (no instance data).
+# v1.2: --private optional (default: the repository's .private); a PATH may also be relative to the current folder.
+# v1.1: edit (one file writable until Enter, then locked again).
 # Needs no admin. Without chflags (Linux) only permissions are set, and status says so.
 set -euo pipefail
 S="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/params.sh
 . "$S/lib/params.sh"
-p_def action    --action    pos1 "enum:status|unlock|lock|seal|lock-all|unlock-all|migrate" - "what to do"
-p_def priv      --private   req  dir  -  "the private folder (usually .private)"
+p_def action    --action    pos1 "enum:status|unlock|lock|edit|seal|lock-all|unlock-all|migrate" - "what to do"
+p_def priv      --private   opt  dir  -  "the private folder (default: this repository's .private)"
 p_def recursive --recursive bool -    -  "unlock or lock a folder together with everything inside it"
 p_def apply     --apply     bool -    -  "migrate: make the moves (without it: a dry run)"
 p_rest
+args=(); paths=()   # options may also come after the paths: options first for lib/params.sh
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --private) args+=("$1" "${2:-}"); shift; [ "$#" -gt 0 ] && shift ;;
+    --private=*|--recursive|--apply|--help|-h) args+=("$1"); shift ;;
+    --) shift; paths+=("$@"); break ;;
+    *) paths+=("$1"); shift ;;
+  esac
+done
+set -- "${args[@]+"${args[@]}"}" "${paths[@]+"${paths[@]}"}"
 p_parse "$@"; p_complete
 
-root=$(cd "$priv" && pwd -P) || { echo "error: cannot open $priv" >&2; exit 2; }
+[ -n "$priv" ] || priv="$S/.private"
+root=$(cd "$priv" 2>/dev/null && pwd -P) || { echo "error: cannot open the private folder $priv" >&2; exit 2; }
 has_flags=1; command -v chflags >/dev/null 2>&1 || has_flags=0
 SEALED_NAMES="secrets servers.md redact-map.tsv evidence-raw billing archive"
 WORK_NAMES="downloads known_hosts paths.env"
 
 rel() { if [ "$1" = "$root" ]; then echo .; else echo "${1#"$root"/}"; fi; }
-resolve() {   # PATH -> absolute path inside root, or an error
-  local p="$1" d
-  case "$p" in /*) ;; *) p="$root/$p" ;; esac
+resolve() {   # PATH (absolute, relative to the current folder, or relative to the private folder) -> absolute path
+  local p="$1" d                                                    # inside root, or an error
+  case "$p" in
+    /*) ;;
+    *) if [ -e "$p" ] || [ -L "$p" ]; then p="$PWD/$p"; else p="$root/$p"; fi ;;
+  esac
   [ -L "$p" ] && { echo "error: $1 is a link; give the real path" >&2; return 1; }
   [ -e "$p" ] || { echo "error: not found: $1" >&2; return 1; }
   if [ -d "$p" ]; then p=$(cd "$p" && pwd -P); else d=$(cd "$(dirname "$p")" && pwd -P); p="$d/$(basename "$p")"; fi
@@ -96,10 +116,36 @@ lock_paths() {   # unlock|lock PATH...
     done_paths="$done_paths $(rel "$p")"
   done
   if [ "$act" = unlock ] && [ -n "$done_paths" ]; then
-    again="bash tools/private-lock.sh lock --private $priv"; [ "$recursive" -eq 1 ] && again="$again --recursive"
+    again="bash tools/private-lock.sh lock"; [ "$root" = "$(cd "$S/.private" 2>/dev/null && pwd -P)" ] || again="$again --private $priv"; [ "$recursive" -eq 1 ] && again="$again --recursive"
     echo "Lock again when done:  $again$done_paths"
   fi
   return "$rc"
+}
+
+edit_file() {   # FILE
+  local p dir
+  [ "$#" -eq 1 ] || { echo "error: edit takes exactly one file, e.g.: edit sealed/redact-map.tsv" >&2; exit 2; }
+  need_layout
+  p=$(resolve "$1") || exit 2
+  [ -f "$p" ] || { echo "error: $1 is not a file (edit opens one file; for a folder use unlock and lock)" >&2; exit 2; }
+  if in_work "$p"; then echo "skip     $(rel "$p"): work/ is always writable, edit it as it is"; return 0; fi
+  dir=$(dirname "$p")
+  EDIT_FILE="$p"; EDIT_DIR="$dir"
+  trap 'relock_edit; trap - INT; kill -INT $$' INT
+  trap 'relock_edit; exit 143' TERM
+  trap 'relock_edit' EXIT
+  open_up "$dir"; open_up "$p"
+  echo "WRITABLE $(rel "$p") (and its folder $(rel "$dir")) until you press Enter here."
+  echo "Edit and save the file now; then come back to this window and press Enter to lock it again."
+  read -r _ || true   # Enter, or the end of input
+  relock_edit
+}
+relock_edit() {   # locks the edited file (also a new one an editor put in its place) and its folder, once
+  [ -n "${EDIT_FILE:-}" ] || return 0
+  if [ -e "$EDIT_FILE" ]; then shut "$EDIT_FILE"; fi
+  shut "$EDIT_DIR"
+  echo "LOCKED   $(rel "$EDIT_FILE") and $(rel "$EDIT_DIR")"
+  EDIT_FILE=""
 }
 
 seal() {   # PATH...
@@ -167,6 +213,7 @@ status() {
 case "$action" in
   status)      status ;;
   unlock|lock) need_layout; lock_paths "$action" "${P_REST[@]+"${P_REST[@]}"}" ;;
+  edit)        edit_file "${P_REST[@]+"${P_REST[@]}"}" ;;
   seal)        seal "${P_REST[@]+"${P_REST[@]}"}" ;;
   lock-all)    lock_all ;;
   unlock-all)  open_up "$root" R; echo "UNLOCKED everything in $root (lock again: lock-all)" ;;

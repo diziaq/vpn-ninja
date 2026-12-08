@@ -26,8 +26,11 @@ has list 'NEVER UNPLUG' && has list 'LINE TIED TO ANOTHER DEVICE' && has list 'r
 has list 'CHECK \(the guide runs it after Enter\):' && ok "--list: the cards say the guide runs the checks" || bad "--list check wording"
 has list 'ssh-keygen -R 192.168.1.1' && has list 'Configure IPv4: Manually' && ok "--list: flash card names the host key and the manual address" || bad "--list flash cases"
 fk="$tmp/repo2"; mkdir -p "$fk/mac" "$fk/router"; cp "$fake"/mac/*.sh "$fk/mac/"
-printf '#!/bin/bash\nd=""; while [ $# -gt 0 ]; do [ "$1" = --log-dir ] && d="$2"; shift; done\nprintf "Status: FAILED (host key changed)\\nFix:    ssh-keygen -R 10.77.0.1\\n" > "$d/EVIDENCE-router-x-1.txt"\necho "Copy to the router failed."\nexit 5\n' > "$fk/mac/run-on-router.sh"
+printf '#!/bin/bash\nd=""; while [ $# -gt 0 ]; do [ "$1" = --log-dir ] && d="$2"; shift; done\nprintf "Status: FAILED (host key changed)\\nFix:    ssh-keygen -R 10.77.0.1\\n" > "$d/EVIDENCE-router-x-$$-$RANDOM.txt"\necho "Status:     STANDIN-OUTPUT"\necho "Copy to the router failed."\nexit 5\n' > "$fk/mac/run-on-router.sh"
 printf '\nq\n' | { GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from uplink --log-dir "$tmp/l9" --scripts-root "$fk" > "$tmp/r9.out" 2>&1 || true; }
+printf '\nr\nq\n' | { GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from uplink --log-dir "$tmp/l10" --scripts-root "$fk" > "$tmp/r10.out" 2>&1 || true; }
+[ "$(grep -c 'WHAT THE CHECK FOUND' "$tmp/r10.out")" -eq 2 ] && [ "$(grep -c '^    Status: FAILED (host key changed)' "$tmp/r10.out")" -eq 2 ] && [ "$(grep -c '^    Status:     STANDIN-OUTPUT' "$tmp/r10.out")" -eq 0 ] \
+  && ok "a retried check shows only its own attempt's logs, not those of earlier attempts" || { bad "guide log in findings"; sed -n '/WHAT THE CHECK FOUND/,/CHECK FAILED/p' "$tmp/r10.out"; }
 grep -q 'WHAT THE CHECK FOUND' "$tmp/r9.out" && grep -q 'Fix:    ssh-keygen -R 10.77.0.1' "$tmp/r9.out" && ok "a failed check shows the cause and fix from its log, without h" || { bad "failed check hint"; tail -n 12 "$tmp/r9.out"; }
 printf '\n' | { GUIDE_NO_TTY=1 /bin/bash "$root/mac/router-guide.sh" --from uplink --log-dir "$tmp/l1" --scripts-root "$fake" > "$tmp/r1.out" 2>&1 || true; }
 grep -q 'stand-in run-on-router --router 10.77.0.1 --script router/uplink.sh' "$tmp/r1.out" && grep -qE 'Passed: +uplink' "$tmp/r1.out" \
@@ -116,13 +119,13 @@ grep -q "\-tt .*ControlPath=/tmp/rg-ssh.*root@10.77.0.1 passwd" "$tmp/g7.ssh" &&
   && ok "final step: passwd over the shared connection, a fresh connection checks the new one; Wi-Fi name and key through wifi.sh --ssid" || { bad "final taken"; cat "$tmp/g7.ssh"; tail -n 20 "$tmp/g7.out"; }
 printf 'y\ndot side\nq\n' | FAKE_ROUNDS="THROUGH THE SERVER,THROUGH THE SERVER" g3 g4b --from mode
 grep -q 'No round was NOT THROUGH' "$tmp/g4b.out" && grep -q 'QUIT at mode' "$tmp/g4b.out" && ok "mode step: rounds without a pause are not a proof (check failed)" || { bad "mode no pause"; tail -n 10 "$tmp/g4b.out"; }
-printf 'y\n\n\n\ny\ns\n' | g3 g9 --from wifi160
-grep -q 'stand-in speed-test --label work-wifi-80' "$tmp/g9.out" && grep -q 'script router/wifi.sh .*--secret Wi-Fi key for WORK (unchanged) -- --apply --country RU --ssid WORK --width 160' "$tmp/g9.out" \
-  && grep -q 'stand-in speed-test --label work-wifi-160' "$tmp/g9.out" && grep -q 'stand-in speed-compare --from .*wifi-width' "$tmp/g9.out" && ! grep -q 'stand-in run-on-router.*--width 80' "$tmp/g9.out" \
+printf 'y\n\n\n\n\ny\ns\n' | g3 g9 --from wifi160
+grep -q 'stand-in speed-test --label work-wifi-80' "$tmp/g9.out" && grep -q 'script router/wifi.sh --log-dir .* -- --set-width 160' "$tmp/g9.out" && ! grep -q -- '--secret' "$tmp/g9.out" \
+  && grep -q 'stand-in speed-test --label work-wifi-160' "$tmp/g9.out" && grep -q 'stand-in speed-compare --from .*wifi-width' "$tmp/g9.out" && ! grep -q 'stand-in run-on-router.*--set-width 80' "$tmp/g9.out" \
   && grep -qE 'Passed: +wifi160\(160\)' "$tmp/g9.out" && ok "wifi160 taken and kept: measured at 80, set to 160, measured again, compared, kept" || { bad "wifi160 kept"; tail -n 25 "$tmp/g9.out"; }
-printf 'y\nHome5\n\n\nn\ns\n' | g3 g10 --from wifi160
-grep -q -- '--ssid Home5 --width 160' "$tmp/g10.out" && grep -q -- '--ssid Home5 --width 80' "$tmp/g10.out" && grep -qE 'Passed: +wifi160\(80\)' "$tmp/g10.out" \
-  && ok "wifi160 taken and reverted: back to --width 80 with the name in force" || { bad "wifi160 reverted"; tail -n 15 "$tmp/g10.out"; }
+printf 'y\nHome5\n\n\n\nn\n\ns\n' | g3 g10 --from wifi160
+grep -q -- '-- --set-width 160' "$tmp/g10.out" && grep -q -- '-- --set-width 80' "$tmp/g10.out" && grep -qE 'Passed: +wifi160\(80\)' "$tmp/g10.out" \
+  && ok "wifi160 taken and reverted: back to 80 MHz with --set-width (no key asked)" || { bad "wifi160 reverted"; tail -n 15 "$tmp/g10.out"; }
 printf '\ns\n' | g3 g11 --from wifi160
 grep -qE 'Skipped: +wifi160 backup' "$tmp/g11.out" && ! grep -q 'stand-in speed-test' "$tmp/g11.out" && ok "wifi160: Enter skips it, nothing measured or changed" || { bad "wifi160 skipped"; tail -n 10 "$tmp/g11.out"; }
 # Ctrl+C while a step waits: the connection is closed and the folder removed too (job control on, so the guide gets

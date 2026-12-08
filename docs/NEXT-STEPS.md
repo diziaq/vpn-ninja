@@ -26,7 +26,8 @@ D2. **The Python probe** (D-26, `probe/`): ready, tested on macOS and Linux, nev
 E. **G4:** GlobalProtect and AWS Client VPN on the work laptop behind BERYL (gate 0.1, the employer's approval, is the user's).
 F. Then the generic runbook (item 2) and G3 (friends' home lines).
 
-0. **BERYL-7C95 stays as it is** (user, 2026-12-06): working, behind TPLINK-2195 (D-25); no more scripts run on it,
+0. **BERYL-7C95 stays as it is** (user, 2026-12-06), **except the MODE switch** (D-27, 2026-12-08: only the guide's
+   `mode` step): working, behind TPLINK-2195 (D-25); no other scripts run on it,
    no cleanup, no wan-mac install. The speed series is done (Speed results tab).
 1. **BERYL-150F: the guided setup and every setup script tested on it** (next; prepared 2026-12-07, the run order with
    every command and expected result: [BERYL-150F-RUN.md](BERYL-150F-RUN.md)): `bash mac/router-guide.sh --log-dir
@@ -162,7 +163,7 @@ change it in LuCI: `wifi.sh --check` and its second run would then report a diff
   with a test, not a LuCI change), the speed series at 80 and 160 MHz in the same place, and a day of use to see
   radar drops in the router's log. Keep 160 only if it wins and no drop shows.
 - **How (built 2026-12-08):** `mac/router-guide.sh` optional step **wifi160** (`--from wifi160`; Enter skips it):
-  measures at 80 MHz, sets `router/wifi.sh --width 160`, measures again, compares, keep or back to `--width 80`.
+  measures at 80 MHz, sets only the width with `router/wifi.sh --set-width 160` (over the cable, no key asked), measures again, compares, keep or back to `--set-width 80`. BERYL-7C95 (2026-12-08): 80 MHz measured; the 160 MHz run is still to do (L78).
 
 ## 7. Purchases and dates
 

@@ -70,6 +70,12 @@ For a hotel login page or to tell a VPN problem from a line problem, without a c
 - **By hand:** `ssh root@10.77.0.1`, then `/etc/init.d/podkop stop; /etc/init.d/podkop disable` (pause) or
   `/etc/init.d/podkop enable; /etc/init.d/podkop start` (resume); the switch itself needs the script.
 - **Check:** `bash mac/router-vpn-check.sh --server-ip <server>` (THROUGH THE SERVER when on, NOT THROUGH when paused).
+- **Out of step** (flipped quickly back and forth, the VPN state does not match the side): flip to the other side, wait
+  10 seconds, flip back, wait 10 seconds: each report brings Podkop in line with the side (mode-switch.sh v1.1). Or restart
+  the router by command (`ssh root@10.77.0.1 reboot`, never the power): the switch reports its position at start-up.
+  Nothing polls or queues; the next report is the repair.
+- **The switch is never seen** (`--show`: `none since start-up` after flipping): `... --script router/button-probe.sh`
+  (read-only): the switch in the device tree, the pin and the events during a 20-second window, with a verdict.
 
 ### Storage and memory: a snapshot (anything unusual, what could go)
 - **By script (read-only, safe on a working router):** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh`

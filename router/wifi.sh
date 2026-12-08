@@ -1,6 +1,6 @@
 #!/bin/sh
 # shellcheck disable=SC2086,SC2018,SC2019  # uci section names are plain identifiers; country codes are ASCII letters
-# wifi.sh v1.3 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
+# wifi.sh v1.4 - the router's own Wi-Fi (Router setup step 4): check it, or set it up the guide's way.
 # POSIX sh, not bash: it runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh -- --check
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/wifi.sh --secret "Wi-Fi key for WORK" -- --apply --country GE
@@ -14,8 +14,13 @@
 #   2.4 GHz channel 1 at 20 MHz, radio on; on every access point of the LAN the name (--ssid, default WORK) and
 #   WPA2/WPA3 mixed security with a key asked hidden (never shown, never logged; 8-63 characters, from the password
 #   manager; spaces in it are kept); unapplied LuCI changes are refused, not committed; then reloads Wi-Fi (only if a value changed: run again, nothing drops) and runs the check. Refuses while the settings storage is not marked ready (L61).
+# --set-width 80|160: only the 5 GHz radio's width (HE80/HE160); name, key, security, channels and country stay; no
+#   key is asked; reloads Wi-Fi only when it changed (the 160 MHz trial: router-guide.sh step wifi160). Run it over the
+#   cable: the Wi-Fi restarts, and a session over that Wi-Fi drops.
+# v1.4: --set-width (BERYL-7C95, 2026-12-08: the trial used --apply, which also set the key: a mistyped key locked out
+#       every device until the key was set again, L78).
 # v1.3: --width 80|160 (default 80); after a change to 160 it waits 75 s instead of 15 (the radar listening time).
-# Usage: sh wifi.sh --check | --apply --country CC [--ssid NAME] [--width 80|160]
+# Usage: sh wifi.sh --check | --apply --country CC [--ssid NAME] [--width 80|160] | --set-width 80|160
 # Exit: 0 check done / applied and both radios run, 1 refused or a radio does not run, 2 wrong usage.
 
 mode=""; country=""; ssid="WORK"; width=80
@@ -26,14 +31,15 @@ while [ $# -gt 0 ]; do
     --country) country=$(echo "${2:-}" | tr 'a-z' 'A-Z'); shift 2 ;;
     --ssid) ssid="${2:-}"; shift 2 ;;
     --width) width="${2:-}"; shift 2 ;;
+    --set-width) mode=setwidth; width="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
-    *) echo "error: unknown option $1 (accepted: --check, --apply, --country CC, --ssid NAME, --width 80|160)"; exit 2 ;;
+    *) echo "error: unknown option $1 (accepted: --check, --apply, --country CC, --ssid NAME, --width 80|160, --set-width 80|160)"; exit 2 ;;
   esac
 done
-[ -n "$mode" ] || { echo "error: --check or --apply is required"; exit 2; }
-case "$width" in 80|160) ;; *) echo "error: --width takes 80 or 160"; exit 2 ;; esac
+[ -n "$mode" ] || { echo "error: --check, --apply or --set-width is required"; exit 2; }
+case "$width" in 80|160) ;; *) echo "error: --width and --set-width take 80 or 160"; exit 2 ;; esac
 echo "==== EVIDENCE ===="
-echo "Script:     router/wifi.sh v1.3"
+echo "Script:     router/wifi.sh v1.4"
 echo "Parameters: --$mode${country:+ --country=$country} --ssid=$ssid --width=$width"
 
 check() {
@@ -57,6 +63,30 @@ check() {
 if [ "$mode" = check ]; then
   check
   echo; echo "Status:     CHECKED: ${running:-0} access point(s) running with power"; echo "==== END ===="; exit 0
+fi
+
+if [ "$mode" = setwidth ]; then
+  state=$(readlink /overlay/.fs_state 2>/dev/null || cat /overlay/.fs_state 2>/dev/null || echo "?")
+  [ "$state" = 2 ] || { echo "The settings storage is not marked ready (.fs_state $state): run router/state.sh first."; echo; echo "Status:     REFUSED: storage not ready"; echo "==== END ===="; exit 1; }
+  [ -z "$(uci changes wireless 2>/dev/null)" ] || { echo; echo "Status:     REFUSED: unapplied changes in wireless (apply or revert them in LuCI first)"; echo "==== END ===="; exit 1; }
+  n=0
+  for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+    [ "$(uci -q get wireless.$r.band)" = 5g ] || continue
+    uci set wireless.$r.htmode="HE$width"; n=$((n + 1))
+  done
+  [ "$n" -gt 0 ] || { echo; echo "Status:     REFUSED: no 5 GHz radio"; echo "==== END ===="; exit 1; }
+  if [ -z "$(uci changes wireless)" ]; then
+    echo "5 GHz is already $width MHz: nothing written, Wi-Fi not reloaded."
+  else
+    uci commit wireless && sync
+    wifi reload 2>/dev/null || wifi 2>/dev/null
+    wait_s=15; [ "$width" = 160 ] && wait_s=75   # 160 MHz spans radar channels: the radio listens about a minute first
+    echo "Only the 5 GHz width changed (name, key, security, channels kept). Wi-Fi reloading; waiting $wait_s seconds..."
+    sleep "$wait_s"
+  fi
+  check
+  echo; echo "Status:     WIDTH SET: 5 GHz at $width MHz; ${running:-0} access point(s) running with power"; echo "==== END ===="
+  [ "${running:-0}" -ge 2 ] && exit 0 || exit 1
 fi
 
 echo "$country" | grep -Eq '^[A-Z]{2}$' || { echo "error: --apply needs --country, two letters (GE, RU, ...)"; exit 2; }

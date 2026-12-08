@@ -207,7 +207,7 @@ STEPS = [
          did=["Prepared 2026-12-07: kit and image checksums verified; the router scripts reviewed, 19 defects fixed with tests (L68); the MODE switch as an optional VPN pause; the run order in BERYL-150F-RUN.md.",
               "2026-12-08 on the unit: the root password asked again and again, and the browser form for Podkop not saved (Podkop on its defaults, sing-box not running, L77). Fixed: one SSH connection per guide run; router/podkop-set.sh sets Podkop from the link pasted hidden and checks it; new optional guide steps mode (the MODE switch, proven in timed rounds: dot side paused, 4-7 s each way), final (everyday password and Wi-Fi) and wifi160 (a measured 160 MHz trial, skipped by default).",
               "To do on the unit: bash mac/router-guide.sh (16 steps); every setup script run twice; join-wifi, wan-mac --set/--restore, snapshot and cleanup."],
-         evidence=["mac/router-guide.sh", "router/podkop-set.sh", "docs/BERYL-150F-RUN.md"], lessons=["L68", "L76", "L77"], better=["Have scripts read by someone who did not write them before a hardware run; test the second run."]),
+         evidence=["mac/router-guide.sh", "router/podkop-set.sh", "docs/BERYL-150F-RUN.md"], lessons=["L68", "L76", "L77", "L78"], better=["Have scripts read by someone who did not write them before a hardware run; test the second run."]),
     dict(id="domain", n=20, title="Own domain (self-steal)", date="later", status="later", stage="Later",
          result="Camouflage under our control; name and address agree.",
          goal="Stop depending on a stranger's site for the disguise.",

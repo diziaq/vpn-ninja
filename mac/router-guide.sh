@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329,SC2001,SC2016  # parameters from lib/params.sh; steps are called as st_$cur; sed indents help; the ps check runs in its own sh
-# router-guide.sh v1.5 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
+# router-guide.sh v1.7 - a guided router setup: GL-MT3000 -> OpenWrt -> Podkop -> verified, one step at a time.
 #
 # Every step shows PREPARE (what must be true first), ACT (what you do, or what the guide runs), CHECK (the committed
 # script that measures it), EXPECTED and IF UNEXPECTED (built from every case met while setting up unit 1, 2026-12-05/06:
@@ -9,6 +9,10 @@
 # --from STEP resumes. --list prints every step card and runs nothing (a printable checklist).
 # Needs no internet (the server's address and the kit come as parameters). Writes its own log plus each check's log.
 #
+# v1.7: step wifi160 changes only the width (wifi.sh --set-width, over the cable, no key asked); v1.6 used --apply,
+#       which also set the key: a mistyped key locked every device out of BERYL-7C95's Wi-Fi (L78).
+# v1.6: a failed check's findings never include the guide's own log (it repeated every earlier check's Status line,
+#       BERYL-7C95, 2026-12-08).
 # v1.5: one SSH connection per router address for the whole run (VPN_SSH_CONTROL_DIR, mac/lib-router-ssh.sh): the root
 #       password is asked once and again only after a reboot, a new address or a refused password ("the root password
 #       was refused: type the current one", the check retried); the connections are closed at the end and on Ctrl+C.
@@ -100,17 +104,17 @@ ask_value() {   # VAR QUESTION [KIND]: asked until given (and valid for KIND); a
 # run a check; on failure: r retry, h help, s skip, q quit. $1 = help text, rest = command
 found() {   # after a failed check: what the logs written by it say (router-reach's verdict; Status, Cause, Fix lines)
   local f any=0
-  for f in $(find "$out_dir" -maxdepth 1 -name 'EVIDENCE-*' -newer "$out_dir/.check.mark" 2>/dev/null | sort); do
+  for f in $(find "$out_dir" -maxdepth 1 -name 'EVIDENCE-*' ! -name 'EVIDENCE-router-guide-*' -newer "$out_dir/.check.mark" 2>/dev/null | sort); do   # never the guide's own log
     [ "$any" -eq 0 ] && { echo; echo "  WHAT THE CHECK FOUND:"; any=1; }
     if grep -q -- '---- Verdict ----' "$f"; then sed -n '/---- Verdict ----/,/^Status:/p' "$f" | grep -v -- '---- Verdict' | sed 's/^/  /'
     else grep -E '^(Status|Cause|Fix):' "$f" | sed 's/^/    /'; fi
   done
 }
-refused() { find "$out_dir" -maxdepth 1 -name 'EVIDENCE-*' -newer "$out_dir/.check.mark" -exec grep -l 'FAILED (password refused)' {} + 2>/dev/null | grep -q .; }
+refused() { find "$out_dir" -maxdepth 1 -name 'EVIDENCE-*' ! -name 'EVIDENCE-router-guide-*' -newer "$out_dir/.check.mark" -exec grep -l 'FAILED (password refused)' {} + 2>/dev/null | grep -q .; }
 checked() {
   local help="$1" a rc tries=0; shift
   while :; do
-    : > "$out_dir/.check.mark"; sleep 1   # logs written after this mark belong to this attempt
+    touch "$out_dir/.check.mark"; sleep 1   # logs written after this mark belong to this attempt
     rc=0; "$@" || rc=$?
     [ "$rc" -eq 0 ] && return 0
     if refused && [ "$tries" -lt 2 ]; then   # a changed or mistyped password: asked again at once, then reused
@@ -395,15 +399,17 @@ wifi_name=""   # the Wi-Fi name set in this run (step final), offered by step wi
 st_wifi160() { card wifi160 "optional trial: 5 GHz Wi-Fi at 160 MHz, measured (skipped by default)" <<EOF
 P: it rarely helps: through the VPN the server's link (about 40-50 Mbit/s) and without it the home router's sockets
    (about 94 Mbit/s) set the speed, not an 80 MHz Wi-Fi (NEXT-STEPS 6a). Worth it only on a line above ~300 Mbit/s.
-   The computer near the router, on its Wi-Fi (cable unplugged); the Wi-Fi key in the password manager.
-A: y to try, Enter or n to skip. The guide measures the Wi-Fi (speed-test.sh, label work-wifi-80), sets 160 MHz with
-   router/wifi.sh --width 160 (HE160 on channel 36: it spans radar channels 52-64, the radio listens about a minute
-   first; the key is asked again, hidden), you rejoin the Wi-Fi, it measures again (work-wifi-160), shows both side by
-   side (speed-compare.sh) and asks: keep 160, or back to 80 (wifi.sh --width 80).
-C: speed-test.sh twice; wifi.sh APPLIED; speed-compare.sh's table.
+   The computer near the router, with its network cable at hand: it measures on Wi-Fi, but the width is changed over
+   the cable (the Wi-Fi restarts, a session over it drops).
+A: y to try, Enter or n to skip. The guide measures the Wi-Fi (speed-test.sh, label work-wifi-80); you plug the cable;
+   it sets 160 MHz with router/wifi.sh --set-width 160 (only the width: name, key and security stay, no key asked;
+   HE160 on channel 36 spans radar channels 52-64, the radio listens about a minute first); you unplug the cable and
+   rejoin the Wi-Fi, it measures again (work-wifi-160), shows both side by side (speed-compare.sh) and asks: keep 160,
+   or back to 80 (wifi.sh --set-width 80, over the cable again).
+C: speed-test.sh twice; wifi.sh WIDTH SET; speed-compare.sh's table.
 E: two rows, work-wifi-80 and work-wifi-160; keep 160 only if it is clearly faster.
 U: wifi.sh "only 1 access point running": the radio still listens for radar: --check in a minute. Kept 160: watch for
-   drops over a day (a radar hit moves the radio and drops every device); then wifi.sh --width 80 if any.
+   drops over a day (a radar hit moves the radio and drops every device); then wifi.sh --set-width 80 if any.
 EOF
   [ "$list" -eq 1 ] && return 0
   confirm "Try 160 MHz now (rarely helps; Enter = skip)?" || { skipped="$skipped wifi160"; return 0; }
@@ -412,16 +418,18 @@ EOF
   name="${name:-${wifi_name:-WORK}}"
   echo "  Join the computer to \"$name\" (Wi-Fi), unplug its network cable."; pause || { skipped="$skipped wifi160"; return 0; }
   checked "Is the computer on \"$name\"? Then r." bash "$S/mac/speed-test.sh" --label work-wifi-80 --log-dir "$dir" || return 0
-  checked "Run the step again; see Router setup step 4." bash "$S/mac/run-on-router.sh" --router "$router" --script router/wifi.sh \
-    --log-dir "$out_dir" --secret "Wi-Fi key for $name (unchanged)" -- --apply --country "$country" --ssid "$name" --width 160 || return 0
-  echo "  The radio restarted at 160 MHz: join the computer to \"$name\" again."; pause || true
+  echo "  Plug the network cable into the computer now (the Wi-Fi restarts during the change)."; pause || true
+  checked "Is the cable plugged? Then r." bash "$S/mac/run-on-router.sh" --router "$router" --script router/wifi.sh \
+    --log-dir "$out_dir" -- --set-width 160 || return 0
+  echo "  5 GHz is at 160 MHz: unplug the cable and join the computer to \"$name\" again."; pause || true
   checked "Is the computer on \"$name\" again? Then r." bash "$S/mac/speed-test.sh" --label work-wifi-160 --log-dir "$dir" || return 0
   bash "$S/mac/speed-compare.sh" --from "$dir" --log-dir "$dir" || true
   if confirm "Keep 160 MHz (only if clearly faster above)?"; then
-    echo "  Kept: 160 MHz. Watch for drops over a day; back with: wifi.sh --apply --width 80."; passed="$passed wifi160(160)"
+    echo "  Kept: 160 MHz. Watch for drops over a day; back with: wifi.sh --set-width 80 (over the cable)."; passed="$passed wifi160(160)"
   else
-    checked "Run the step again." bash "$S/mac/run-on-router.sh" --router "$router" --script router/wifi.sh \
-      --log-dir "$out_dir" --secret "Wi-Fi key for $name (unchanged)" -- --apply --country "$country" --ssid "$name" --width 80 || return 0
+    echo "  Plug the network cable into the computer (the Wi-Fi restarts again)."; pause || true
+    checked "Is the cable plugged? Then r." bash "$S/mac/run-on-router.sh" --router "$router" --script router/wifi.sh \
+      --log-dir "$out_dir" -- --set-width 80 || return 0
     echo "  Back at 80 MHz: join the computer to \"$name\" again."; passed="$passed wifi160(80)"
   fi; }
 
@@ -441,7 +449,7 @@ if [ "$list" -eq 1 ]; then
   for cur in $STEPS; do "st_$cur"; done; hr; exit 0
 fi
 log="$out_dir/EVIDENCE-router-guide-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin router-guide.sh 1.5 "$log"
+f_begin router-guide.sh 1.7 "$log"
 # one SSH connection per router address for this run (L77): a short private folder (socket paths have a length limit)
 ssh_ctl=$(mktemp -d /tmp/rg-ssh.XXXXXX) || finish "FAILED: no temporary folder" 1
 export VPN_SSH_CONTROL_DIR="$ssh_ctl"

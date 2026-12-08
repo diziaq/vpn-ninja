@@ -11,6 +11,9 @@
 10.77.0.1     # router LAN address (Router setup, own address range)
 10.77.0.0     # router LAN network (10.77.0.0/24)
 10.77.0.2     # a laptop's address on the router LAN (tests of mac/router-reach.sh)
+10.77.1.1     # the second router's LAN address (D-28: one address per unit)
+10.77.1.0     # its LAN network (10.77.1.0/24)
+10.77.1.2     # a laptop's address on that LAN (manual address)
 192.168.1.0   # OpenWrt default LAN network (192.168.1.0/24)
 192.168.1.1   # OpenWrt default LAN address and GL.iNet U-Boot recovery page
 192.168.1.2   # laptop static address for U-Boot recovery

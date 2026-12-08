@@ -186,6 +186,23 @@ wapply w10 --width 80; wapply w11 --width 120
 [[ "$(cat "$tmp/w10.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.radio1.htmode')" == HE80 ]] && has w10 'waiting 15 seconds' && [[ "$(cat "$tmp/w11.rc")" -eq 2 ]] \
   && ok "wifi --apply --width 80: back to HE80; a width other than 80 or 160 refused (exit 2)" || { bad "wifi width 80"; cat "$tmp/w10.out" "$tmp/w11.out"; }
 
+# --set-width (v1.4, the 160 MHz trial): only the 5 GHz width changes; name, key, security, channels and country stay;
+# no key is asked; again: nothing written, no reload (BERYL-7C95 2026-12-08: --apply in the trial changed the key)
+inct 'uci set wireless.default_radio1.key=keep-this-key-1; uci set wireless.radio0.channel=6; uci set wireless.radio1.country=RU; uci commit wireless; rm -f /tmp/wifi.calls'
+before=$(inct 'uci -q show wireless | grep -v htmode | sort')
+run w12 sh /tmp/wifi.sh --set-width 160
+after=$(inct 'uci -q show wireless | grep -v htmode | sort')
+[[ "$(cat "$tmp/w12.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get wireless.radio1.htmode')" == HE160 ]] && [[ "$before" == "$after" ]] && ! has w12 'Wi-Fi key' \
+  && has w12 'waiting 75 seconds' && inct 'grep -q reload /tmp/wifi.calls' && has w12 'Status: +WIDTH SET: 5 GHz at 160 MHz' \
+  && ok "wifi --set-width 160: only the 5 GHz width changed (name, key, security, channels, country kept), no key asked" || { bad "wifi set-width 160 (exit $(cat "$tmp/w12.rc"))"; cat "$tmp/w12.out"; }
+inct 'rm -f /tmp/wifi.calls'; run w13 sh /tmp/wifi.sh --set-width 160
+has w13 'already 160 MHz: nothing written, Wi-Fi not reloaded' && ! inct 'grep -q reload /tmp/wifi.calls 2>/dev/null' && ok "wifi --set-width again: nothing written, no reload" || { bad "wifi set-width again"; cat "$tmp/w13.out"; }
+run w14 sh /tmp/wifi.sh --set-width 80
+[[ "$(inct 'uci -q get wireless.radio1.htmode')" == HE80 ]] && [[ "$(inct 'uci -q get wireless.default_radio1.key')" == keep-this-key-1 ]] && has w14 'waiting 15 seconds' \
+  && ok "wifi --set-width 80: back to HE80, the key untouched" || { bad "wifi set-width 80"; cat "$tmp/w14.out"; }
+run w15 sh /tmp/wifi.sh --set-width 40
+[[ "$(cat "$tmp/w15.rc")" -eq 2 ]] && ok "wifi --set-width: only 80 or 160" || bad "wifi set-width 40"
+
 # kit-install.sh: the real kit's checksums are checked for real; apk and sing-box are stand-ins (the container is not
 # the router's package set; the real offline install of this kit was proven by tools/fetch-router-kit.sh's own test)
 kitdir="$root/.private/work/downloads/router-kit/apk-25.12.6"
@@ -435,9 +452,10 @@ inct 'mkdir -p /etc/rc.button /etc/init.d; rm -f /etc/rc.button/BTN_0 /etc/mode-
 cat > /etc/init.d/podkop <<"EOF"
 #!/bin/sh
 [ "$1" = enabled ] || echo "$1" >> /tmp/podkop.calls
-case "$1" in enable) touch /tmp/podkop.enabled ;; disable) rm -f /tmp/podkop.enabled ;; enabled) [ -f /tmp/podkop.enabled ] ;; esac
+case "$1" in enable) touch /tmp/podkop.enabled ;; disable) rm -f /tmp/podkop.enabled ;; enabled) [ -f /tmp/podkop.enabled ] ;; start) touch /tmp/podkop.running ;; stop) rm -f /tmp/podkop.running ;; esac
 EOF
-chmod +x /etc/init.d/podkop; touch /tmp/podkop.enabled'
+mkdir -p /stub; printf "#!/bin/sh\n[ \"\$1\" = sing-box ] && [ -f /tmp/podkop.running ] && echo 4242\n" > /stub/pidof; chmod +x /stub/pidof
+chmod +x /etc/init.d/podkop; touch /tmp/podkop.enabled /tmp/podkop.running'
 flip() { docker exec "$cid" sh -c "ACTION=$1 PATH=/stub:\$PATH sh /etc/rc.button/BTN_0"; }
 pcalls() { inct 'cat /tmp/podkop.calls 2>/dev/null | tr "\n" " "'; }
 run ms1 sh /tmp/mode-switch.sh --install
@@ -456,7 +474,17 @@ run ms4 sh /tmp/mode-switch.sh --show
 has ms4 'Paused by the switch: YES' && has ms4 'does not start at boot' && ok "mode-switch --show: paused, Podkop not started at boot" || { bad "mode-switch show paused"; cat "$tmp/ms4.out"; }
 inct 'rm -f /tmp/podkop.calls'; flip pressed; flip pressed
 [[ "$(pcalls)" == "enable start " ]] && ! inct 'test -f /etc/mode-switch.paused' && ok "mode-switch: back to the VPN side resumes once (enable, start, mark removed); repeated: nothing" || bad "mode-switch resume ($(pcalls))"
-inct 'rm -f /tmp/podkop.calls'; flip released; inct 'rm -f /tmp/podkop.calls'
+# v1.1: a repeated report also corrects Podkop's real state (stopped or started by hand meanwhile)
+inct 'rm -f /tmp/podkop.calls /tmp/podkop.running'; flip pressed
+[[ "$(pcalls)" == "start " ]] && inct 'test -f /tmp/podkop.running' \
+  && ok "mode-switch v1.1: on the VPN side, Podkop stopped by hand is started again by a repeated report" || bad "mode-switch correct on ($(pcalls))"
+inct 'rm -f /tmp/podkop.calls /tmp/podkop.enabled'; flip pressed
+[[ "$(pcalls)" == "enable " ]] && ok "mode-switch v1.1: on the VPN side, Podkop disabled by hand is enabled again" || bad "mode-switch correct enabled ($(pcalls))"
+inct 'rm -f /tmp/podkop.calls'; flip released; inct 'rm -f /tmp/podkop.calls; touch /tmp/podkop.running'; flip released
+[[ "$(pcalls)" == "stop " ]] && ! inct 'test -f /tmp/podkop.running' && ok "mode-switch v1.1: paused, Podkop started by hand is stopped again by a repeated report" || bad "mode-switch correct off ($(pcalls))"
+inct 'rm -f /tmp/podkop.calls'; flip released; flip released
+[[ -z "$(pcalls)" ]] && ok "mode-switch v1.1: paused and stopped: repeated reports change nothing" || bad "mode-switch paused idle ($(pcalls))"
+inct 'rm -f /tmp/podkop.calls'
 run ms5 sh /tmp/mode-switch.sh --remove
 run ms6 sh /tmp/mode-switch.sh --remove
 [[ "$(cat "$tmp/ms5.rc")" -eq 0 ]] && has ms5 'REMOVED' && [[ "$(pcalls)" == "enable start " ]] && ! inct 'test -e /etc/rc.button/BTN_0 || test -e /etc/mode-switch.conf || test -e /etc/mode-switch.paused' \
@@ -629,5 +657,34 @@ docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
 inct 'cd /tmp && for f in *.sh *.out .wwan-key; do [ "$f" = cleanup.sh ] || rm -f "$f"; done; rm -rf /tmp/kit /tmp/kit-install.log /var/cache/apk /tmp/apk-cache /root/.ash_history /root/.bash_history'
 run c3 sh /tmp/cleanup.sh
 has c3 'LISTED: 0 item' && ok "cleanup: a clean router lists nothing (its own copy is not counted)" || { bad "cleanup own copy"; cat "$tmp/c3.out"; }
+
+# button-probe.sh: read-only; the switch's description, the pin and the events in a watch window (a fake device tree under
+# BUTTON_PROBE_ROOT; logread is a stub reading /tmp/fake.log; the "flips" are made by a background shell)
+docker cp "$root/router/button-probe.sh" "$cid:/tmp/button-probe.sh" >/dev/null
+inct 'R=/tmp/fakedt; rm -rf $R /tmp/fake.log /tmp/mode-switch.last; mkdir -p $R/sys/firmware/devicetree/base $R/proc; ln -s ../sys/firmware/devicetree/base $R/proc/device-tree; mkdir -p $R/proc/device-tree/keys/mode $R/proc/device-tree/keys/reset $R/tmp/sysinfo $R/sys/kernel/debug $R/sys/module/gpio_button_hotplug
+printf "gpio-keys\000" > $R/proc/device-tree/keys/compatible
+printf "mode\000" > $R/proc/device-tree/keys/mode/label; printf "\000\000\001\000" > $R/proc/device-tree/keys/mode/linux,code; printf "\000\000\000\005" > $R/proc/device-tree/keys/mode/linux,input-type
+printf "reset\000" > $R/proc/device-tree/keys/reset/label; printf "\000\000\001\230" > $R/proc/device-tree/keys/reset/linux,code
+printf "glinet,mt3000-snand\n" > $R/tmp/sysinfo/board_name; printf "GL.iNet GL-MT3000\n" > $R/tmp/sysinfo/model
+printf " gpio-517 (                    |mode                ) in  hi IRQ ACTIVE LOW\n gpio-518 (                    |reset               ) in  hi IRQ ACTIVE LOW\n" > $R/sys/kernel/debug/gpio
+mkdir -p /stub-bp; printf "#!/bin/sh\ncat /tmp/fake.log 2>/dev/null\n" > /stub-bp/logread; chmod +x /stub-bp/logread; : > /tmp/fake.log'
+bp() {   # not run(): its /stub has a no-op sleep, and the watch window must really last
+  local rc=0; docker exec "$cid" sh -c "PATH=/stub-bp:\$PATH BUTTON_PROBE_ROOT=/tmp/fakedt sh /tmp/button-probe.sh --watch 4" < /dev/null > "$tmp/$1.out" 2>&1 || rc=$?; echo "$rc" > "$tmp/$1.rc"; }
+docker exec -d "$cid" sh -c 'sleep 2; sed -i "s/ in  hi/ in  lo/" /tmp/fakedt/sys/kernel/debug/gpio; echo "mode-switch: position released (learning: no action)" >> /tmp/fake.log; echo released > /tmp/mode-switch.last'
+bp bp1
+[[ "$(cat "$tmp/bp1.rc")" -eq 0 ]] && has bp1 'board: glinet,mt3000-snand' && has bp1 'mode: code 256 \(BTN_0\), type 5 \(switch\)' && has bp1 'Status: +EVENTS ARRIVE' \
+  && ok "button-probe: the switch described (through the /proc/device-tree link, as on OpenWrt), the pin changed and the event arrived" || { bad "button-probe events (exit $(cat "$tmp/bp1.rc"))"; cat "$tmp/bp1.out"; }
+inct ': > /tmp/fake.log; rm -f /tmp/mode-switch.last; sed -i "s/ in  lo/ in  hi/" /tmp/fakedt/sys/kernel/debug/gpio'
+docker exec -d "$cid" sh -c 'sleep 2; sed -i "s/ in  hi/ in  lo/" /tmp/fakedt/sys/kernel/debug/gpio'
+bp bp2
+has bp2 'Status: +PIN CHANGES, NO EVENT' && ok "button-probe: the pin changed without an event" || { bad "button-probe pin only"; cat "$tmp/bp2.out"; }
+bp bp3
+[[ "$(cat "$tmp/bp3.rc")" -eq 1 ]] && has bp3 'Status: +NOTHING CHANGED' && ok "button-probe: nothing changed in the window (exit 1)" || { bad "button-probe nothing"; cat "$tmp/bp3.out"; }
+inct 'rm -rf /tmp/fakedt/proc/device-tree/keys/mode'
+bp bp4
+[[ "$(cat "$tmp/bp4.rc")" -eq 1 ]] && has bp4 'Status: +NOT DESCRIBED' && ok "button-probe: no switch in the device tree is named (exit 1)" || { bad "button-probe not described"; cat "$tmp/bp4.out"; }
+run bp5 sh /tmp/button-probe.sh --watch x
+[[ "$(cat "$tmp/bp5.rc")" -eq 2 ]] && ok "button-probe: a bad --watch refused" || bad "button-probe usage"
+inct 'rm -rf /tmp/fakedt /tmp/fake.log /stub-bp'
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

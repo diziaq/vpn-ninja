@@ -1,5 +1,5 @@
 #!/bin/sh
-# mode-switch.sh v1.0 - the MODE switch on the side of a GL-MT3000 as a VPN pause: one position Podkop runs (everything
+# mode-switch.sh v1.1 - the MODE switch on the side of a GL-MT3000 as a VPN pause: one position Podkop runs (everything
 # through the server), the other Podkop is stopped and does not start at boot (traffic goes direct: a hotel login page,
 # telling a VPN problem from a line problem). POSIX sh, runs on the router. From the computer:
 #   bash mac/run-on-router.sh --router 10.77.0.1 --script router/mode-switch.sh -- --install                 (learn)
@@ -14,7 +14,9 @@
 # --install --vpn-on pressed|released: the handler acts. Away from that position: Podkop stop + disable, the mark
 #             /etc/mode-switch.paused written (on flash: the pause holds across a reboot, and checks can report it).
 #             Back to it: Podkop enable + start, the mark removed. Each position acts once: the same position again
-#             changes nothing. Installing or changing the side does not move Podkop: the next flip does.
+#             changes nothing, except that it corrects Podkop when its real state drifted (v1.1: started or stopped
+#             by hand since: on the VPN side Podkop is enabled and its engine running, paused it is stopped and disabled).
+#             Installing or changing the side does not move Podkop: the next flip does.
 #             The handler, its settings and the mark are listed in /etc/sysupgrade.conf (kept by backups and upgrades).
 # --show:     handler installed or not, the side for "VPN on", the last position reported, paused or not, Podkop's state.
 # --remove:   removes the handler and its settings; a pause made by the switch is undone first (Podkop enable + start).
@@ -41,7 +43,7 @@ done
 case "$side" in ""|pressed|released) ;; *) echo "error: --vpn-on takes pressed or released (from --show after a flip)"; exit 2 ;; esac
 [ -z "$side" ] || [ "$mode" = install ] || { echo "error: --vpn-on goes with --install"; exit 2; }
 echo "==== EVIDENCE ===="
-echo "Script:     router/mode-switch.sh v1.0"
+echo "Script:     router/mode-switch.sh v1.1"
 echo "Parameters: --$mode${side:+ --vpn-on $side}"
 end() { echo; echo "Status:     $1"; echo "==== END ===="; exit "$2"; }
 conf_side() {   # -> the configured side; empty when learning or not installed; fails on a damaged file
@@ -85,13 +87,26 @@ echo "$ACTION" > /tmp/mode-switch.last
 on=$(sed -n 's/^vpn_on=//p' /etc/mode-switch.conf 2>/dev/null | head -n 1)
 if [ -z "$on" ]; then logger -t mode-switch "position $ACTION (learning: no action)"; exit 0; fi
 [ -x /etc/init.d/podkop ] || { logger -t mode-switch "position $ACTION: Podkop not installed, no action"; exit 0; }
+running() { [ -n "$(pidof sing-box 2>/dev/null)" ]; }   # Podkop's engine runs
 if [ "$ACTION" = "$on" ]; then
-  [ -f /etc/mode-switch.paused ] || { logger -t mode-switch "position $ACTION: VPN on (already)"; exit 0; }
+  if [ ! -f /etc/mode-switch.paused ]; then   # already on by the mark: correct Podkop's real state if it drifted
+    fix=""
+    /etc/init.d/podkop enabled 2>/dev/null || { /etc/init.d/podkop enable; fix="enabled"; }
+    running || { /etc/init.d/podkop start; fix="${fix:+$fix, }started"; }
+    if [ -n "$fix" ]; then logger -t mode-switch "position $ACTION: VPN on, Podkop corrected ($fix)"; else logger -t mode-switch "position $ACTION: VPN on (already)"; fi
+    exit 0
+  fi
   rm -f /etc/mode-switch.paused; sync
   /etc/init.d/podkop enable; /etc/init.d/podkop start
   logger -t mode-switch "position $ACTION: VPN resumed (Podkop enabled and started)"
 else
-  [ -f /etc/mode-switch.paused ] && { logger -t mode-switch "position $ACTION: VPN paused (already)"; exit 0; }
+  if [ -f /etc/mode-switch.paused ]; then   # already paused by the mark: correct Podkop's real state if it drifted
+    fix=""
+    running && { /etc/init.d/podkop stop; fix="stopped"; }
+    /etc/init.d/podkop enabled 2>/dev/null && { /etc/init.d/podkop disable; fix="${fix:+$fix, }disabled"; }
+    if [ -n "$fix" ]; then logger -t mode-switch "position $ACTION: VPN paused, Podkop corrected ($fix)"; else logger -t mode-switch "position $ACTION: VPN paused (already)"; fi
+    exit 0
+  fi
   date -u +%Y-%m-%dT%H:%M:%SZ > /etc/mode-switch.paused; sync
   /etc/init.d/podkop stop; /etc/init.d/podkop disable
   logger -t mode-switch "position $ACTION: VPN paused (Podkop stopped, not started at boot)"

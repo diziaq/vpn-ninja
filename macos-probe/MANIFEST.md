@@ -5,7 +5,7 @@ machine at hand (reached by Remote Desktop, no admin rights, no full-tunnel VPN)
 
 | Folder | Zip | Status | Evidence |
 |---|---|---|---|
-| `phase2b2c-c-READY-NOT-RUN/` | `probe-phase2b2c-c-mac-ru.zip` | READY, NOT RUN. For server C: test 0 smoke (`mac/smoke-links.sh` v1.0), tests 1+2 tunnel with Xray and sing-box (`mac/diagnose-links.sh` v1.6 `--services --name phase2b-tunnel`, variant rule of the Windows package), test 3 monitor (`mac/link-monitor.sh` v1.0 `--name phase2c-monitor`), summary (`mac/probe-summary.sh` v1.1). Xray 26.11.9 and sing-box 1.14.7, macOS arm64 and amd64. | `evidence/` in the unpacked folder: `EVIDENCE-smoke-*`, `EVIDENCE-phase2b-tunnel-*`, `EVIDENCE-phase2c-monitor-*`, `SUMMARY-*` |
+| `phase2b2c-c-READY-NOT-RUN/` | `probe-phase2b2c-c-mac-ru.zip` | READY, NOT RUN. For server C: test 0 smoke (`mac/smoke-links.sh` v1.0), tests 1+2 tunnel with Xray and sing-box (`mac/diagnose-links.sh` v1.6 `--services --name phase2b-tunnel`, variant rule of the Windows package), test 3 monitor (`mac/link-monitor.sh` v1.0 `--name phase2c-monitor`), summary (`mac/probe-summary.sh` v1.1). Xray 26.11.9 and sing-box 1.14.7, macOS arm64 and amd64. | `evidence/` in the unpacked folder: `EVIDENCE-smoke-*`, `EVIDENCE-phase2b-tunnel-*`, `EVIDENCE-phase2c-monitor-*`, `SUMMARY-*`. Tests 0-2 run 2026-12-08: smoke GO, tunnel PASS (`evidence/rupc-mac-2026-12-08/`); test 3 (monitor) not run, so the folder keeps its name until it is run or dropped. |
 
 ## Rules
 

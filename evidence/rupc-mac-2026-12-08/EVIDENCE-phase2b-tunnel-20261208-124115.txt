@@ -1,0 +1,78 @@
+==== EVIDENCE ====
+Script:     mac/diagnose-links.sh v1.6
+Run ID:     phase2b-tunnel-20261208-124115
+Machine:    dd2e53042ae6 (hash of the computer name)
+Started:    2026-12-08 12:41:15 +0500
+Ended:      2026-12-08 13:04:07 +0500
+Status:     PASS: every link has a working tunnel
+
+Parameters: --links=links.txt --bin-dir=./bin --log-dir=./evidence --fingerprints=chrome firefox safari(default) --bytes=20M --clients=xray sing-box(default) --probe-url=https://speed.cloudflare.com/__down?bytes={bytes}(env) --services=services.txt --name=phase2b-tunnel --series=6(default) --series-gap=10(default) --series-url=https://www.instagram.com/(default) --exit-check=server(default)
+diagnose-links.sh v1.6  2026-12-08T07:41:16Z UTC  macOS 26.7.1 arm64
+network: <ip> (this computer's public address)
+clients: Xray 26.11.9 sing-box version 1.14.7; fingerprints: chrome firefox safari; download 20M; service list services.txt
+
+== link 1: srvC-vision
+   server <SERVER_C_IP> port 443, type tcp, security reality, camouflage <CAMOUFLAGE_C>, link fingerprint firefox, flow xtls-rprx-vision
+   id 5f5a..., public key qMc_..., short id 5ca6...
+   TCP: 3/3 connected, connect 0.076703 s
+   TLS via the address: camouflage answers (HTTP 200, handshake 0.158708 s, certificate valid for <CAMOUFLAGE_C>: CN=<CAMOUFLAGE_C>), page 1515 bytes
+     ....  xray fp=chrome: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 46.6 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  xray fp=chrome: exit, series 6/6, download, blocked (A) 8/10
+     ....  xray fp=firefox: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 47.1 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  xray fp=firefox: exit, series 6/6, download, blocked (A) 8/10
+     ....  xray fp=safari: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 41.1 Mbit/s)
+           series to https://www.instagram.com/: 0/6 OK [x28 x28 x28 x28 x28 x28]
+           services: X 0/3, A 0/10, C 0/4, B 1/4; not opened: X:https://www.google.com/(HTTP 000) X:https://github.com/(HTTP 000) X:https://www.wikipedia.org/(HTTP 000) A:https://www.instagram.com/(HTTP 000) A:https://www.facebook.com/(HTTP 000) A:https://x.com/(HTTP 000) A:https://www.youtube.com/(HTTP 000) A:https://www.linkedin.com/(HTTP 000) A:https://discord.com/(HTTP 000) A:https://web.whatsapp.com/(HTTP 000) A:https://web.telegram.org/(HTTP 000) A:https://signal.org/(HTTP 000) A:https://www.bbc.com/(HTTP 000) C:https://chatgpt.com/(HTTP 000) C:https://claude.ai/(HTTP 000) C:https://gemini.google.com/(HTTP 000) C:https://www.netflix.com/(HTTP 000) B:https://ya.ru/(HTTP 000) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     FAIL  xray fp=safari: exit ok, series 0/6, download OK, blocked (A) 0/10
+     ....  sing-box fp=chrome: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 49.0 Mbit/s)
+           series to https://www.instagram.com/: 0/6 OK [x28 x28 x28 x28 x28 x28]
+           services: X 0/3, A 0/10, C 0/4, B 1/4; not opened: X:https://www.google.com/(HTTP 000) X:https://github.com/(HTTP 000) X:https://www.wikipedia.org/(HTTP 000) A:https://www.instagram.com/(HTTP 000) A:https://www.facebook.com/(HTTP 000) A:https://x.com/(HTTP 000) A:https://www.youtube.com/(HTTP 000) A:https://www.linkedin.com/(HTTP 000) A:https://discord.com/(HTTP 000) A:https://web.whatsapp.com/(HTTP 000) A:https://web.telegram.org/(HTTP 000) A:https://signal.org/(HTTP 000) A:https://www.bbc.com/(HTTP 000) C:https://chatgpt.com/(HTTP 000) C:https://claude.ai/(HTTP 000) C:https://gemini.google.com/(HTTP 000) C:https://www.netflix.com/(HTTP 000) B:https://ya.ru/(HTTP 000) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     FAIL  sing-box fp=chrome: exit ok, series 0/6, download OK, blocked (A) 0/10
+     ....  sing-box fp=firefox: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 37.1 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  sing-box fp=firefox: exit, series 6/6, download, blocked (A) 8/10
+     ....  sing-box fp=safari: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 41.5 Mbit/s)
+           series to https://www.instagram.com/: 0/6 OK [x28 x28 x28 x28 x28 x28]
+           services: X 0/3, A 0/10, C 0/4, B 2/4; not opened: X:https://www.google.com/(HTTP 000) X:https://github.com/(HTTP 000) X:https://www.wikipedia.org/(HTTP 000) A:https://www.instagram.com/(HTTP 000) A:https://www.facebook.com/(HTTP 000) A:https://x.com/(HTTP 000) A:https://www.youtube.com/(HTTP 000) A:https://www.linkedin.com/(HTTP 000) A:https://discord.com/(HTTP 000) A:https://web.whatsapp.com/(HTTP 000) A:https://web.telegram.org/(HTTP 000) A:https://signal.org/(HTTP 000) A:https://www.bbc.com/(HTTP 000) C:https://chatgpt.com/(HTTP 000) C:https://claude.ai/(HTTP 000) C:https://gemini.google.com/(HTTP 000) C:https://www.netflix.com/(HTTP 000) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     FAIL  sing-box fp=safari: exit ok, series 0/6, download OK, blocked (A) 0/10
+
+== link 2: srvC-xhttp
+   server <SERVER_C_IP> port 8443, type xhttp, security reality, camouflage <CAMOUFLAGE_C>, link fingerprint firefox, flow none
+   id 5f5a..., public key qMc_..., short id 5ca6..., path /b5e...
+   TCP: 3/3 connected, connect 0.074740 s
+   TLS via the address: camouflage answers (HTTP 200, handshake 0.187692 s, certificate valid for <CAMOUFLAGE_C>: CN=<CAMOUFLAGE_C>), page 1515 bytes
+     ....  xray fp=chrome: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 45.4 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  xray fp=chrome: exit, series 6/6, download, blocked (A) 8/10
+     ....  xray fp=firefox: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 47.7 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  xray fp=firefox: exit, series 6/6, download, blocked (A) 8/10
+     ....  xray fp=safari: tunnel up
+           exit <SERVER_C_IP> (the server), download 20M: OK (20000000 bytes, 47.2 Mbit/s)
+           series to https://www.instagram.com/: 6/6 OK [200 200 200 200 200 200]
+           services: X 3/3, A 8/10, C 3/4, B 2/4; not opened: A:https://www.facebook.com/(HTTP 400) A:https://web.whatsapp.com/(HTTP 400) C:https://claude.ai/(HTTP 403) B:https://www.gosuslugi.ru/(HTTP 000) B:https://www.sberbank.ru/(HTTP 000)
+     PASS  xray fp=safari: exit, series 6/6, download, blocked (A) 8/10
+     skip  sing-box: no XHTTP in upstream sing-box (the router's podkop-engine has it)
+
+== summary (2 links)
+link 1 srvC-vision: TCP 3/3, tunnel works with: xray/chrome xray/firefox sing-box/firefox
+link 2 srvC-xhttp: TCP 3/3, tunnel works with: xray/chrome xray/firefox xray/safari
+Criterion xray-vision: PASS (passing: link1/chrome link1/firefox)
+Criterion sing-box-vision: PASS (passing: link1/firefox)
+Status: PASS: every link has a working tunnel
+==== END ====

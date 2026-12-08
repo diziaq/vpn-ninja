@@ -1,0 +1,28 @@
+==== EVIDENCE ====
+Script:     mac/smoke-links.sh v1.0
+Run ID:     smoke-20261208-124044
+Machine:    dd2e53042ae6 (hash of the computer name)
+Started:    2026-12-08 12:40:44 +0500
+Ended:      2026-12-08 12:40:54 +0500 (10 s)
+Status:     PASS (SMOKE: GO: at least one link carries traffic; run the full test (step 1).)
+
+Parameters: --links=links.txt --bin-dir=./bin --log-dir=./evidence --probe-url=https://speed.cloudflare.com/__down?bytes={bytes}(env) --budget=110(default)
+smoke-links.sh v1.0  macOS 26.7.1 arm64; clients: Xray 26.11.9, sing-box version 1.14.7
+limits: TCP 5 s, 20 s per tunnel, the whole run 110 s
+
+== link 1: srvC-vision
+   server <SERVER_C_IP> port 443, type tcp, security reality, camouflage <CAMOUFLAGE_C>, link fingerprint firefox, flow xtls-rprx-vision
+   id 5f5a..., public key qMc_..., short id 5ca6...
+   TCP: connected
+     OK    xray fp=firefox: exit <SERVER_C_IP> (= server), 1 MB at 6.1 Mbit/s
+     OK    sing-box fp=firefox: exit <SERVER_C_IP> (= server), 1 MB at 9.6 Mbit/s
+
+== link 2: srvC-xhttp
+   server <SERVER_C_IP> port 8443, type xhttp, security reality, camouflage <CAMOUFLAGE_C>, link fingerprint firefox, flow none
+   id 5f5a..., public key qMc_..., short id 5ca6..., path /b5e...
+   TCP: connected
+     OK    xray fp=firefox: exit <SERVER_C_IP> (= server), 1 MB at 9.7 Mbit/s
+
+time: 10 s
+SMOKE: GO - at least one link carries traffic; run the full test (step 1).
+==== END ====

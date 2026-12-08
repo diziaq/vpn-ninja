@@ -8,8 +8,10 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## Now (recommended order, 2026-12-08)
 
-0. **Russian PC session for server C** (next): run [RU-PC-RUN.md](RU-PC-RUN.md) (Windows or Mac package; smoke test
-   first). Only tests from the Russian PC now; friends, phones and the router on a Russian line come later (user, 2026-12-07).
+0. **Russian PC session for server C**: smoke test and full test **done, PASS** (Mac kit, 2026-12-08,
+   `evidence/rupc-mac-2026-12-08/`). Left: test 3, the monitor ([RU-PC-RUN.md](RU-PC-RUN.md) step 2), at least 3 h
+   including 19:00-23:00, when the user can; it is the only proof of C in the Russian evening. Keep fingerprint
+   `firefox` in C's links (L72). Only tests from the Russian PC now; friends, phones and the router on a Russian line come later (user, 2026-12-07).
 
 A. ~~Prove server C from the Russian PC~~: **done** (user's statement, 2026-12-07; no evidence file in the repository).
 B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepared, about 90 minutes.

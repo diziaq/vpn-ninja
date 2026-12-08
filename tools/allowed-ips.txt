@@ -18,6 +18,7 @@
 192.168.8.2   # laptop static address on the GL.iNet stock LAN (Adapter check, Fix B)
 255.255.255.0 # /24 subnet mask
 172.19.0.1    # sing-box TUN interface address (vless-to-singbox.sh tun config, sing-box docs default)
+192.168.65.0  # Docker Desktop host network (host.docker.internal; 192.168.65.0/24): the Mac test servers allow it
 # Documentation-only ranges (RFC 5737): never real hosts; used in templates and tests. Prefix match.
 192.0.2.
 169.254.      # link-local, a Mac's self-assigned address when no address server answers (never a real host)

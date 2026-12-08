@@ -99,7 +99,8 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    Running the repository's own tests is fine.
 8. **Git**: commit finished, tested steps with explicit paths (never `add -A`/`.`), the repository's own identity,
    no attribution trailers, never amend, never push (report branch and sha; the user pushes). One phase or logical
-   change per commit; the body says why. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
+   change per commit; the body says why. **`dev` stays linear** (user, 2026-12-08): a work branch comes in by
+   `git merge --squash` and one commit, never a merge commit. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
    at once without asking; never let a large uncommitted pile build up.
 
 ## Hard don'ts
@@ -112,7 +113,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
 ## Folder map
 
 - `docs/`: STATUS, NEXT-STEPS, DECISIONS, LESSONS, FACTS; `NEW-SERVER.md` (the runbook for a new server: quote its
-  steps to the user, improve it after every finding); `BERYL-150F-RUN.md` (the second router: every procedure in order with what each must say); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MACOS-VPN-SETTINGS.md` (Mac DNS and client settings, with and without the router); `FIELD-CHECK.md` (step-by-step check of every link on a Mac on plain Wi-Fi, logs into one folder); `COOKBOOK.md` (one-line recipes for maintenance: passwords, keys, links, camouflage, checks); `SPEED.md` (every network mode measured the same way, BERYL on the provider's line, tuning, cleanup); `CAMOUFLAGE.md` (how Reality depends on the camouflage site, the server C incident, mitigation and detection); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
+  steps to the user, improve it after every finding); `BERYL-150F-RUN.md` (the second router: every procedure in order with what each must say); `RU-PC-RUN.md` (the Russian-PC session for server C: build, steps, what to collect); `BANDWIDTH-TESTS.md` (optional load and speed tests); `MACOS-VPN-SETTINGS.md` (Mac DNS and client settings, with and without the router); `FIELD-CHECK.md` (step-by-step check of every link on a Mac on plain Wi-Fi, logs into one folder); `COOKBOOK.md` (one-line recipes for maintenance: passwords, keys, links, camouflage, checks); `SPEED.md` (every network mode measured the same way, BERYL on the provider's line, tuning, cleanup); `CAMOUFLAGE.md` (how Reality depends on the camouflage site, the server C incident, mitigation and detection); `V2RAYN-MACOS.md` (VPN client on a personal Mac);
   `ETHERNET-ADAPTERS.md`; `index.html` (the handbook, built by `docs/src/build_docs.py`
   from `docs/src/gen_guide.py`, `docs/src/pages/*.html` and `docs/src/fonts.css`); `history/` (old snapshots).
 - `guide/`: the generic, reusable handbook (`pages/*.md`, built into `index.html` by `guide/src/build_guide.py`; checked by `tools/guide-lint.py` with `tools/guide-denylist.txt`; tested by `tools/test/test-guide.sh`).
@@ -124,17 +125,21 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   prints secrets.
 - `router/`: scripts that run on the OpenWrt router (POSIX sh, no bash there), started from the Mac with `mac/run-on-router.sh`: `state.sh` (read-only: settings storage ready, unclean start, LAN, address server, root password set), `set-lan.sh` (own LAN address, only when the change will survive), `uplink.sh` (read-only: WAN address, internet beyond the gateway, names, clock), `kit-install.sh` (the offline kit: checksums, install, podkop-engine version proven; copied and started by `mac/router-kit-install.sh`), `podkop-check.sh` (Podkop's global check summarised), `perf.sh` (read-only: what limits speed: processor, engine, channel load, links), `snapshot.sh` (read-only: storage and memory now, anomalies with thresholds, what could be cleaned), `mode-switch.sh` (optional: the side MODE switch as a VPN pause, learnt first), `cleanup.sh` (setup leftovers; dry run by default), `wan-mac.sh` (show, set or restore the WAN MAC with a backup in /etc/wan-mac.backup; `--install` keeps it on the router as `wan-mac`, step tools of the guided setup), `join-wifi.sh` (internet from another Wi-Fi: --scan, --join with the password hidden, --status listing every client entry, --repair keeping one, --forget), `wifi.sh` (--check read-only; --apply: country, channels, WORK with WPA2/WPA3, key asked hidden). Tested by `tools/test/test-router-scripts.sh` in an OpenWrt container.
 - `windows/`: Russian-PC packages (redacted copies) and `MANIFEST.md`.
+- `macos-probe/`: the same tests as a macOS package for a Mac in Russia (`.command` files, no admin) and `MANIFEST.md`;
+  zip built by `tools/build-mac-probe.sh`, tested end to end by `tools/test/test-mac-probe-package.sh`.
 - `evidence/`: returned evidence (redacted). `mac/`: `login-test.sh` (key login works; password login on/off as
   expected), `load-test.sh` (traffic through a server from a router-like client), `vless-to-singbox.sh` (links in, safe sing-box TUN config
   config.json out, via podkop-engine's decode-link), `test-singbox-config.sh` (each outbound of a config tested), `speed-test.sh`, `speed-compare.sh`, `speed-series.sh` (the same measurements in any mode; one table and a summary CSV for charts; all modes guided in one sitting, the root password asked once), `router-guide.sh` (the whole router setup, guided: prepare, act, check, expected, if unexpected per step; --list, --from), `router-reach.sh` (can the Mac reach the router over the cable, and why not), `router-vpn-check.sh` (behind the router, no client: exit address, DNS, a site, speed), `router-kit-install.sh`, `run-on-router.sh` (router scripts from the Mac), `clean-state.sh` (after quitting VPN clients: leftover processes, tunnels, routes, proxy; the direct path), `watch-vpn.sh` (a sample every 10 s: exit, local port, server relays outside the tunnel, client restarts), `field-baseline.sh`, `field-client-check.sh` (FIELD-CHECK steps 1 and 4-6: network without VPN, then a verdict per connected client; macOS bash 3.2), `proxy-state.sh` (read-only: system proxy,
   running VPN cores, TUN routes, the address websites see), `diagnose-links.sh`
   (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
-  fingerprint; macOS bash 3.2, no Docker), `run-on-server.sh` (run any `server/*.sh` on a server by
+  fingerprint, `--services` list; macOS bash 3.2, no Docker), `smoke-links.sh` (under 2 minutes: is the full test
+  worth running), `link-monitor.sh` (every link every 2.5 min until stopped, one instance, keeps the Mac awake),
+  `probe-summary.sh` (one line per kit test), `lib-links.sh` (shared link parsing and client configs), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).
 - `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
   `tools/test/test-params.sh`).
-- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `allowed-ips.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
 - `.private/` (not in git): real values, original archive, raw evidence, and `downloads/` (verified Xray releases

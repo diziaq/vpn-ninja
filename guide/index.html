@@ -304,7 +304,7 @@ export VPN_NAME=&lt;SERVER_NAME&gt; VPN_IP=&lt;SERVER_IP&gt;</code></pre>
 <p>Then build the probe package:</p>
 <p>On the computer:</p>
 <pre><code>bash tools/build-ru-probe.sh phase2a-EXECUTED</code></pre>
-<p>It writes <code>dist/ru-probe-phase2a.zip</code> and adds a checksum-verified Xray (the address test itself does not use it). Copy the zip to the probe machine; right-click it → Properties → tick <b>Unblock</b> if shown → OK, then right-click → <b>Extract All</b>. In the extracted folder, open <code>servers.txt</code> and add one line with a label, the address and a note, for example <code>s1  &lt;SERVER_IP&gt;  new-server</code>. Ignore the README in the zip; this page replaces it.</p>
+<p>It writes <code>dist/probe-phase2a-win-ru.zip</code> and adds a checksum-verified Xray (the address test itself does not use it). Copy the zip to the probe machine; right-click it → Properties → tick <b>Unblock</b> if shown → OK, then right-click → <b>Extract All</b>. In the extracted folder, open <code>servers.txt</code> and add one line with a label, the address and a note, for example <code>s1  &lt;SERVER_IP&gt;  new-server</code>. Ignore the README in the zip; this page replaces it.</p>
 <p>On the probe machine: double-click <code>3-RUN-SERVER-CHECK.cmd</code>. It takes 3 to 5 minutes per server and opens the <code>evidence</code> folder at the end. Copy the newest <code>EVIDENCE-phase2a-ipcheck-....txt</code> back to the computer.</p>
 <p>By hand, on the probe machine in a PowerShell window (<code>curl.exe</code>, not PowerShell's <code>curl</code>):</p>
 <p>On the probe machine:</p>

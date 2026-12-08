@@ -1,0 +1,1 @@
+This package needs bin/sing-box.exe: tools/build-ru-probe.sh bundles sing-box when this file exists (it is left out of the zip).

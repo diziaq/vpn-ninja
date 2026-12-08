@@ -6,7 +6,10 @@ Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setu
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).
 
-## Now (recommended order, 2026-12-07; the user picks between A and B)
+## Now (recommended order, 2026-12-08)
+
+0. **Russian PC session for server C** (next): run [RU-PC-RUN.md](RU-PC-RUN.md) (Windows or Mac package; smoke test
+   first). Only tests from the Russian PC now; friends, phones and the router on a Russian line come later (user, 2026-12-07).
 
 A. ~~Prove server C from the Russian PC~~: **done** (user's statement, 2026-12-07; no evidence file in the repository).
 B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepared, about 90 minutes.

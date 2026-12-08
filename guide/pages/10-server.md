@@ -316,7 +316,7 @@ On the computer:
 bash tools/build-ru-probe.sh phase2a-EXECUTED
 ```
 
-It writes `dist/ru-probe-phase2a.zip` and adds a checksum-verified Xray (the address test itself does not use it). Copy the zip to the probe machine; right-click it → Properties → tick **Unblock** if shown → OK, then right-click → **Extract All**. In the extracted folder, open `servers.txt` and add one line with a label, the address and a note, for example `s1  <SERVER_IP>  new-server`. Ignore the README in the zip; this page replaces it.
+It writes `dist/probe-phase2a-win-ru.zip` and adds a checksum-verified Xray (the address test itself does not use it). Copy the zip to the probe machine; right-click it → Properties → tick **Unblock** if shown → OK, then right-click → **Extract All**. In the extracted folder, open `servers.txt` and add one line with a label, the address and a note, for example `s1  <SERVER_IP>  new-server`. Ignore the README in the zip; this page replaces it.
 
 On the probe machine: double-click `3-RUN-SERVER-CHECK.cmd`. It takes 3 to 5 minutes per server and opens the `evidence` folder at the end. Copy the newest `EVIDENCE-phase2a-ipcheck-....txt` back to the computer.
 

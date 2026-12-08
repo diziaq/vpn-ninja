@@ -1,0 +1,4 @@
+# Paste server C's two vless:// links below these comment lines, one per line
+# (from the password manager: Vision on port 443 and XHTTP on port 8443). Save the file.
+# Lines starting with # are ignored. The links are SECRET: they are the keys to the VPN server.
+# They never leave this file: the evidence files hold no keys. Delete them from here after the tests.

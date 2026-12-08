@@ -27,7 +27,7 @@ F. Then the generic runbook (item 2) and G3 (friends' home lines).
    the second time; interactive: `wan-mac --set` with no MAC address typed on the router asks until valid; NOT TESTED in
    Docker: no terminal there), `router/join-wifi.sh` join, `--status`, `--repair`, `--forget`, `router/snapshot.sh` (read-only),
    `router/cleanup.sh` then `-- --apply`, `router/snapshot.sh` again (what the cleanup freed). Record each result; fix what fails before the generic runbook.
-2. **Generic runbook in `guide/`** (after 1; **WRITE**, not yet started): new documentation for anyone setting up the same
+2. **Generic runbook in `guide/`** (drafted on branch generic-guide, not merged): new documentation for anyone setting up the same
    kind of system for any country and situation, built from everything proven here. Principles:
    - **Same as now:** a reader with no network knowledge; every procedure as prepare, act, check, expected, if
      unexpected; each task by script and by hand; one topic per page, linked, not repeated; exact addresses and commands;

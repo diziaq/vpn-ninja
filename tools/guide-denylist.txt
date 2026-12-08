@@ -1,0 +1,115 @@
+# Words that must not appear in guide/ (read by tools/guide-lint.py).
+# A plain line: a word or phrase, matched case-insensitively as whole words.
+# A line starting with "re:": a Python regular expression, case-sensitive unless it starts with (?i).
+# Never put a real address or any value of a private file here: this file is committed.
+
+# Countries, nationalities, country-tied languages and codes
+Russia
+Russian
+Russians
+re:\bRU\b
+re:\.ru\b
+Georgia
+Georgian
+China
+Chinese
+Lithuania
+Lithuanian
+Luxembourg
+Denmark
+Danish
+Sweden
+Swedish
+Netherlands
+Dutch
+Germany
+German
+Latvia
+Latvian
+Thailand
+Poland
+Romania
+
+# Cities and places
+Frankfurt
+Amsterdam
+Stockholm
+Warsaw
+New York
+Dallas
+Los Angeles
+Moscow
+Tbilisi
+Aaby
+
+# Filters and authorities tied to one country
+TSPU
+RKN
+Roskomnadzor
+RUB
+
+# Hosting companies, clouds and CDNs (criteria only in the guide, never names)
+Time4VPS
+BuyVM
+Vultr
+Webdock
+HostHatch
+Hetzner
+OVH
+Linode
+Akamai
+DigitalOcean
+Scaleway
+Oracle
+AWS
+Leaseweb
+Cloudzy
+RackNerd
+Shock Hosting
+Kuroit
+HostZealot
+AltusHost
+LiteServer
+YourServer
+InterServer
+Selectel
+FirstVDS
+Cloudflare
+amazonaws
+Yandex
+
+# Internet providers and mobile operators
+Beeline
+re:\bMTS\b
+
+# Marketplaces and shops
+Avito
+Taobao
+Tmall
+Lazada
+phone-ge
+
+# Employer and work setup
+re:(?i)\bemployers?\b
+GlobalProtect
+the user
+the user's
+
+# This project's device nicknames and server labels
+re:\bBERYL\b
+re:BERYL-[0-9A-F]{4}
+re:TPLINK-[0-9]{4}
+re:\bsrv[A-C]\b
+re:\b[Ss]erver [A-C]\b
+re:\bRU-PC\b
+Russian PC
+
+# This project's record ids and stages
+re:(?i)\bphase (0|1|2[abc])\b
+re:(?i)\bgate 0\.1\b
+
+# This project's placeholders (the guide uses <SERVER_IP>, <CAMOUFLAGE_SITE>, ...)
+re:<SERVER_[A-C]_
+re:<CAMOUFLAGE_[A-C]
+re:<EMPLOYER
+re:<RU-PC

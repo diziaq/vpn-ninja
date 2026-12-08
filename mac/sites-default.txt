@@ -1,0 +1,37 @@
+# Sites for mac/sites-check.sh. Format: GROUP URL (one per line; # starts a comment).
+# X controls, A blocked in Russia, C foreign services that refuse Russian addresses, B Russian services (the groups of
+# the Russian-PC test's services.txt); S download files for speed tests (mac/speed-test.sh --url takes the reachable ones).
+
+X https://www.google.com/
+X https://github.com/
+X https://www.wikipedia.org/
+
+A https://www.instagram.com/
+A https://www.facebook.com/
+A https://x.com/
+A https://www.youtube.com/
+A https://www.linkedin.com/
+A https://discord.com/
+A https://web.whatsapp.com/
+A https://web.telegram.org/
+A https://signal.org/
+A https://www.bbc.com/
+
+C https://chatgpt.com/
+C https://claude.ai/
+C https://gemini.google.com/
+C https://www.netflix.com/
+
+B https://ya.ru/
+B https://www.gosuslugi.ru/
+B https://www.sberbank.ru/
+B https://www.ozon.ru/
+B https://vk.com/
+
+S https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg
+S https://speedtest.selectel.ru/100MB
+S https://proof.ovh.net/files/1Gb.dat
+S https://fsn1-speed.hetzner.com/1GB.bin
+S https://ash-speed.hetzner.com/1GB.bin
+S http://speedtest.tele2.net/100MB.zip
+S http://ipv4.download.thinkbroadband.com/1GB.zip

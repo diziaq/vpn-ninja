@@ -25,9 +25,9 @@ case "$a" in
   *--interface*https://1.1.1.1/*) [ "${FAKE_DIRECT:-ok}" = ok ] && [ "${FAKE_CF:-ok}" = ok ] || exit 28; case "$a" in *http_code*) printf "301 0.2" ;; *) printf 0.2 ;; esac ;;
   *--interface*) case "${FAKE_RELAY:-ok}" in ok) printf "0.07 0.15" ;; tcponly) printf "0.07 0.000000"; exit 28 ;; *) printf "0.000000 0.000000"; exit 28 ;; esac ;;
   *dns-query*) printf "{\"Answer\":[{\"data\":\"198.51.100.80\"}]}" ;;
-  *-r\ 0-1023*) case "$a" in *"${FAKE_SILENT:-no-such-host}"*) exit 28 ;; esac; printf 206 ;;
+  *-r\ 0-1023*) case "$a" in *"${FAKE_SILENT:-no-such-host}"*) exit 28 ;; *"${FAKE_CERT:-no-such-host}"*) exit 60 ;; esac; printf 206 ;;
   *-r\ 0-*) echo "$a" >> "$(dirname "$0")/curl.dl"
-            case "$a" in *"${FAKE_CAPPED:-no-such-host}"*) printf "206 3000000 300000"; exit 28 ;; *"${FAKE_STALL:-no-such-host}"*) printf "206 100000 10000"; exit 28 ;; esac
+            case "$a" in *"${FAKE_CAPPED:-no-such-host}"*) printf "206 3000000 300000"; exit 28 ;; *"${FAKE_STALL:-no-such-host}"*) printf "206 100000 10000"; exit 28 ;; *"${FAKE_REFUSED:-no-such-host}"*) printf "403 548 0.1"; exit 0 ;; esac
             printf "206 10000000 2.0" ;;
   *http_code*) printf "200 0.05 0.20 0.30" ;;
 esac'
@@ -263,5 +263,21 @@ rc3=$(run "$tmp/scmp3" "$root/mac/speed-compare.sh" --from "$tmp/sc" --all --log
 [[ "$rc" == 0 ]] && grep -qE '^down_mbit_a +50 +90$' "$tmp/scmp2" && grep -q 'Earlier runs left out (--all merges them): EVIDENCE-speed-z-mode-20261206-100000.csv' "$tmp/scmp2" \
   && [[ "$rc3" == 0 ]] && grep -qE '^down_mbit_a +20 +50$' "$tmp/scmp3" \
   && ok "speed-compare: a rerun replaces the earlier run of that mode (named); --all merges them" || { bad "speed-compare latest"; cat "$tmp/scmp2" "$tmp/scmp3"; }
+
+# sites-check.sh: a list checked in parallel (one silent host), speed probes on group S, the --url line for speed-test.sh
+printf '# test list\nX https://www.google.com/\nA https://silent.example/\nS https://dl.example/big.bin\nS https://silent.example/big.bin\n' > "$tmp/sites.txt"
+rc=$(FAKE_SILENT=silent.example run "$tmp/sc1" "$root/mac/sites-check.sh" --list "$tmp/sites.txt" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -qE '^  X +https://www.google.com/ +ok' "$tmp/sc1" && grep -qE '^  A +https://silent.example/ +FAIL timeout' "$tmp/sc1" \
+  && grep -qE '^  S +https://dl.example/big.bin +ok .*Mbit/s' "$tmp/sc1" && grep -q 'reachable: 2 of 4' "$tmp/sc1" \
+  && grep -q -- '--url https://dl.example/big.bin' "$tmp/sc1" && ! grep -q -- '--url https://silent.example/big.bin' "$tmp/sc1" \
+  && grep -q 'Status:     CHECKED: 2 of 4 reachable' "$tmp/sc1" \
+  && ok "sites-check: the list in parallel, a silent host FAIL, the speed probe on S, the --url line for speed-test.sh" || { bad "sites-check (exit $rc)"; cat "$tmp/sc1"; }
+printf 'B https://bank.example/\nS https://refused.example/big.bin\nS https://dl.example/big.bin\n' > "$tmp/sites2.txt"
+rc=$(FAKE_CERT=bank.example FAKE_REFUSED=refused.example run "$tmp/sc3" "$root/mac/sites-check.sh" --list "$tmp/sites2.txt" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -qE '^  S +https://refused.example/big.bin +ok .*download refused: not usable for a speed test' "$tmp/sc3" && ! grep -q -- '--url https://refused.example' "$tmp/sc3" \
+  && grep -q -- '--url https://dl.example/big.bin' "$tmp/sc3" && grep -qE '^  B +https://bank.example/ +FAIL certificate from an authority macOS does not trust' "$tmp/sc3" && ! grep -q 'substituted' "$tmp/sc3" \
+  && ok "sites-check v1.1: a refused download (HTTP 403) is not offered for speed-test.sh; an untrusted certificate is named without guessing" || { bad "sites-check refused/cert (exit $rc)"; cat "$tmp/sc3"; }
+rc=$(run "$tmp/sc2" "$root/mac/sites-check.sh" --log-dir "$L")
+[[ "$rc" == 0 ]] && grep -q 'list: .*mac/sites-default.txt' "$tmp/sc2" && grep -qE '^  S ' "$tmp/sc2" && ok "sites-check: the default list" || { bad "sites-check default (exit $rc)"; tail -5 "$tmp/sc2"; }
 
 if [[ "$fails" -eq 0 ]]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

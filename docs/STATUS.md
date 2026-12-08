@@ -126,6 +126,19 @@ verified, the router scripts reviewed and fixed (L68), every one tested in the O
 optional VPN pause (`router/mode-switch.sh`); the run order: `docs/BERYL-150F-RUN.md`. Charts and conclusions: the Speed results tab
 (`docs/src/gen_speed.py`, data `evidence/speed-2026-12-06/`). Open: cleanup on BERYL.
 
+**BERYL-150F set up (2026-12-08):** the guided setup passed all 13 steps (second attempt, after L76); LAN `10.77.0.1`; the
+MODE switch: no-dot side = VPN on (reported `pressed`), dot side = paused, 4-7 s per flip (handler v1.0; v1.1 corrects
+drift, to be installed). **BERYL-7C95 maintenance window (D-28, 2026-12-08), then frozen again (D-29):** own LAN
+`10.77.1.1` (Podkop's routed range `10.77.1.0/24`, ALL PASSED); the MODE switch with handler v1.1 (no dot = VPN on,
+`pressed`; 4-8 s per flip; `button-probe.sh` showed the events arrive); the 160 MHz trial reverted to 80 MHz: no gain
+through the VPN (61-66 Mbit/s at both widths, about 60-66 set by server C's path) nor with the VPN paused (best runs:
+Selectel 109 Mbit/s at 80 MHz, 103 at 160; the direct line varied from 14 to 109 within minutes), and 160 MHz showed
+delay spikes to the router (65-68 ms). The trial's first version also set the Wi-Fi key, mistyped: devices were
+refused until the key was set again (L78; fixed: `wifi.sh --set-width`). Open: its WAN still wears TPLINK-2195's MAC
+(borrowed 2026-12-06, not restored; harmless behind TPLINK-2195, D-28). A current backup after these changes is
+in the password manager (user, 2026-12-09). Unexplained: Selectel at 107-109 Mbit/s is more than the 100 Mbit/s WAN link `perf.sh`
+reported on 2026-12-06 allows: either that link now runs faster or the measurement over-reports (to settle: `router/perf.sh`).
+
 ## Known issues and lessons
 
 All problems met so far, their fixes and the rules they left: `docs/LESSONS.md`.

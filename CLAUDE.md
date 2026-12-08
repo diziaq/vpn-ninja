@@ -9,7 +9,7 @@ redo finished work or rewrite tested scripts** without a reason, a version bump 
 
 1. This file.
 2. `docs/STATUS.md`: gates and server state. `docs/NEXT-STEPS.md`: the ordered queue (item 1 is next).
-3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-28; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
+3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-29; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
    its fix, the rule it left; read before building anything), `docs/FACTS.md` (dated facts; re-check what matters).
 4. `git log --oneline`: one commit per finished phase, newest last.
 5. Optional for the human view: `docs/index.html`, the handbook: every HTML document as a tab (Plan, VPN explained,
@@ -138,7 +138,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   running VPN cores, TUN routes, the address websites see), `diagnose-links.sh`
   (every link of a file diagnosed from the Mac's network: TCP, TLS via the address, tunnels per client and
   fingerprint, `--services` list; macOS bash 3.2, no Docker), `smoke-links.sh` (under 2 minutes: is the full test
-  worth running), `link-monitor.sh` (every link every 2.5 min until stopped, one instance, keeps the Mac awake),
+  worth running), `sites-check.sh` (which sites this network reaches now, a list in parallel; the reachable download files as `--url` for speed-test.sh; list `mac/sites-default.txt`), `link-monitor.sh` (every link every 2.5 min until stopped, one instance, keeps the Mac awake),
   `probe-summary.sh` (one line per kit test), `lib-links.sh` (shared link parsing and client configs), `run-on-server.sh` (run any `server/*.sh` on a server by
   name and IP, interactive, one log), `check-server.sh` v1.3 (route, ports, health), `lib-ssh.sh` (shared SSH
   settings), `commands.md` (Mac-side commands).

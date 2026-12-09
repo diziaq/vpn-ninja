@@ -404,6 +404,13 @@ run c3 sh /tmp/cleanup.sh
 has c3 '/tmp/button-probe.sh' && has c3 '/tmp/podkop-set.sh' && has c3 '/etc/config/zzz.apk-new: the same as /etc/config/zzz' && has c3 '/etc/config/network.apk-new: differs from /etc/config/network' \
   && has c3 '\+option extra 1' && inct 'test -f /etc/config/network.apk-new' && ok "cleanup v1.3: the newer copies listed; package defaults listed with their difference, nothing removed" || { bad "cleanup v1.3 list"; cat "$tmp/c3.out"; }
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+# v1.4: a package default that differs only in quotes, spacing and comments has the same settings
+inct 'printf "# comment\nconfig core main\n\toption lang\tauto\n\n" > /etc/config/fmt.apk-new; printf "config core '"'"'main'"'"'\n\toption lang '"'"'auto'"'"'\n" > /etc/config/fmt'
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+run c3b sh /tmp/cleanup.sh
+has c3b '/etc/config/fmt.apk-new: the same settings as /etc/config/fmt \(only quotes, spacing or comments differ\)' && has c3b '\+option extra 1' && ! has c3b '\+# ' \
+  && ok "cleanup v1.4: formatting-only differences called the same settings; a real difference still shown" || { bad "cleanup v1.4 normalise"; cat "$tmp/c3b.out"; }
+inct 'rm -f /etc/config/fmt /etc/config/fmt.apk-new'
 run c4 sh /tmp/cleanup.sh --apply
 ! inct 'test -e /tmp/button-probe.sh || test -e /tmp/podkop-set.sh' && inct 'test -f /etc/config/network.apk-new && test -f /etc/config/zzz.apk-new' \
   && ok "cleanup v1.3 --apply: the copies removed; package defaults kept without --configs" || { bad "cleanup v1.3 apply"; cat "$tmp/c4.out"; }

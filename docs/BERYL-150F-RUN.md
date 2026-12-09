@@ -86,7 +86,7 @@ Pull BERYL's **WAN cable** (the network cable, never the power): the Wi-Fi uplin
 4. `r router/join-wifi.sh -- --repair` &rarr; `UNCHANGED: one client entry, ONLINE`.
 5. `r router/uplink.sh` &rarr; `ONLINE` (through the Wi-Fi).
 6. `r router/join-wifi.sh -- --forget` &rarr; `FORGOTTEN`; again &rarr; `UNCHANGED: no Wi-Fi uplink`. Plug the WAN cable back.
-7. `r router/wan-mac.sh -- --show` &rarr; its own address, no backup, installed: yes.
+7. `r router/wan-mac.sh -- --show` &rarr; its own address (= the built-in address), no history, installed: yes.
 8. `r router/wan-mac.sh -- --set 02:00:00:00:00:01` (a made-up address: behind TPLINK-2195 it only gets another
    address from it) &rarr; `SET`; wait 30 seconds, `r router/uplink.sh` &rarr; `ONLINE`.
 9. `r router/wan-mac.sh -- --restore` &rarr; `RESTORED`; again &rarr; `UNCHANGED`.

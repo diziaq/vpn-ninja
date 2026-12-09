@@ -99,9 +99,10 @@ For a provider's line tied to one device (L62). Only one device with a given MAC
 always back (two devices with one MAC address clash: [Speed](SPEED.md)).
 - **By script, on the router** (installed by the guided setup's step tools; else install it first:
   `bash mac/run-on-router.sh --router 10.77.0.1 --script router/wan-mac.sh -- --install`): `ssh root@10.77.0.1`, then
-  `wan-mac --show`, `wan-mac --set AA:BB:CC:DD:EE:FF` (the MAC address is asked if left out), and later `wan-mac --restore`.
-  The setting before the first `--set` is kept in `/etc/wan-mac.backup` (also in settings backups); `--restore` puts
-  it back. Running any of them again changes nothing. From the computer: `... --script router/wan-mac.sh -- --set <MAC address>`.
+  `wan-mac --show` (in use, the setting, the built-in address, the history), `wan-mac --set <MAC address>` (any form:
+  `AA:BB:..`, `aa-bb-..`, `aabb.ccdd.eeff`; asked if left out), `wan-mac --factory` (back to the built-in address) and
+  `wan-mac --restore [N]` (back to the newest earlier address, or line N of `--show`). Every change first records the
+  address in use in `/etc/wan-mac.backup` (at most 10 lines; also in settings backups). Running any of them again changes nothing. From the computer: `... --script router/wan-mac.sh -- --set <MAC address>`.
 - **By hand, plain ssh only** (no script, no browser; the WAN device of a GL-MT3000 is `eth0`): `ssh root@10.77.0.1`, then
   ```
   readlink /overlay/.fs_state            # must print 2 (settings storage ready), else stop
@@ -122,6 +123,13 @@ always back (two devices with one MAC address clash: [Speed](SPEED.md)).
   MAC address: the other device's &rarr; Save &rarr; Save &amp; Apply; back: empty the field, Save &amp; Apply. Note the
   value that was there first: the browser keeps no backup.
 - **Check:** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/uplink.sh` after 30 seconds (ONLINE).
+
+### The root password once for many router commands
+In the Terminal window, before the first command: `export VPN_SSH_CONTROL_DIR=$(mktemp -d)`. Every
+`mac/run-on-router.sh` (and `mac/router-kit-install.sh`) in that window then reuses one SSH connection per router
+address: the password is asked at the first command only, again only after the connection ended (a network reload or
+reboot, or an hour unused). Nothing is written down: the open connection is the cache (`mac/lib-router-ssh.sh`; the
+guided setup does the same by itself). Close it: `ssh -O exit -o ControlPath="$VPN_SSH_CONTROL_DIR/<address>" root@<address>`.
 
 ### The computer cannot reach the router
 - **By script:** `bash mac/router-reach.sh` (works offline) &rarr; follow its verdict.

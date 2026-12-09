@@ -134,6 +134,15 @@ verified, the router scripts reviewed and fixed (L68), every one tested in the O
 optional VPN pause (`router/mode-switch.sh`); the run order: `docs/BERYL-150F-RUN.md`. Charts and conclusions: the Speed results tab
 (`docs/src/gen_speed.py`, data `evidence/speed-2026-12-06/`). Open: cleanup on BERYL.
 
+**BERYL-150F test session (2026-12-09, `.private/work/BERYL-150F-PLAN.md`):** the switch handler v1.1: 2-7 s per
+flip (4 rounds); paused: Podkop's autostart off, sing-box not running, its ports closed (the pause note shown); resumed:
+ALL PASSED (20). Memory available about 358-360 MB of 485 MB on and paused alike (sing-box itself about 24 MB while it
+runs, 0 % of a core): pausing saves no memory worth measuring. `wan-mac.sh` v2.0 on the real router: set, the same
+address in another form UNCHANGED, the history, restore, restore N, factory, multicast refused; the built-in address read
+from the factory data; odd separators (`%`, `_`) were refused: v2.1 accepts any. Its WAN link: 1000 Mbit/s; it is
+on the provider's line wearing TPLINK-2195's registered MAC (its own is not let through: NO WAN ADDRESS / line tied to
+another device), so TPLINK-2195 must not be on the line at the same time (user's setup).
+
 **BERYL-150F set up (2026-12-08):** the guided setup passed all 13 steps (second attempt, after L76); LAN `10.77.0.1`; the
 MODE switch: no-dot side = VPN on (reported `pressed`), dot side = paused, 4-7 s per flip (handler v1.0; v1.1 corrects
 drift, to be installed). **BERYL-7C95 maintenance window (D-28, 2026-12-08), then frozen again (D-29):** own LAN
@@ -143,7 +152,9 @@ through the VPN (61-66 Mbit/s at both widths, about 60-66 set by server C's path
 Selectel 109 Mbit/s at 80 MHz, 103 at 160; the direct line varied from 14 to 109 within minutes), and 160 MHz showed
 delay spikes to the router (65-68 ms). The trial's first version also set the Wi-Fi key, mistyped: devices were
 refused until the key was set again (L78; fixed: `wifi.sh --set-width`). Open: its WAN still wears TPLINK-2195's MAC
-(borrowed 2026-12-06, not restored; harmless behind TPLINK-2195, D-28). A current backup after these changes is
+(borrowed 2026-12-06, not restored; harmless behind TPLINK-2195, D-28; 2026-12-09 `wan-mac.sh --show`: in use and set =
+TPLINK-2195's, built-in = its own as recorded; the restore when due: `wan-mac.sh --factory`, v2.0). 2026-12-09: the user installed `wan-mac.sh` v2.0 on it (`--install`: the tool only, no address change);
+its real-router test runs on BERYL-150F first (plan in `.private/work/BERYL-150F-PLAN.md`); then frozen again. A current backup after these changes is
 in the password manager (user, 2026-12-09). Unexplained: Selectel at 107-109 Mbit/s is more than the 100 Mbit/s WAN link `perf.sh`
 reported on 2026-12-06 allows: either that link now runs faster or the measurement over-reports (to settle: `router/perf.sh`).
 

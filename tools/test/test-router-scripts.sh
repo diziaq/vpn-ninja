@@ -3,7 +3,7 @@
 # Test for router/state.sh and router/set-lan.sh (POSIX sh) in an OpenWrt 25.12.6 container, and for
 # mac/run-on-router.sh with a stub ssh. Router-only commands (mount, logread, reboot) are stubs that record calls.
 # The ready mark is a symbolic link to its number, as fstools writes it (a plain file in v1.0 hid a bug).
-# wan-mac.sh: show, set with a backup, restore from it, install, a damaged backup, a bad MAC.
+# wan-mac.sh v2.0: show, set in any form, factory, restore (newest or line N), a history of 10, refusals, install.
 # mode-switch.sh: learn, pause and resume once each, install and remove idempotent, a foreign handler refused.
 # perf.sh: processor, radio, channel load, a device; snapshot.sh: read-only, anomaly; cleanup.sh: list, apply, settings untouched.
 # podkop-set.sh: apply (link hidden, fp=firefox), second run unchanged, bad links refused, DNS fallback, paused.
@@ -398,52 +398,87 @@ run c2 sh /tmp/cleanup.sh --apply
   && ok "cleanup --apply: the series' leftovers and a cut-off key file removed; the installed wan-mac and its backup kept" || bad "cleanup series leftovers / wan-mac"
 inct 'rm -f /usr/bin/wan-mac /etc/wan-mac.backup'; docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null   # for the wan-mac tests below
 
-# wan-mac.sh: show, set (backup of the setting in force, a device section created), a second set keeps the first
-# backup, restore puts the earlier setting back (also a custom one), a damaged backup, install (idempotent, sysupgrade.conf)
-inct 'uci set network.wan=interface; uci set network.wan.device=eth0; uci set network.wan.proto=dhcp; uci commit network; rm -f /overlay/.fs_state /etc/wan-mac.backup; ln -s 2 /overlay/.fs_state'
-run m1 sh /tmp/wan-mac.sh --show
-[[ "$(cat "$tmp/m1.rc")" -eq 0 ]] && has m1 'WAN device eth0: address in use' && has m1 "the router's own" && has m1 'Backup /etc/wan-mac.backup: none' \
-  && ok "wan-mac --show: the WAN device, its own address, no backup" || { bad "wan-mac show"; cat "$tmp/m1.out"; }
-run m2 sh /tmp/wan-mac.sh --set 02-AA-BB-CC-DD-EE
-[[ "$(cat "$tmp/m2.rc")" -eq 0 ]] && has m2 'SET: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(inct "uci -q show network | grep -c \"macaddr='02:aa:bb:cc:dd:ee'\"")" -eq 1 ]] \
-  && inct 'grep -qx "previous_macaddr=" /etc/wan-mac.backup' \
-  && ok "wan-mac --set: dashes and capitals accepted, macaddr set, the setting in force (own) saved to the backup" || { bad "wan-mac set"; cat "$tmp/m2.out"; }
-run m2b sh /tmp/wan-mac.sh --set 02:11:22:33:44:55
-has m2b 'A backup exists: kept' && inct 'grep -qx "previous_macaddr=" /etc/wan-mac.backup' && ok "wan-mac --set again: the first backup kept" || { bad "wan-mac set twice"; cat "$tmp/m2b.out"; }
-run m2c sh /tmp/wan-mac.sh --set 02:11:22:33:44:55
-[[ "$(cat "$tmp/m2c.rc")" -eq 0 ]] && has m2c 'UNCHANGED: the WAN is already set to 02:11:22:33:44:55' && ok "wan-mac --set with the MAC in force: unchanged, no reload" || { bad "wan-mac set same"; cat "$tmp/m2c.out"; }
-run m3 sh /tmp/wan-mac.sh --restore
-[[ "$(cat "$tmp/m3.rc")" -eq 0 ]] && has m3 'RESTORED' && [[ "$(inct "uci -q show network | grep -c macaddr")" -eq 0 ]] && ! inct 'test -e /etc/wan-mac.backup' \
-  && ok "wan-mac --restore: back to the router's own, backup removed" || { bad "wan-mac restore"; cat "$tmp/m3.out"; }
-run m3b sh /tmp/wan-mac.sh --restore
-[[ "$(cat "$tmp/m3b.rc")" -eq 0 ]] && has m3b "UNCHANGED: the WAN already shows the router's own address" && ok "wan-mac --restore again: unchanged, no reload" || { bad "wan-mac restore twice"; cat "$tmp/m3b.out"; }
-inct 'uci set network.wan_dev.macaddr=02:00:00:00:00:07; uci commit network'
-run m5 sh /tmp/wan-mac.sh --set 02:aa:bb:cc:dd:ee
-run m6 sh /tmp/wan-mac.sh --restore
-has m6 'RESTORED: the WAN shows 02:00:00:00:00:07' && [[ "$(inct 'uci -q get network.wan_dev.macaddr')" == 02:00:00:00:00:07 ]] \
-  && ok "wan-mac --restore: an earlier custom setting comes back, not the router's own" || { bad "wan-mac restore custom"; cat "$tmp/m6.out"; }
-inct 'uci -q delete network.wan_dev.macaddr; uci commit network; printf "previous_macaddr=x\nprevious_macaddr=y\n" > /etc/wan-mac.backup'
-run m7 sh /tmp/wan-mac.sh --restore
-inct 'rm -f /etc/wan-mac.backup; uci set network.wan_dev.macaddr=02:AA:BB:CC:DD:EF; uci commit network'
-run m10 sh /tmp/wan-mac.sh --set 02-aa-bb-cc-dd-ef
-inct 'printf "previous_macaddr=02:00:00:00:00:0A\n" > /etc/wan-mac.backup'
-run m11 sh /tmp/wan-mac.sh --restore
-has m10 'UNCHANGED: the WAN is already set to 02:aa:bb:cc:dd:ef' && has m11 'RESTORED: the WAN shows 02:00:00:00:00:0a' \
-  && ok "wan-mac: a MAC address saved in capitals (LuCI) is the same address; a capital backup restores" || { bad "wan-mac capitals"; cat "$tmp/m10.out" "$tmp/m11.out"; }
-inct 'uci -q delete network.wan_dev.macaddr; uci commit network; rm -f /etc/wan-mac.backup'
+# wan-mac.sh v2.0: show (in use, setting, built-in, history), --set in any written form, --factory, --restore and
+# --restore N, a history of addresses in use (no duplicates, 10 lines, other formats dropped), refusals, install.
+# A fake root (WAN_MAC_ROOT) holds the address in use and the device tree; the test sets the address in use after each
+# change, as the network reload does on the router.
+inct 'uci set network.wan=interface; uci set network.wan.device=eth0; uci set network.wan.proto=dhcp; uci -q delete network.wan_dev; uci commit network; rm -f /overlay/.fs_state /etc/wan-mac.backup; ln -s 2 /overlay/.fs_state
+R=/tmp/fakemac; rm -rf $R; mkdir -p $R/proc/device-tree/ethernet/mac1 $R/sys/class/net/eth0; ln -s $R/proc/device-tree/ethernet/mac1 $R/sys/class/net/eth0/of_node
+printf "\002\000\000\000\000\001" > $R/proc/device-tree/ethernet/mac1/mac-address; echo 02:00:00:00:00:01 > $R/sys/class/net/eth0/address'
+wm() { local l="$1"; shift; run "$l" "WAN_MAC_ROOT=/tmp/fakemac sh /tmp/wan-mac.sh $*"; }
+inuse() { inct "echo $1 > /tmp/fakemac/sys/class/net/eth0/address"; }
+hl() { inct 'grep -c . /etc/wan-mac.backup 2>/dev/null || echo 0'; }
+wm m1 --show
+[[ "$(cat "$tmp/m1.rc")" -eq 0 ]] && has m1 'address in use 02:00:00:00:00:01; no setting' && has m1 'Built-in address \(device tree\): 02:00:00:00:00:01' && has m1 'History /etc/wan-mac.backup: none' \
+  && ok "wan-mac --show: in use, no setting, the built-in address, no history" || { bad "wan-mac show"; cat "$tmp/m1.out"; }
+wm m2 --set 02-AA-bb-CC-dd-EE
+[[ "$(cat "$tmp/m2.rc")" -eq 0 ]] && has m2 'SET: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(inct 'uci -q get network.wan_dev.macaddr')" == 02:aa:bb:cc:dd:ee ]] \
+  && [[ "$(hl)" -eq 1 ]] && inct 'grep -q "^02:00:00:00:00:01 .* in use before --set$" /etc/wan-mac.backup' \
+  && ok "wan-mac --set: mixed case and dashes stored as aa:bb:..; the address in use recorded first" || { bad "wan-mac set"; cat "$tmp/m2.out"; }
+inuse 02:aa:bb:cc:dd:ee
+wm m2b --set 02aabbccddee
+[[ "$(cat "$tmp/m2b.rc")" -eq 0 ]] && has m2b 'UNCHANGED: the WAN already shows 02:aa:bb:cc:dd:ee' && [[ "$(hl)" -eq 1 ]] && ok "wan-mac --set the same address in another form: unchanged, history untouched" || { bad "wan-mac set same"; cat "$tmp/m2b.out"; }
+wm m2c --set 0211.2233.4455
+inuse 02:11:22:33:44:55
+[[ "$(cat "$tmp/m2c.rc")" -eq 0 ]] && [[ "$(inct 'uci -q get network.wan_dev.macaddr')" == 02:11:22:33:44:55 ]] && [[ "$(hl)" -eq 2 ]] \
+  && ok "wan-mac --set (dotted form): set, the previous address in use added to the history" || { bad "wan-mac set dotted"; cat "$tmp/m2c.out"; }
+wm m3 --restore
+inuse 02:aa:bb:cc:dd:ee
+[[ "$(cat "$tmp/m3.rc")" -eq 0 ]] && has m3 'RESTORED: the WAN shows 02:aa:bb:cc:dd:ee' && [[ "$(hl)" -eq 3 ]] \
+  && ok "wan-mac --restore: the newest history address other than the one in use; the one in use recorded" || { bad "wan-mac restore"; cat "$tmp/m3.out"; }
+wm m3s --show
+has m3s '  1\. 02:11:22:33:44:55 ' && has m3s '  3\. 02:00:00:00:00:01 ' && ok "wan-mac --show: the history numbered, newest first" || { bad "wan-mac show history"; cat "$tmp/m3s.out"; }
+wm m4 --restore 3
+inuse 02:00:00:00:00:01
+[[ "$(cat "$tmp/m4.rc")" -eq 0 ]] && has m4 'RESTORED: the WAN shows the built-in address \(02:00:00:00:00:01\)' && [[ -z "$(inct 'uci -q get network.wan_dev.macaddr')" ]] && [[ "$(hl)" -eq 3 ]] \
+  && ok "wan-mac --restore N: line N; the built-in address means no setting at all; no duplicate in the history" || { bad "wan-mac restore N"; cat "$tmp/m4.out"; }
+wm m5 --factory
+[[ "$(cat "$tmp/m5.rc")" -eq 0 ]] && has m5 'UNCHANGED: the WAN already shows the built-in address' && ok "wan-mac --factory at the built-in address: unchanged" || { bad "wan-mac factory same"; cat "$tmp/m5.out"; }
+wm m5b --set 02:00:00:00:00:99
+inuse 02:00:00:00:00:99
+wm m5c --factory
+[[ "$(cat "$tmp/m5c.rc")" -eq 0 ]] && has m5c 'FACTORY: the WAN shows the built-in address \(02:00:00:00:00:01\)' && [[ -z "$(inct 'uci -q get network.wan_dev.macaddr')" ]] \
+  && inct 'grep -q "^02:00:00:00:00:99 " /etc/wan-mac.backup' && ok "wan-mac --factory: the setting removed, the address in use recorded" || { bad "wan-mac factory"; cat "$tmp/m5c.out"; }
+inuse 02:00:00:00:00:01
+inct 'for i in 1 2 3 4 5 6 7 8 9 a b c; do echo "02:00:00:00:01:0$i 2026-01-01T00:00:00Z old"; done > /etc/wan-mac.backup; echo "previous_macaddr=02:00:00:00:00:07" >> /etc/wan-mac.backup'
+wm m6s --show
+wm m6 --set aa-bb-cc-dd-ee-f0
+[[ "$(cat "$tmp/m6.rc")" -eq 0 ]] && [[ "$(hl)" -eq 10 ]] && ! inct 'grep -q previous_macaddr /etc/wan-mac.backup' && ! inct 'grep -q "^02:00:00:00:01:01 " /etc/wan-mac.backup' \
+  && inct 'tail -n 1 /etc/wan-mac.backup | grep -q "^02:00:00:00:00:01 "' && has m6s '1 line\(s\) in another format: ignored' \
+  && ok "wan-mac history: at most 10 lines (the oldest dropped), a line in another format shown and then dropped" || { bad "wan-mac history cap"; cat "$tmp/m6.out"; inct 'cat /etc/wan-mac.backup'; }
+inuse aa:bb:cc:dd:ee:f0
+inct 'rm -f /etc/wan-mac.backup'
+wm m7 --restore
+[[ "$(cat "$tmp/m7.rc")" -eq 1 ]] && has m7 'REFUSED: the history holds no address other than the one in use; --factory' && ok "wan-mac --restore without a history: refused, --factory named" || { bad "wan-mac restore empty"; cat "$tmp/m7.out"; }
+wm m7b --restore 5
+[[ "$(cat "$tmp/m7b.rc")" -eq 1 ]] && has m7b 'REFUSED: no line 5 in the history' && ok "wan-mac --restore N beyond the history: refused" || { bad "wan-mac restore N missing"; cat "$tmp/m7b.out"; }
+wm m7c --set '0:200%00_00-00.a5'
+[[ "$(cat "$tmp/m7c.rc")" -eq 0 ]] && has m7c 'SET: the WAN shows 02:00:00:00:00:a5' && ok "wan-mac --set: any separators (%, _, odd grouping) as long as 12 hex digits remain" || { bad "wan-mac odd separators"; cat "$tmp/m7c.out"; }
+inuse 02:00:00:00:00:a5
+wm m8a --set nonsense
+wm m8b --set 01:00:5e:00:00:01
+wm m8c --set 02:00:00:00:00
+[[ "$(cat "$tmp/m8a.rc")" -eq 2 ]] && [[ "$(cat "$tmp/m8b.rc")" -eq 2 ]] && has m8b 'multicast' && [[ "$(cat "$tmp/m8c.rc")" -eq 2 ]] \
+  && ok "wan-mac: a non-address, a multicast address and a short address refused (exit 2)" || bad "wan-mac bad mac"
 inct 'uci set network.lan.ipaddr=192.0.2.9/24'
-run m12 sh /tmp/wan-mac.sh --set 02:aa:bb:cc:dd:ee
-[[ "$(cat "$tmp/m12.rc")" -eq 1 ]] && has m12 'REFUSED: unapplied changes in network' && ok "wan-mac --set: unapplied LuCI changes refused" || { bad "wan-mac unapplied"; cat "$tmp/m12.out"; }
-inct 'uci revert network; rm -f /etc/wan-mac.backup'
-[[ "$(cat "$tmp/m7.rc")" -eq 1 ]] && has m7 'REFUSED: /etc/wan-mac.backup is damaged' && ok "wan-mac --restore: a damaged backup refused, nothing changed" || { bad "wan-mac damaged backup"; cat "$tmp/m7.out"; }
-inct 'rm -f /etc/wan-mac.backup /usr/bin/wan-mac /etc/sysupgrade.conf'
-run m8 sh /tmp/wan-mac.sh --install
-run m9 sh /usr/bin/wan-mac --install
-[[ "$(cat "$tmp/m8.rc")" -eq 0 ]] && has m8 'INSTALLED' && inct 'test -x /usr/bin/wan-mac' && [[ "$(inct 'grep -cx /usr/bin/wan-mac /etc/sysupgrade.conf')" -eq 1 ]] \
-  && [[ "$(inct 'grep -cx /etc/wan-mac.backup /etc/sysupgrade.conf')" -eq 1 ]] && has m9 'INSTALLED' \
-  && ok "wan-mac --install: /usr/bin/wan-mac, kept in sysupgrade.conf, once, also when run again from there" || { bad "wan-mac install"; cat "$tmp/m8.out" "$tmp/m9.out"; }
-run m4 sh /tmp/wan-mac.sh --set nonsense
-[[ "$(cat "$tmp/m4.rc")" -eq 2 ]] && ok "wan-mac: a bad MAC refused" || bad "wan-mac bad mac"
+wm m9 --set 02:aa:bb:cc:dd:ee
+[[ "$(cat "$tmp/m9.rc")" -eq 1 ]] && has m9 'REFUSED: unapplied changes in network' && ok "wan-mac --set: unapplied LuCI changes refused" || { bad "wan-mac unapplied"; cat "$tmp/m9.out"; }
+inct 'uci revert network; uci -q delete network.wan_dev; uci commit network; rm -f /etc/wan-mac.backup /usr/bin/wan-mac /etc/sysupgrade.conf'
+run m10 sh /tmp/wan-mac.sh --install
+run m11 sh /usr/bin/wan-mac --install
+[[ "$(cat "$tmp/m10.rc")" -eq 0 ]] && has m10 'INSTALLED' && inct 'test -x /usr/bin/wan-mac' && [[ "$(inct 'grep -cx /usr/bin/wan-mac /etc/sysupgrade.conf')" -eq 1 ]] \
+  && [[ "$(inct 'grep -cx /etc/wan-mac.backup /etc/sysupgrade.conf')" -eq 1 ]] && has m11 'INSTALLED' \
+  && ok "wan-mac --install: /usr/bin/wan-mac, kept in sysupgrade.conf, once, also when run again from there" || { bad "wan-mac install"; cat "$tmp/m10.out" "$tmp/m11.out"; }
+# the factory-data path (nvmem) of the built-in address
+inct 'R=/tmp/fakemac; P=$R/proc/device-tree; rm -f $P/ethernet/mac1/mac-address; mkdir -p $P/flash/factory/nvmem-layout/macaddr4 $R/sys/bus/nvmem/devices/factory0
+ln -s $P/flash/factory $R/sys/bus/nvmem/devices/factory0/of_node; printf "\000\000\000\052\000\000\000\001" > $P/ethernet/mac1/nvmem-cells
+printf "\000\000\000\052" > $P/flash/factory/nvmem-layout/macaddr4/phandle; printf "\000\000\000\004\000\000\000\006" > $P/flash/factory/nvmem-layout/macaddr4/reg
+printf "\377\377\377\377\002\021\042\063\104\120\377\377" > $R/sys/bus/nvmem/devices/factory0/nvmem'
+wm m12 --show
+has m12 'Built-in address \(factory data\): 02:11:22:33:44:51 \(factory offset 0x4, \+1\)' && ok "wan-mac --show: the built-in address from the factory data (+ the cell's index)" || { bad "wan-mac built-in nvmem"; cat "$tmp/m12.out"; }
+inct 'rm -rf /tmp/fakemac'
+run m13 sh /tmp/wan-mac.sh --show
+has m13 'Built-in address: not readable here' && ok "wan-mac --show: no device-tree data said plainly" || { bad "wan-mac no dt"; cat "$tmp/m13.out"; }
 
 # mode-switch.sh: learn, then act (pause and resume once each, by the mark), install and remove idempotent, a
 # foreign handler refused; Podkop's init script is a stub that records its calls

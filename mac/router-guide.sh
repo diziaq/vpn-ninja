@@ -308,7 +308,7 @@ A: the guide installs router/wan-mac.sh on the router as the command wan-mac; ru
 C: its result, then wan-mac --show.
 E: Status: INSTALLED; then SHOWN with "Installed as /usr/bin/wan-mac: yes" and "Backup /etc/wan-mac.backup: none".
 U: REFUSED: storage not ready: back to step ready. Use later, on the router: wan-mac --set <MAC address> (asked if left out),
-   wan-mac --restore (back to the setting before borrowing, kept in /etc/wan-mac.backup), wan-mac --show.
+   wan-mac --factory (the built-in address), wan-mac --restore [N] (an earlier address, history /etc/wan-mac.backup), wan-mac --show.
 EOF
   [ "$list" -eq 1 ] && return 0; pause || { skipped="$skipped tools"; return 0; }
   checked "Run the step again; REFUSED: step ready first." onrouter "$router" router/wan-mac.sh --install || return 0

@@ -65,6 +65,12 @@ Terms: [glossary](GLOSSARY.md).
   https://forum.openwrt.org/t/converting-gl-inet-mt3000-beryl-ax-from-cn-to-global/165159)
 - GL-MT3600BE Beryl 7: official OpenWrt only since 25.12.5; MT7990 Wi-Fi driver still maturing
   (https://openwrt.org/toh/gl.inet/gl-mt3600be). Not used (D-06).
+- D-Link DIR-825 rev. I1 (checked 2026-12-09; details and sources in DLINK-TW11-RUN.md): Realtek RTL8197FH-VG
+  (datasheet; firmware files say RT8197G), 128 MB RAM, 128 MB SPI NAND. Factory firmware: per-port 802.1Q VLANs and
+  Wi-Fi networks in VLANs; VPN only IPsec/PPTP/L2TP, no way to add programs (no VLESS). No OpenWrt image (main
+  2026-12-09: DIR-825 B1 and C1 only); Realtek RTL819x ports are experimental, without Wi-Fi. Latest D-Link firmware
+  for rev. I: 1.0.5 (file dated 2025-03-03, uploaded 2025-06-06); no checksums or release notes published; 1.0.1 not
+  downloadable; no documented firmware recovery beyond a factory reset.
 - GL.iNet official store does not ship to Russia. Georgian shop phone-ge.com looked like a scraped
   doorway shop (no legal details, identical prices across products): avoid prepayment there.
 

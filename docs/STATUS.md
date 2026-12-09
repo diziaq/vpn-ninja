@@ -141,7 +141,9 @@ runs, 0 % of a core): pausing saves no memory worth measuring. `wan-mac.sh` v2.0
 address in another form UNCHANGED, the history, restore, restore N, factory, multicast refused; the built-in address read
 from the factory data; odd separators (`%`, `_`) were refused: v2.1 accepts any. Its WAN link: 1000 Mbit/s; it is
 on the provider's line wearing TPLINK-2195's registered MAC (its own is not let through: NO WAN ADDRESS / line tied to
-another device), so TPLINK-2195 must not be on the line at the same time (user's setup).
+another device), so TPLINK-2195 must not be on the line at the same time (user's setup). Cleaned up (`cleanup.sh --apply --configs`: 9 leftovers and the
+2 package defaults, which held the same settings); a current backup (switch v1.1, `wan-mac` v2.0 and its history) is
+in the password manager (user, 2026-12-09).
 
 **BERYL-150F set up (2026-12-08):** the guided setup passed all 13 steps (second attempt, after L76); LAN `10.77.0.1`; the
 MODE switch: no-dot side = VPN on (reported `pressed`), dot side = paused, 4-7 s per flip (handler v1.0; v1.1 corrects

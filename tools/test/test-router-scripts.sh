@@ -396,6 +396,22 @@ run c2 sh /tmp/cleanup.sh --apply
   && ok "cleanup --apply: kit, scripts and history removed, settings untouched" || { bad "cleanup apply"; cat "$tmp/c2.out"; }
 ! inct 'test -e /tmp/.wwan-key || test -e /tmp/forget.out || test -e /tmp/wan-mac.sh' && inct 'test -e /usr/bin/wan-mac && test -e /etc/wan-mac.backup' \
   && ok "cleanup --apply: the series' leftovers and a cut-off key file removed; the installed wan-mac and its backup kept" || bad "cleanup series leftovers / wan-mac"
+# v1.3: the newer script copies; package default configs left beside the real ones (*.apk-new, *-opkg) are listed with
+# whether they differ, and removed only with --apply --configs; the real configs untouched
+inct 'echo p > /tmp/button-probe.sh; echo q > /tmp/podkop-set.sh; printf "config x\\n\\toption a 1\\n" > /etc/config/zzz; cp /etc/config/zzz /etc/config/zzz.apk-new; cp /etc/config/network /etc/config/network.apk-new; echo "option extra 1" >> /etc/config/network.apk-new; cp /etc/config/network /tmp/network.keep2'
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null   # --apply removes its own copy
+run c3 sh /tmp/cleanup.sh
+has c3 '/tmp/button-probe.sh' && has c3 '/tmp/podkop-set.sh' && has c3 '/etc/config/zzz.apk-new: the same as /etc/config/zzz' && has c3 '/etc/config/network.apk-new: differs from /etc/config/network' \
+  && has c3 '\+option extra 1' && inct 'test -f /etc/config/network.apk-new' && ok "cleanup v1.3: the newer copies listed; package defaults listed with their difference, nothing removed" || { bad "cleanup v1.3 list"; cat "$tmp/c3.out"; }
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+run c4 sh /tmp/cleanup.sh --apply
+! inct 'test -e /tmp/button-probe.sh || test -e /tmp/podkop-set.sh' && inct 'test -f /etc/config/network.apk-new && test -f /etc/config/zzz.apk-new' \
+  && ok "cleanup v1.3 --apply: the copies removed; package defaults kept without --configs" || { bad "cleanup v1.3 apply"; cat "$tmp/c4.out"; }
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
+run c5 sh /tmp/cleanup.sh --apply --configs
+! inct 'test -e /etc/config/network.apk-new || test -e /etc/config/zzz.apk-new' && inct 'test -f /etc/config/zzz && rm -f /etc/config/zzz' && inct 'cmp -s /etc/config/network /tmp/network.keep2' && has c5 'CLEANED' \
+  && ok "cleanup v1.3 --apply --configs: package defaults removed, the real configs untouched" || { bad "cleanup v1.3 configs"; cat "$tmp/c5.out"; }
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
 inct 'rm -f /usr/bin/wan-mac /etc/wan-mac.backup'; docker cp "$root/router/wan-mac.sh" "$cid:/tmp/wan-mac.sh" >/dev/null   # for the wan-mac tests below
 
 # wan-mac.sh v2.0: show (in use, setting, built-in, history), --set in any written form, --factory, --restore and
@@ -690,6 +706,7 @@ grep -q '^scp -O -r -o ConnectTimeout=8 ' "$tmp/ssh.calls" && ! grep -q 'Control
 # cleanup.sh does not count its own copy: on a router with nothing left it lists none
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null
 inct 'cd /tmp && for f in *.sh *.out .wwan-key; do [ "$f" = cleanup.sh ] || rm -f "$f"; done; rm -rf /tmp/kit /tmp/kit-install.log /var/cache/apk /tmp/apk-cache /root/.ash_history /root/.bash_history'
+docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null   # --apply removes its own copy
 run c3 sh /tmp/cleanup.sh
 has c3 'LISTED: 0 item' && ok "cleanup: a clean router lists nothing (its own copy is not counted)" || { bad "cleanup own copy"; cat "$tmp/c3.out"; }
 

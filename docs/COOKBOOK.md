@@ -77,6 +77,13 @@ For a hotel login page or to tell a VPN problem from a line problem, without a c
 - **The switch is never seen** (`--show`: `none since start-up` after flipping): `... --script router/button-probe.sh`
   (read-only): the switch in the device tree, the pin and the events during a 20-second window, with a verdict.
 
+### Clean up setup leftovers
+`bash mac/run-on-router.sh --router <address> --script router/cleanup.sh` lists what it would remove: copies of our
+scripts in /tmp, the offline kit, the package cache, shell histories, and package defaults left beside your configs
+(`/etc/config/<name>.apk-new`: an install found your config changed and kept it, putting the package's default beside it;
+shown with the lines that differ). `-- --apply` removes the leftovers; `-- --apply --configs` also the package defaults
+(your configs stay in force either way). Settings, installed packages and `wan-mac` are never touched.
+
 ### Storage and memory: a snapshot (anything unusual, what could go)
 - **By script (read-only, safe on a working router):** `bash mac/run-on-router.sh --router 10.77.0.1 --script router/snapshot.sh`
   (`-- --top 25` for longer lists) &rarr; `Status: SNAPSHOT: no anomaly`, or the anomalies with their thresholds

@@ -28,12 +28,9 @@ otherwise miss.
 
 - **MODE switch sides:** which physical side reports `pressed` is unknown until BERYL-150F step 3 (`mode-switch.sh
   -- --show`); record it in `router/mode-switch.sh`'s header and the cookbook once known.
-- **`.private/sealed/redact-map.tsv` is locked** (all of `sealed/` is, `docs/PRIVATE-FOLDER.md`), and the agent never writes
-  in `.private/`. Two MAC address rules (BERYL-7C95's own and TPLINK-2195's WAN) are still to be added: the agent
-  drafts the two lines from `.private/sealed/evidence-raw/router-unit1-2026-12-06/home-network-values.md` (still there after the 2026-12-08 trim) without
-  printing values (it tells the user which lines of that file they are), and the user adds them after
-  `bash tools/private-lock.sh edit sealed/redact-map.tsv`. Rules must be exact
-  addresses: a generic MAC rule would make the pre-commit scan block every `AA:BB:CC:DD:EE:FF` example.
+- **MAC addresses in the redaction map (done 2026-12-09):** rules for TPLINK-2195, BERYL-7C95 and BERYL-150F (any case,
+  `:`/`-`/`.` or none, any last byte) placeholder `<MAC_TPLINK_2195>`, `<MAC_BERYL_7C95>`, `<MAC_BERYL_150F>`; the vendor
+  prefix alone (public) is not a rule. A new device: draft its line, the user adds it with `tools/private-lock.sh edit`.
 - **`.gitignore`:** the user removed `**/.passwords.txt`; the agent restored it (a clone without the user's global
   ignore would expose a `.passwords.txt`). The user may still want it gone: ask only if it comes up.
 

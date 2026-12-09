@@ -6,8 +6,8 @@ For the user, with the phone in hand and the computer nearby. About 20 minutes. 
 Wi-Fi, a cafe, a hotel, mobile data. At home on BERYL's WORK Wi-Fi the router already tunnels everything; the app is
 not needed there (it works, but the traffic is wrapped twice and is slower).
 
-**Proven so far** (2026-12-08, the user's Android, v2rayNG 2.3.15, home Wi-Fi): both links work through C. **Not yet:**
-mobile data (step 4, row 6), and a Russian mobile network (a separate, later test).
+**Proven so far** (the user's Android, v2rayNG 2.3.15): both links through C on home Wi-Fi (2026-12-08), and on a
+Russian mobile network (2026-12-09, Beeline 4G: exit C, blocked sites open, 10 min of video, reconnect in seconds).
 
 ## Decisions (and why)
 

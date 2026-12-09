@@ -10,7 +10,8 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 0p. **Phone: done on home Wi-Fi** (2026-12-08): v2rayNG 2.3.15 on the user's Android with server C's two links; both
    links work (exit C, instagram and youtube open, 10 min video without stops on 443, reconnect ok). Open: the same check
-   on mobile data ([PHONE.md](PHONE.md) step 4, row 6), and later on a Russian mobile network.
+   on mobile data: **done 2026-12-09** on a Russian mobile network (Beeline 4G: exit C, sites, 10 min video, reconnect).
+   Other operators (MTS, MegaFon, Tele2) are untested.
 
 0. **Russian PC session for server C**: smoke test and full test **done, PASS** (Mac kit, 2026-12-08,
    `evidence/rupc-mac-2026-12-08/`). Left: test 3, the monitor ([RU-PC-RUN.md](RU-PC-RUN.md) step 2), at least 3 h

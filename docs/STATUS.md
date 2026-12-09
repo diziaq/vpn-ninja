@@ -77,7 +77,8 @@ the repository, so variants, duration and speed are not recorded).
 
 **Phone (2026-12-08, home Wi-Fi, user's report):** v2rayNG 2.3.15 on the user's Android with C's two links as they are
 (fingerprint firefox): 443 exit C, instagram and youtube open, 10 min video without stops, reconnect ok; 8443 exit C, both
-sites open. Mobile data not checked yet (`docs/PHONE.md`).
+sites open. **Mobile data in Russia (2026-12-09, Beeline 4G, user's report):** exit C, instagram and youtube open,
+10 min of video without stops, reconnect within seconds (`docs/PHONE.md`; which entry, 443 or 8443, not stated).
 
 **From Russia, Python probe on the Mac, overnight (2026-12-08/09, 9 h, `evidence/rupc-mac-2026-12-09/`):** the Vision
 link through C: 216 of 216 cycles OK (100 %), no gap, no outage, 20 MB 36 of 36 (median 66 Mbit/s), 1 MB median

@@ -1,0 +1,32 @@
+==== PROBE SUMMARY ====
+Script:     probe.py summary v1.0 (package phase2b2c-c)
+Written:    2026-12-09T10:27:56 local / 2026-12-09T05:27:56 UTC
+
+0 smoke test (Xray + sing-box, one fingerprint) PARTIAL (2 of 3 tunnels carried traffic; 8 s)
+                                           from EVIDENCE-smoke-20261209-012619.txt (2 run(s))
+1 tunnel test, Xray                        NOT RUN
+                                           from - (0 run(s))
+2 router-engine test, sing-box Vision      NOT RUN
+                                           from - (0 run(s))
+3 monitor                                  INCOMPLETE (minimum time or evening not reached yet)
+                                           from EVIDENCE-phase2c-monitor-20261209-012651.txt (1 run(s))
+
+Overall:    INCOMPLETE (0 of 3 required tests PASS)
+Machine:    c49a1bc87742 (hash of the computer name)
+
+Pass criteria:
+  tunnel test (Xray):   at least one Vision variant PASS (exit address = server, blocked-site series,
+                        full download complete, >= 80% of the blocked sites (group A) open).
+  sing-box test:        at least one sing-box Vision variant PASS (same checks), any fingerprint.
+  monitor:              the minimum hours including the evening, >= 97% OK cycles per link, no outage >= 1 h.
+  smoke test:           informational (GO / PARTIAL / STOP), not required.
+
+Every evidence file:
+  EVIDENCE-check-20261208-150925.txt  FAIL (2 item(s) to fix)
+  EVIDENCE-check-20261208-151049.txt  PASS
+  EVIDENCE-check-20261209-012308.txt  PASS
+  EVIDENCE-check-20261209-012542.txt  PASS
+  EVIDENCE-phase2c-monitor-20261209-012651.txt  INCOMPLETE (minimum time or evening not reached yet) (run STOPPED (Ctrl+C))
+  EVIDENCE-smoke-20261208-151214.txt  FAIL
+  EVIDENCE-smoke-20261209-012619.txt  PARTIAL
+==== END ====

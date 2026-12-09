@@ -1,0 +1,31 @@
+==== PROBE EVIDENCE ====
+Script:     probe.py smoke v1.0 (probe framework v1.0, package phase2b2c-c)
+Run ID:     smoke-20261209-012619-c49a1bc87742
+Machine:    c49a1bc87742 (hash of the computer name)
+Started:    2026-12-09T01:26:19 local / 2026-12-08T20:26:19 UTC
+Finished:   2026-12-09T01:26:27 local / 2026-12-08T20:26:27 UTC (8 s)
+Status:     PARTIAL
+Parameters: fingerprint=firefox; bytes=1000000; tunnel cap 20 s; budget 100 s; links=2; xray=Xray 26.11.9 (Xray, Penetrates Everything.) 676eaf6 (go1.27.3 darwin/arm64); sing-box=sing-box version 1.14.7
+
+---- Results ----
+
+SMOKE TEST: under 2 minutes. Run ID: smoke-20261209-012619-c49a1bc87742
+Clients: xray Xray 26.11.9 (Xray, Penetrates Everything.) 676eaf6 (go1.27.3 darwin/arm64); sing-box sing-box version 1.14.7
+
+== srvC-vision (link_vision): port 443 type=tcp
+   TCP connect: OK
+   xray     fp=firefox: trying (at most 20 s) ...
+   xray     fp=firefox: PASS  exit = server; 1000000 bytes: OK (1000000 bytes, 10.8 Mbit/s, curl exit 0)
+   sing-box fp=firefox: trying (at most 20 s) ...
+   sing-box fp=firefox: PASS  exit = server; 1000000 bytes: OK (1000000 bytes, 10.8 Mbit/s, curl exit 0)
+
+== srvA-xhttp (link_xhttp): port 8443 type=xhttp
+   TCP connect: FAILED (no connection within 5 s)
+   xray     fp=firefox: FAIL  not tried: TCP connect failed
+
+Result smoke: PARTIAL (2 of 3 tunnels carried traffic; 8 s)
+SMOKE: PARTIAL - srvA-xhttp/xray failed; run the full test, it tells why.
+
+---- Errors during run (for diagnosis) ----
+(none)
+==== END ====

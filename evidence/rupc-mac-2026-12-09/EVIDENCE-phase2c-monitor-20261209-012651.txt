@@ -1,0 +1,259 @@
+==== PROBE EVIDENCE ====
+Script:     probe.py monitor v1.0 (probe framework v1.0, package phase2b2c-c)
+Run ID:     phase2c-monitor-20261209-012651-c49a1bc87742
+Machine:    c49a1bc87742 (hash of the computer name)
+Started:    2026-12-09T01:26:51 local / 2026-12-08T20:26:51 UTC
+Finished:   2026-12-09T10:27:56 local / 2026-12-09T05:27:56 UTC (32464 s)
+Status:     INCOMPLETE (minimum time or evening not reached yet) (run STOPPED (Ctrl+C))
+Parameters: interval=150 s; min 3 h incl. 1 h of 19:00-23:00; fingerprint=firefox; small=1000000 bytes; large=20000000 bytes every 6 cycles; keep-awake=yes (caffeinate -i; the display may sleep); xray=Xray 26.11.9 (Xray, Penetrates Everything.) 676eaf6 (go1.27.3 darwin/arm64); links=2
+
+---- Results ----
+Cycles: 216. Direct line (https://ya.ru/) OK in 216 of 216 (100.0%).
+Gaps (no cycle for over 6.2 min; machine asleep or frozen): 0, total 0h00m
+Evening coverage (19:00-23:00 local): about 0h00m
+
+Per link (OK = alive page + blocked site + small download all passed in that cycle;
+"line-adjusted" leaves out cycles in which the direct line itself was down):
+  link_vision
+     srvC-vision fp=firefox <SERVER_C_IP>:443 type=tcp flow=xtls-rprx-vision sni=<CAMOUFLAGE_C> id=5f5a... pbk=qMc_... sid=5ca6...; exit address = server (OK)
+     cycles 216: OK 216, partial 0, failed 0 -> 100.0% (line-adjusted 100.0%), evening 0%
+     longest outage 0h00m; proxy restarts 0; median speed 10.6 Mbit/s
+     large download (20 MB, every 6th cycle): OK 36 of 36; median 66.4 Mbit/s (not part of the verdict)
+     VERDICT: NOT YET (needs 3 h including 1 h of evening)
+  link_xhttp
+     srvA-xhttp fp=firefox <SERVER_A_IP>:8443 type=xhttp flow=- sni=<CAMOUFLAGE_A> id=44fe... pbk=Y4E7... sid=bdab...; exit address: no answer
+     cycles 216: OK 0, partial 0, failed 216 -> 0.0% (line-adjusted 0.0%), evening 0%
+     longest outage 9h00m; proxy restarts 0; median speed - Mbit/s
+     large download (20 MB, every 6th cycle): OK 0 of 36; median - Mbit/s (not part of the verdict)
+     VERDICT: FAILING (under 50% so far)
+
+Result monitor: INCOMPLETE (minimum time or evening not reached yet)
+Pass criteria: per link >= 3 h line-adjusted, >= 1 h in 19:00-23:00 local, >= 97% OK cycles, no outage >= 1 h; all links PASS.
+
+---- Events ----
+2026-12-09 01:26:51  Monitor started. Keep-awake: yes (caffeinate -i; the display may sleep)
+2026-12-09 01:26:52  Link loaded: srvC-vision fp=firefox <SERVER_C_IP>:443 type=tcp flow=xtls-rprx-vision sni=<CAMOUFLAGE_C> id=5f5a... pbk=qMc_... sid=5ca6...; exit address = server (OK)
+2026-12-09 01:27:02  Link loaded: srvA-xhttp fp=firefox <SERVER_A_IP>:8443 type=xhttp flow=- sni=<CAMOUFLAGE_A> id=44fe... pbk=Y4E7... sid=bdab...; exit address: no answer
+2026-12-09 10:27:56  Stopped by Ctrl+C (or the window was closed).
+
+---- Cycles (time, cycle, direct, then per link: alive/blocked/download,Mbit/s[,L=large]) ----
+2026-12-09T01:27:02 #1 direct=ok link_vision=ok/ok/ok,10.6,L=ok,111.8 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T01:29:32 #2 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:32:03 #3 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:34:34 #4 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:37:04 #5 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:39:34 #6 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:42:04 #7 direct=ok link_vision=ok/ok/ok,9.6,L=ok,109.0 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T01:44:34 #8 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:47:04 #9 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:49:35 #10 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:52:06 #11 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:54:36 #12 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T01:57:07 #13 direct=ok link_vision=ok/ok/ok,10.3,L=ok,65.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T01:59:37 #14 direct=ok link_vision=ok/ok/ok,10.2 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:02:08 #15 direct=ok link_vision=ok/ok/ok,9.1 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:04:38 #16 direct=ok link_vision=ok/ok/ok,7.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:07:09 #17 direct=ok link_vision=ok/ok/ok,9.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:09:39 #18 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:12:10 #19 direct=ok link_vision=ok/ok/ok,9.9,L=ok,65.6 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T02:14:40 #20 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:17:11 #21 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:19:42 #22 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:22:12 #23 direct=ok link_vision=ok/ok/ok,2.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:24:43 #24 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:27:13 #25 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.4 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T02:29:44 #26 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:32:14 #27 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:34:45 #28 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:37:16 #29 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:39:47 #30 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:42:17 #31 direct=ok link_vision=ok/ok/ok,9.2,L=ok,67.7 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T02:44:48 #32 direct=ok link_vision=ok/ok/ok,10.2 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:47:19 #33 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:49:49 #34 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:52:19 #35 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:54:49 #36 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T02:57:19 #37 direct=ok link_vision=ok/ok/ok,10.7,L=ok,67.9 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T02:59:50 #38 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:02:20 #39 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:04:50 #40 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:07:21 #41 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:09:51 #42 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:12:22 #43 direct=ok link_vision=ok/ok/ok,10.8,L=ok,68.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T03:14:52 #44 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:17:23 #45 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:19:54 #46 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:22:24 #47 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:24:54 #48 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:27:25 #49 direct=ok link_vision=ok/ok/ok,10.7,L=ok,68.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T03:29:56 #50 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:32:26 #51 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:34:57 #52 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:37:28 #53 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:39:58 #54 direct=ok link_vision=ok/ok/ok,9.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:42:29 #55 direct=ok link_vision=ok/ok/ok,10.5,L=ok,66.4 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T03:44:59 #56 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:47:29 #57 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:50:00 #58 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:52:30 #59 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:55:01 #60 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T03:57:32 #61 direct=ok link_vision=ok/ok/ok,10.7,L=ok,64.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T04:00:02 #62 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:02:33 #63 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:05:03 #64 direct=ok link_vision=ok/ok/ok,8.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:07:34 #65 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:10:04 #66 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:12:34 #67 direct=ok link_vision=ok/ok/ok,10.6,L=ok,68.0 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T04:15:04 #68 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:17:35 #69 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:20:06 #70 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:22:37 #71 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:25:07 #72 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:27:37 #73 direct=ok link_vision=ok/ok/ok,10.8,L=ok,65.1 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T04:30:08 #74 direct=ok link_vision=ok/ok/ok,9.9 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:32:38 #75 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:35:09 #76 direct=ok link_vision=ok/ok/ok,10.0 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:37:39 #77 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:40:10 #78 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:42:41 #79 direct=ok link_vision=ok/ok/ok,10.5,L=ok,66.4 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T04:45:11 #80 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:47:42 #81 direct=ok link_vision=ok/ok/ok,8.9 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:50:12 #82 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:52:43 #83 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:55:13 #84 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T04:57:43 #85 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.8 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T05:00:14 #86 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:02:44 #87 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:05:14 #88 direct=ok link_vision=ok/ok/ok,9.9 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:07:45 #89 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:10:16 #90 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:12:46 #91 direct=ok link_vision=ok/ok/ok,10.5,L=ok,66.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T05:15:16 #92 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:17:47 #93 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:20:17 #94 direct=ok link_vision=ok/ok/ok,7.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:22:48 #95 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:25:18 #96 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:27:48 #97 direct=ok link_vision=ok/ok/ok,10.6,L=ok,56.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T05:30:19 #98 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:32:50 #99 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:35:20 #100 direct=ok link_vision=ok/ok/ok,10.2 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:37:50 #101 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:40:20 #102 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:42:51 #103 direct=ok link_vision=ok/ok/ok,10.8,L=ok,66.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T05:45:22 #104 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:47:53 #105 direct=ok link_vision=ok/ok/ok,6.0 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:50:23 #106 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:52:53 #107 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:55:24 #108 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T05:57:55 #109 direct=ok link_vision=ok/ok/ok,7.6,L=ok,66.1 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T06:00:25 #110 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:02:56 #111 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:05:27 #112 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:07:58 #113 direct=ok link_vision=ok/ok/ok,9.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:10:28 #114 direct=ok link_vision=ok/ok/ok,10.0 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:12:58 #115 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.4 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T06:15:29 #116 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:17:59 #117 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:20:30 #118 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:23:01 #119 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:25:32 #120 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:28:03 #121 direct=ok link_vision=ok/ok/ok,10.6,L=ok,68.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T06:30:33 #122 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:33:04 #123 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:35:35 #124 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:38:05 #125 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:40:36 #126 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:43:06 #127 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T06:45:36 #128 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:48:07 #129 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:50:38 #130 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:53:09 #131 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:55:40 #132 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T06:58:10 #133 direct=ok link_vision=ok/ok/ok,9.6,L=ok,63.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T07:00:41 #134 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:03:12 #135 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:05:42 #136 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:08:13 #137 direct=ok link_vision=ok/ok/ok,7.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:10:43 #138 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:13:13 #139 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T07:15:44 #140 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:18:14 #141 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:20:44 #142 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:23:15 #143 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:25:45 #144 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:28:15 #145 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.6 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T07:30:46 #146 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:33:16 #147 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:35:47 #148 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:38:18 #149 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:40:49 #150 direct=ok link_vision=ok/ok/ok,6.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:43:19 #151 direct=ok link_vision=ok/ok/ok,10.8,L=ok,68.1 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T07:45:50 #152 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:48:21 #153 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:50:51 #154 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:53:21 #155 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:55:52 #156 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T07:58:22 #157 direct=ok link_vision=ok/ok/ok,10.4,L=ok,66.0 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T08:00:52 #158 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:03:23 #159 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:05:53 #160 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:08:23 #161 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:10:54 #162 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:13:25 #163 direct=ok link_vision=ok/ok/ok,10.5,L=ok,66.3 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T08:15:55 #164 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:18:26 #165 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:20:57 #166 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:23:27 #167 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:25:58 #168 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:28:28 #169 direct=ok link_vision=ok/ok/ok,10.2,L=ok,66.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T08:30:59 #170 direct=ok link_vision=ok/ok/ok,8.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:33:30 #171 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:36:00 #172 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:38:31 #173 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:41:01 #174 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:43:32 #175 direct=ok link_vision=ok/ok/ok,10.7,L=ok,68.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T08:46:02 #176 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:48:32 #177 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:51:03 #178 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:53:33 #179 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:56:04 #180 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T08:58:35 #181 direct=ok link_vision=ok/ok/ok,10.7,L=ok,65.9 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T09:01:06 #182 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:03:36 #183 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:06:07 #184 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:08:37 #185 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:11:07 #186 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:13:37 #187 direct=ok link_vision=ok/ok/ok,10.7,L=ok,66.1 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T09:16:08 #188 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:18:39 #189 direct=ok link_vision=ok/ok/ok,9.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:21:10 #190 direct=ok link_vision=ok/ok/ok,10.0 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:23:41 #191 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:26:11 #192 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:28:42 #193 direct=ok link_vision=ok/ok/ok,10.5,L=ok,62.9 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T09:31:13 #194 direct=ok link_vision=ok/ok/ok,9.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:33:43 #195 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:36:14 #196 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:38:44 #197 direct=ok link_vision=ok/ok/ok,10.3 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:41:14 #198 direct=ok link_vision=ok/ok/ok,10.4 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:43:45 #199 direct=ok link_vision=ok/ok/ok,10.7,L=ok,65.5 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T09:46:16 #200 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:48:46 #201 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:51:17 #202 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:53:47 #203 direct=ok link_vision=ok/ok/ok,9.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:56:18 #204 direct=ok link_vision=ok/ok/ok,10.8 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T09:58:48 #205 direct=ok link_vision=ok/ok/ok,9.9,L=ok,66.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T10:01:18 #206 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:03:48 #207 direct=ok link_vision=ok/ok/ok,10.1 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:06:18 #208 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:08:49 #209 direct=ok link_vision=ok/ok/ok,8.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:11:19 #210 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:13:50 #211 direct=ok link_vision=ok/ok/ok,10.5,L=ok,66.2 link_xhttp=e28h000/e28h000/0B,0.0,L=0B,0.0
+2026-12-09T10:16:21 #212 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:18:52 #213 direct=ok link_vision=ok/ok/ok,4.6 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:21:22 #214 direct=ok link_vision=ok/ok/ok,10.5 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:23:52 #215 direct=ok link_vision=ok/ok/ok,10.7 link_xhttp=e28h000/e28h000/0B,0.0
+2026-12-09T10:26:23 #216 direct=ok link_vision=ok/ok/ok,10.6 link_xhttp=e28h000/e28h000/0B,0.0
+
+---- Errors during run (for diagnosis) ----
+(none)
+==== END ====

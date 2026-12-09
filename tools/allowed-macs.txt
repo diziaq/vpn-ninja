@@ -1,0 +1,8 @@
+# MAC addresses that may appear in git: examples and test values only (everything else is treated as private).
+# Canonical form aa:bb:cc:dd:ee:ff; an entry ending in ':' allows a range of made-up examples.
+aa:bb:cc:dd:ee:      # the documentation example AA:BB:CC:DD:EE:FF and its neighbours in tests
+02:00:00:00:         # locally administered test addresses 02:00:00:00:xx:yy (tests, BERYL-150F-RUN test values)
+02:aa:bb:cc:dd:      # test addresses
+02:11:22:33:44:      # test addresses
+01:00:5e:00:00:01    # a multicast example (wan-mac.sh refuses it; its test names it)
+94:83:c4:aa:bb:cc    # the router vendor's prefix with a made-up rest (router arrival check)

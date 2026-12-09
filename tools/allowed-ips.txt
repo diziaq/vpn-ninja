@@ -27,3 +27,8 @@
 169.254.      # link-local, a Mac's self-assigned address when no address server answers (never a real host)
 198.51.100.
 203.0.113.
+2001:db8::/32 # IPv6 documentation range (RFC 3849): every IPv6 example
+2606:4700:4700::1111 # Cloudflare public DNS (IPv6)
+2606:4700:4700::1001 # Cloudflare public DNS (IPv6, second)
+::1           # IPv6 loopback
+fdfe:dcba:9876::/48 # the TUN address sing-box documents and mac/vless-to-singbox.sh uses (a private range, not ours)

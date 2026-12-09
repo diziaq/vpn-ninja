@@ -40,8 +40,9 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   What each path holds, who reads it, and when a file may be deleted: `docs/PRIVATE-FOLDER.md` (files there are
   read-only; delete only content-proven duplicates).
 - The **pre-commit hook** (`git config core.hooksPath tools/git-hooks`; check it is set) runs
-  `tools/privacy.py scan --staged` and blocks private values, unknown IPv4s, UUIDs, vless links, private keys and
-  binaries. Never bypass it (`--no-verify` is denied in `.claude/settings.json`). If it blocks, redact.
+  `tools/privacy.py scan --staged` and blocks private values, IPv4/IPv6 addresses not in `tools/allowed-ips.txt`,
+  MAC addresses (any written form) not in `tools/allowed-macs.txt`, UUIDs, vless links, private keys and binaries.
+  Examples in docs and tests use only allowlisted values (documentation ranges, `AA:BB:CC:DD:EE:FF`, `02:00:00:00:..`). Never bypass it (`--no-verify` is denied in `.claude/settings.json`). If it blocks, redact.
 - New evidence: scripts write raw logs to `.private/work/logs/` (a file returned from the Russian PC: the user saves it
   there); the agent runs `python3 tools/privacy.py redact .private/work/logs/<f> evidence/<f>`, commits, and then
   the user seals the raw log: `bash tools/private-lock.sh seal work/logs/<f>`. **The agent never
@@ -144,7 +145,7 @@ Then reply with a 5-line summary of where things stand and the next step with ex
   settings), `commands.md` (Mac-side commands).
 - `lib/params.sh`: parameters for every bash script (declare, parse, ask, summary line; tested by
   `tools/test/test-params.sh`).
-- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `private-lock.sh` (the private folder's sealed/work layout: status, lock, unlock, edit, seal, migrate), `allowed-ips.txt`, `test/`,
+- `tools/`: `fetch-router-kit.sh` (offline router package kit, proven offline in Docker), `privacy.py` (redact/scan), `git-hooks/pre-commit`, `build-ru-probe.sh`, `build-mac-probe.sh`, `build-probe.py`, `private-lock.sh` (the private folder's sealed/work layout: status, lock, unlock, edit, seal, migrate), `allowed-ips.txt`, `allowed-macs.txt`, `test/`,
   `templates/` (machine-local file templates with setup steps).
 - `.claude/settings.json`: shared permissions (denies push, broad adds, unverified commits).
 - `.private/` (not in git): `sealed/` (locked: real values, raw evidence, archive, the SSH key) and `work/` (writable:

@@ -7,8 +7,8 @@
   privacy.py scan --staged       same, for the files staged in git (used by the pre-commit hook)
 
 Private values come from .private/sealed/redact-map.tsv (never committed; regex TAB replacement per line).
-Independently of the map, the scanner always flags: any IPv4 address not in tools/allowed-ips.txt,
-a full UUID, a vless:// link, a Reality private key line, and a PEM private key.
+Independently of the map, the scanner always flags: any IPv4 or IPv6 address not in tools/allowed-ips.txt,
+any MAC address (AA:BB:.., aa-bb-.., aabb.ccdd.eeff) not in tools/allowed-macs.txt, a full UUID, a vless:// link, a Reality private key line, and a PEM private key.
 Bytes are preserved apart from replacements (CRLF files stay CRLF). Binary files are skipped.
 Override the private folder with VPN_NINJA_PRIVATE (used by the tests).
 """
@@ -21,8 +21,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIVATE = os.environ.get("VPN_NINJA_PRIVATE", os.path.join(ROOT, ".private"))
 MAP_FILE = os.path.join(PRIVATE, "sealed", "redact-map.tsv")
 ALLOWED_IPS_FILE = os.path.join(ROOT, "tools", "allowed-ips.txt")
+ALLOWED_MACS_FILE = os.path.join(ROOT, "tools", "allowed-macs.txt")
 
 IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+# MAC addresses: six byte pairs separated by ':' or '-' (one kind), or three groups of four hex digits with '.'
+MAC = re.compile(r"(?<![0-9A-Fa-f:.-])(?:[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}"
+                 r"|[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4})(?![0-9A-Fa-f:.-])")
+# IPv6 candidates: hex groups with colons; kept only when ipaddress parses them and they have at least 3 groups
+# (clock times like 16:51:48 do not parse; short forms like ::F are not counted)
+IPV6 = re.compile(r"(?<![0-9A-Fa-f:.])[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:]*[0-9A-Fa-f](?![0-9A-Fa-f:])")
 GENERIC = [
     ("full UUID (client ID?)", re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")),
     ("vless:// link", re.compile(r"vless://[0-9a-fA-F]")),
@@ -59,6 +66,57 @@ def load_allowed_ips():
     return allowed
 
 
+def load_allowed_macs():
+    """Canonical aa:bb:cc:dd:ee:ff entries; an entry ending in ':' is a prefix (a range of examples)."""
+    allowed = set()
+    if os.path.isfile(ALLOWED_MACS_FILE):
+        with open(ALLOWED_MACS_FILE, encoding="utf-8") as f:
+            for line in f:
+                line = line.split("#", 1)[0].strip().lower()
+                if line:
+                    allowed.add(line)
+    return allowed
+
+
+def mac_canon(text):
+    h = re.sub(r"[^0-9A-Fa-f]", "", text).lower()
+    return ":".join(h[i:i + 2] for i in range(0, 12, 2))
+
+
+def mac_allowed(text, allowed):
+    c = mac_canon(text)
+    return c in allowed or any(a.endswith(":") and c.startswith(a) for a in allowed)
+
+
+def ipv6_found(line):
+    """The IPv6 addresses in a line (at least 3 non-empty groups, accepted by ipaddress)."""
+    import ipaddress
+    out = []
+    for m in IPV6.finditer(line):
+        t = m.group(0)
+        if len([g for g in t.split(":") if g]) < 3 or MAC.fullmatch(t):
+            continue
+        try:
+            out.append((t, ipaddress.IPv6Address(t)))
+        except ValueError:
+            continue
+    return out
+
+
+def ipv6_allowed(addr, allowed):
+    """Exact IPv6 entries or networks (with '/') in tools/allowed-ips.txt."""
+    import ipaddress
+    for a in allowed:
+        if ":" not in a:
+            continue
+        try:
+            if ("/" in a and addr in ipaddress.IPv6Network(a, strict=False)) or ("/" not in a and addr == ipaddress.IPv6Address(a)):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def is_binary(data):
     return b"\0" in data[:8192]
 
@@ -71,9 +129,13 @@ HOME_PATH = re.compile(r"/Users/[^/\s]+/")
 LEFTOVER = re.compile(r"(<[A-Z][A-Z0-9_]*>)\d+(?:\.\d+)*")
 
 
-def redact_text(text, rules, allowed):
+def redact_text(text, rules, allowed, macs=frozenset()):
     for pat, rep in rules:
         text = pat.sub(rep, text)
+    text = MAC.sub(lambda m: m.group(0) if mac_allowed(m.group(0), macs) else "<mac>", text)
+    for t, a in sorted({x for line in text.splitlines() for x in ipv6_found(line)}, key=lambda x: -len(x[0])):
+        if not ipv6_allowed(a, allowed):
+            text = re.sub(r"(?<![0-9A-Fa-f:])" + re.escape(t) + r"(?![0-9A-Fa-f:])", "<ipv6>", text)
     text = LEFTOVER.sub(r"\1", text)
     text = HOST_ID.sub("<id>", text)
     text = HOME_PATH.sub("~/", text)
@@ -94,7 +156,7 @@ def cmd_redact(src, dst):
     if is_binary(data):
         sys.exit(f"{src}: binary file, not redacted")
     text = data.decode("utf-8")  # strict: fail loudly on non-UTF-8 rather than corrupting
-    out = redact_text(text, rules, allowed).encode("utf-8")
+    out = redact_text(text, rules, allowed, load_allowed_macs()).encode("utf-8")
     if dst == "-":
         sys.stdout.buffer.write(out)
     else:
@@ -120,6 +182,7 @@ def scan(paths, staged):
         print(f"WARNING: {MAP_FILE} missing: only generic checks (IPs, UUIDs, links, keys) run.", file=sys.stderr)
         rules = []
     allowed = load_allowed_ips()
+    macs = load_allowed_macs()
     hits = 0
     for p in paths:
         try:
@@ -140,6 +203,12 @@ def scan(paths, staged):
             for ip in IPV4.findall(line):
                 if not ip_allowed(ip, allowed):
                     found.append("IPv4 not in tools/allowed-ips.txt")
+            for m in MAC.finditer(line):
+                if not mac_allowed(m.group(0), macs):
+                    found.append("MAC address not in tools/allowed-macs.txt")
+            for t, a in ipv6_found(line):
+                if not ipv6_allowed(a, allowed):
+                    found.append("IPv6 not in tools/allowed-ips.txt")
             for name, pat in GENERIC:
                 if pat.search(line):
                     found.append(name)

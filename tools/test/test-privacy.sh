@@ -50,6 +50,21 @@ printf 'Identity file /Users/%s/.ssh/k not found\n' "jdoe" > "$T/home.txt"
 $P redact "$T/home.txt" "$T/home-out.txt"
 [ "$(cat "$T/home-out.txt")" = "Identity file ~/.ssh/k not found" ] || fail "home path kept: $(cat "$T/home-out.txt")"
 
+# 2e. MAC addresses (any written form) and IPv6 addresses: blocked unless allowlisted, masked as <mac> / <ipv6>;
+# allowlisted examples and documentation addresses stay; clock times and short forms like ::F are not addresses
+mac_c="52:54:00:12:34:$((50 + 6))"; mac_d="52-54-00-12-34-$((50 + 7))"; mac_dot="5254.0012.$((3400 + 58))"
+v6="2a01:4f8:c0c:$((1000 + 234))::1"
+printf 'wan %s\nlan %s\nold %s\nv6 %s\nexample AA:BB:CC:DD:EE:FF and 02:00:00:00:00:01\ndoc 2001:db8::10 dns 2606:4700:4700::1111\ntime 16:51:48 key ::F\n' "$mac_c" "$mac_d" "$mac_dot" "$v6" > "$T/mac.txt"
+if $P scan "$T/mac.txt" > "$T/scan5.log" 2>&1; then fail "scanner passed unknown MAC/IPv6 addresses"; fi
+[ "$(grep -c 'MAC address not in' "$T/scan5.log")" -eq 3 ] || fail "not every MAC form reported: $(cat "$T/scan5.log")"
+grep -q 'IPv6 not in' "$T/scan5.log" || fail "unknown IPv6 not reported"
+grep -q ':5:\|:6:\|:7:' "$T/scan5.log" && fail "an example, documentation address, time or ::F was reported: $(cat "$T/scan5.log")"
+$P redact "$T/mac.txt" "$T/mac-out.txt"
+[ "$(sed -n 1,4p "$T/mac-out.txt")" = "$(printf 'wan <mac>\nlan <mac>\nold <mac>\nv6 <ipv6>')" ] || fail "MAC/IPv6 not masked: $(cat "$T/mac-out.txt")"
+grep -q 'AA:BB:CC:DD:EE:FF and 02:00:00:00:00:01' "$T/mac-out.txt" && grep -q '2001:db8::10 dns 2606:4700:4700::1111' "$T/mac-out.txt" && grep -q 'time 16:51:48 key ::F' "$T/mac-out.txt" \
+  || fail "allowlisted values changed: $(cat "$T/mac-out.txt")"
+$P scan "$T/mac-out.txt" > "$T/scan6.log" 2>&1 || fail "scanner blocked the masked copy: $(cat "$T/scan6.log")"
+
 # 3. generic checks work without any map
 rm "$VPN_NINJA_PRIVATE/sealed/redact-map.tsv"
 printf 'id %s\n' "$uuid" > "$T/uuid.txt"

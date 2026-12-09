@@ -185,7 +185,7 @@ STEPS = [
          goal="The phone works outside the router's Wi-Fi; first priority (user, 2026-12-08).",
          did=["Guide written 2026-12-08: v2rayNG (Xray inside, both links; L72: fingerprint firefox), install from the official release page, import from the password manager, the check on Wi-Fi and mobile data.",
               "2026-12-08, home Wi-Fi, v2rayNG 2.3.15 (stable; the 2.4.x builds were pre-releases): both links imported with fingerprint firefox; 443: exit C, instagram and youtube open, 10 min video without stops, reconnect ok; 8443: exit C, both sites open. Mobile data not checked yet.",
-              "2026-12-09, Russian mobile network (Beeline 4G): exit C, instagram and youtube open, 10 min video, reconnect in seconds."],
+              "2026-12-09, Russian mobile network (Beeline 4G, Vision 443): exit C, instagram and youtube open, 10 min video, reconnect in seconds."],
          evidence=["docs/PHONE.md"], lessons=["L72"], better=["A phone of its own client ID needs a script first (D-19)."]),
     dict(id="rupcC", n=22, title="Server C from the Russian PC, in full", date="8 Dec", status="next", stage="Prove from Russia",
          result="Server C proven like A: smoke test, tunnel test with Xray and the router's engine, monitor over an evening.",

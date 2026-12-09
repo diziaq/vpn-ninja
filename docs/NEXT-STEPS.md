@@ -6,42 +6,36 @@ Arrival in Russia around 2026-11-29. Done so far: phases 0, 1, 2a, server A setu
 (G2 for server A PASS), key rotation. History of finished items: `git log` and `docs/STATUS.md`.
 Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, test before shipping).
 
-## Now (recommended order, 2026-12-08)
+## Now (recommended order, 2026-12-09)
 
-0p. **Phone: done on home Wi-Fi** (2026-12-08): v2rayNG 2.3.15 on the user's Android with server C's two links; both
-   links work (exit C, instagram and youtube open, 10 min video without stops on 443, reconnect ok). Open: the same check
-   on mobile data: **done 2026-12-09** on a Russian mobile network (Beeline 4G: exit C, sites, 10 min video, reconnect).
-   The XHTTP entry (8443) on mobile data and other operators (MTS, MegaFon, Tele2) are untested.
+1. **Server B** (Webdock, D-21; runbook [NEW-SERVER.md](NEW-SERVER.md)): the top priority. C is the only server; one
+   blocked address or a camouflage failure (C, 2026-12-05) cuts everything. Then: B from Russia with the Python probe
+   (`probe/`, D-26; on Windows its first run is also the Windows test), then B's Vision link next to C's in Podkop on
+   both routers with automatic switch-over (URLTest; BERYL-7C95 needs a freeze exception for it, D-29).
+2. **Server C's evening monitor** (test 3, [RU-PC-RUN.md](RU-PC-RUN.md) step 2 or the Python probe): smoke test first
+   (`GO` for both links), then from before 19:00 local past 23:00. probe.ini is fixed (L79). The overnight run of
+   2026-12-08/09 (Vision 100 % for 9 h) is the long-period evidence; only the evening is missing.
+3. **Renew server C before 2027-01-02** (manual, monthly).
+4. Optional, quick: the phone's XHTTP entry (8443) on mobile data; other Russian operators (MTS, MegaFon, Tele2).
+5. Later: **G4** (GlobalProtect and AWS Client VPN on the work laptop behind BERYL; gate 0.1, the employer's approval,
+   is the user's); **G3** (friends' home lines); AmneziaWG 3.1 on server B; BERYL-7C95's WAN MAC restore
+   (`wan-mac --factory`) before TPLINK-2195 goes to bridge mode or BERYL-7C95 onto the provider's line (D-28); why
+   BERYL-7C95 measured 109 Mbit/s over a 100 Mbit/s WAN link (`router/perf.sh`, read-only, at its next window).
 
-0. **Russian PC session for server C**: smoke test and full test **done, PASS** (Mac kit, 2026-12-08,
-   `evidence/rupc-mac-2026-12-08/`). Left: test 3, the monitor ([RU-PC-RUN.md](RU-PC-RUN.md) step 2), at least 3 h
-   including 19:00-23:00, when the user can; it is the only proof of C in the Russian evening. Keep fingerprint
-   `firefox` in C's links (L72). Overnight 2026-12-08/09 (Python probe): Vision 100 % for 9 h, but no evening hour and
-   a stale XHTTP link of server A (L79): run test 3 again from before 19:00 local with C's two links (probe.ini fixed, user
-   2026-12-09); the overnight run stays as the long-period evidence. Only tests from the Russian PC now; friends, phones and the router on a Russian line come later (user, 2026-12-07).
+**Done since 2026-12-07** (details in STATUS): server C from Russia (smoke and tunnel test PASS; 9 h overnight Vision
+100 %); the phone through C on home Wi-Fi and on Beeline 4G; BERYL-150F set up by the guide (13 steps), the MODE switch
+v1.1 on both routers (2-8 s per flip), `wan-mac` v2.1 proven on BERYL-150F, both routers cleaned and backed up;
+BERYL-7C95 at `10.77.1.1`, frozen again (D-29); 160 MHz closed (stay at 80 MHz); the Python probe (D-26); the private
+folder's sealed/work layout; the commit check blocks every IPv4, IPv6 and MAC address except a whitelist.
 
-A. ~~Prove server C from the Russian PC~~: **done** (user's statement, 2026-12-07; no evidence file in the repository).
-B. **BERYL-150F** whenever the user has it at hand (item 1 below): fully prepared, about 90 minutes.
-C. **Server B** (Webdock, D-21; runbook `docs/NEW-SERVER.md`): a second hoster, so one blocked address or one camouflage
-   failure (C, 2026-12-05) does not cut everything.
-D. **Renew server C before 2027-01-02** (manual, monthly).
-D2. **The Python probe** (D-26, `probe/`): ready, tested on macOS and Linux, never run on Windows or in the field. Use it for the next Russian-PC test (server B, or C's monitor if the old kit is not at hand); its first run on Windows is also the Windows test (the check stage).
-E. **G4:** GlobalProtect and AWS Client VPN on the work laptop behind BERYL (gate 0.1, the employer's approval, is the user's).
-F. Then the generic runbook (item 2) and G3 (friends' home lines).
+**The routers:** BERYL-7C95 `10.77.1.1` (working router, frozen, behind TPLINK-2195); BERYL-150F `10.77.0.1` (test
+unit; on the provider's line wearing TPLINK-2195's registered MAC: TPLINK-2195 must not be on the line at the same
+time). Every change is tried on BERYL-150F first.
 
-0. **BERYL-7C95 frozen again** (D-29, 2026-12-09) after its maintenance window (D-28: own address `10.77.1.1`, the MODE
-   switch, the 160 MHz trial reverted): working, behind TPLINK-2195 (D-25); no other scripts run on it,
-   no cleanup, no wan-mac install. The speed series is done (Speed results tab).
-1. **BERYL-150F: the guided setup and every setup script tested on it** (next; prepared 2026-12-07, the run order with
-   every command and expected result: [BERYL-150F-RUN.md](BERYL-150F-RUN.md)): `bash mac/router-guide.sh --log-dir
-   <folder>` from step mac, all 13 steps (step tools installs `wan-mac`); the MODE switch (`router/mode-switch.sh`,
-   learn its sides first). Then on it, each run twice (the second must
-   change nothing and say so, no reload): `router/set-lan.sh` (ALREADY SET), `router/wifi.sh -- --apply` ("already in
-   place", no Wi-Fi drop), `router/wan-mac.sh -- --install`, `wan-mac --set <a test MAC address>` then `--restore` (UNCHANGED
-   the second time; interactive: `wan-mac --set` with no MAC address typed on the router asks until valid; NOT TESTED in
-   Docker: no terminal there), `router/join-wifi.sh` join, `--status`, `--repair`, `--forget`, `router/snapshot.sh` (read-only),
-   `router/cleanup.sh` then `-- --apply`, `router/snapshot.sh` again (what the cleanup freed). Record each result; fix what fails before the generic runbook.
-2. **Generic runbook in `guide/`** (drafted on branch generic-guide, not merged): new documentation for anyone setting up the same
+1b. **BERYL-150F leftovers from its run order** ([BERYL-150F-RUN.md](BERYL-150F-RUN.md)): not recorded as run yet: the
+   second runs of `set-lan.sh` / `wifi.sh --apply` / the kit install (each must change nothing), and `join-wifi.sh`
+   (join, `--status`, `--repair`, `--forget`).
+2. **Generic runbook in `guide/`** (merged 2026-12-08; keep it in step with what is proven): new documentation for anyone setting up the same
    kind of system for any country and situation, built from everything proven here. Principles:
    - **Same as now:** a reader with no network knowledge; every procedure as prepare, act, check, expected, if
      unexpected; each task by script and by hand; one topic per page, linked, not repeated; exact addresses and commands;

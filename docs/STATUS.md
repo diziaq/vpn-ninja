@@ -76,8 +76,12 @@ Russia's published blocklist (antifilter.download ip.lst and subnet.lst, read th
 the home provider (first answering router at hop 3), a Russian backbone, a Stockholm exchange and Lithuanian networks
 to the hoster (hop 18); C's path gets no answer after the router, **not even from the provider's own router at hop 3**.
 So packets to C are dropped between the router and the provider's first answering router: inside the home provider's
-network, where the filtering equipment sits. Not excluded by this run: the router itself (other networks losing C, per
-the user, speaks against it).
+network, where the filtering equipment sits.
+**Second trace, 16:00 UTC, a mobile operator** (phone hotspot: no router, no VPN, another public address): C's packets
+pass the operator's hop 9 and die before its next router (hop 10, in the same city), which the neighbour's packets
+pass on their way to Stockholm and Lithuania. **Proven:** on two unrelated Russian networks packets to C's address are
+dropped inside the Russian operator, not at the router, C or the hoster. HYPOTHESIS 95%: the state filtering
+equipment (TSPU), the one mechanism applied at every operator at once.
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

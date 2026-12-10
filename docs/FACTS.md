@@ -53,6 +53,8 @@ Terms: [glossary](GLOSSARY.md).
   C carried 56 GiB. HYPOTHESIS 80%: a national block (TSPU); its trigger is unknown (volume, pattern or reports).
   Range scan the same day: of 71 addresses in C's /24 that answer from abroad, only C and one other address (also
   443 only, no site on 80) are dark from Russia: blocks are per address, the range and the hoster stay reachable.
+  Traces from a home provider and from a mobile operator (2026-12-10): packets to C die inside each Russian operator's
+  network, where its neighbours' packets pass; a capture on C saw none arrive.
 
 ## Hardware
 

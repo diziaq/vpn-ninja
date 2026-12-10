@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# block-scope.sh v1.1 - a server stopped answering from this network: is it the server's address, its /24, its wider
+# block-scope.sh v1.2 - a server stopped answering from this network: is it the server's address, its /24, its wider
 # network, or this network? Read-only; light (at most about 60 short TCP connection attempts and a few pings).
 #
 # Server C stopped answering from the user's network on 2026-12-10. Checks, all straight from this computer (run it
@@ -20,6 +20,8 @@
 #   RANGE /24          the server and its /24 are silent, the wider /16 answers: the range is blocked;
 #   WIDER NETWORK      nothing in the /16 answers either: the hoster's network is blocked or down;
 #   VIA A TUNNEL       traffic to the server goes into a VPN client's tunnel: no conclusion (quit the client, run again).
+# v1.2: names the gateway and warns when it is a router that may run a VPN of its own (2026-12-10: the run without
+#       v2rayN still went out through the travel router, whose Podkop sends everything through server C).
 # v1.1: VIA A TUNNEL instead of a verdict (2026-12-10: with v2rayN's Tun on, every address of the /16 was "open",
 #       because the tunnel accepts every connection itself; v1.0 warned but still said SERVER ANSWERS).
 # Writes <log-dir>/EVIDENCE-block-scope-<time>.txt.
@@ -46,7 +48,7 @@ if [ "$sample" -lt 1 ] || [ "$sample" -gt 64 ]; then echo "--sample: a number fr
 IFS=. read -r o1 o2 o3 o4 <<< "$ip"
 
 log="$out_dir/EVIDENCE-block-scope-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin block-scope.sh 1.1 "$log" "server: $ip"
+f_begin block-scope.sh 1.2 "$log" "server: $ip"
 echo "Expected time: about 30 to 60 seconds."
 sec() { printf '\n---- %s ----\n' "$1"; }
 work=$(mktemp -d) || exit 2
@@ -74,6 +76,10 @@ cores=$(ps -axo pid=,comm= | awk '{ c = $0; sub(/^ *[0-9]+ +/, "", c) } tolower(
 echo "${cores:-  none}"
 via=$(route -n get "$ip" 2>/dev/null | awk '/interface:/ {print $2}')
 echo "  traffic to $ip goes through: ${via:-no route}"
+gw=$(route -n get default 2>/dev/null | awk '/gateway:/ {print $2}')
+echo "  this computer's gateway: ${gw:-none}"
+echo "  If that gateway is a router with a VPN of its own (Podkop on a travel router), everything below goes through"
+echo "  its tunnel, not the provider's line: pause its VPN (the MODE switch) or connect past it, then run again."
 case "$via" in utun*) echo "  WARNING: through a tunnel ($via): these results describe the tunnel, not this network. Quit the VPN client and run again." ;; esac
 
 sec "1. Control: this network"

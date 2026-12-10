@@ -28,7 +28,7 @@ esac'
 stub ping 'echo "3 packets transmitted, 0 packets received, 100.0% packet loss"; exit 2'
 stub curl '[ "${FAKE_CTL:-ok}" = ok ] || exit 28; printf 301'
 stub traceroute 'echo " 1  192.0.2.1  1.0 ms"; echo " 2  *"'
-stub route 'echo "  interface: ${FAKE_IF:-en0}"'
+stub route 'echo "  gateway: 192.0.2.1"; echo "  interface: ${FAKE_IF:-en0}"'
 stub ps 'echo "  101 /usr/sbin/syslogd"'
 
 run() {   # name expected-exit expected-verdict [env...]
@@ -39,7 +39,7 @@ run() {   # name expected-exit expected-verdict [env...]
   local log; log=$(ls "$d"/EVIDENCE-block-scope-*.txt 2>/dev/null | head -n 1)
   [ "$rc" = "$want" ] && ok "$name: exit $rc" || bad "$name: exit $rc, want $want ($(tail -n 3 "$d/out"))"
   [ -n "$log" ] && grep -q "^Status:     $verdict\$" "$log" && ok "$name: Status $verdict" || bad "$name: no Status $verdict"
-  [ -n "$log" ] && grep -q '^Script:     mac/block-scope.sh v1.1' "$log" && ok "$name: evidence header" || bad "$name: header"
+  [ -n "$log" ] && grep -q '^Script:     mac/block-scope.sh v1.2' "$log" && ok "$name: evidence header" || bad "$name: header"
 }
 
 run no-internet   1 "NO INTERNET HERE" FAKE_CTL=fail
@@ -52,6 +52,7 @@ grep -q "answered: 0 of 16 addresses" "$tmp/range24/out" && ok "range24: 16 neig
 grep -q "answered: 8 of 24 addresses" "$tmp/range24/out" && ok "range24: refusals count as answers (8 of 24)" || bad "range24: /16 count"
 run wider         1 "WIDER NETWORK"
 run tunnel        1 "VIA A TUNNEL"     FAKE_IF=utun4 FAKE_SERVER=open FAKE_N24=up FAKE_N16=up
+grep -q "gateway: 192.0.2.1" "$tmp/wider/out" && ok "names the gateway" || bad "no gateway line"
 grep -q "WARNING: through a tunnel (utun4)" "$tmp/tunnel/out" && ok "tunnel: warned" || bad "tunnel: no warning"
 
 # The server's own address is never counted as a neighbour.

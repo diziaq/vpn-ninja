@@ -9,6 +9,10 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 ## Now (recommended order, 2026-12-09)
 
 0. **Split routing on the routers (D-30)**, BUILD: `router/podkop-set.sh` gains a split mode (Podkop's list of blocked services plus our own list, the rest direct), tested in the OpenWrt container, then on BERYL-150F. Server C's address is blocked from Russia since 2026-12-10 (STATUS); its links need a new address or another server first.
+0b. **Fix `tools/test/test-smoke-links.sh`** (found 2026-12-10): its "pass" case fails: the tunnels come up, but the
+   throwaway Xray server refuses the test download from `host.docker.internal` (a private address; newer Xray blocks private
+   targets by default, as seen in `test-user-xray.sh`). Give the test server a routing rule that allows it, or serve the file
+   from a public test address. Not caused by `lib-links.sh` v1.1.
 1. **Server B** (Webdock, D-21; runbook [NEW-SERVER.md](NEW-SERVER.md)): the top priority. C is the only server; one
    blocked address or a camouflage failure (C, 2026-12-05) cuts everything. Then: B from Russia with the Python probe
    (`probe/`, D-26; on Windows its first run is also the Windows test), then B's Vision link next to C's in Podkop on

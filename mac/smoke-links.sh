@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329  # parameters are set by p_def/p_complete (lib/params.sh), link fields by links_parse; trap handlers
-# smoke-links.sh v1.0 - a quick check (under 2 minutes in every case) of every vless:// link of a file: is the full
+# smoke-links.sh v1.1 - a quick check (under 2 minutes in every case) of every vless:// link of a file: is the full
 # test (diagnose-links.sh) worth running from this network?
 #
 # Per link: TCP connect to the port (1 try, 5 s); one tunnel with Xray, fingerprint firefox (the one the router uses),
@@ -15,10 +15,11 @@
 # Client programs: as diagnose-links.sh (--bin-dir with release archives and SHA256SUMS, or v2rayN's bin folder).
 # Works with the bash macOS ships (3.2) and built-in tools (curl, nc, unzip, tar, perl).
 # Usage:  bash mac/smoke-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--probe-url URL] [--budget 110]
+# v1.1: also links with plain TLS (security=tls, e.g. behind a web host's HTTPS), 2026-12-10.
 # Exit: 0 GO, 1 PARTIAL, 4 STOP, 2 wrong usage, 3 programs missing, 143 stopped by the watchdog or a signal.
 set -u
 
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
@@ -111,7 +112,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ -n "$line" ] || continue
   case "$line" in '#'*) continue ;; esac
   n=$((n + 1))
-  if ! links_parse "$line" || [ "$lsec" != reality ] || [ -z "$lpbk" ]; then say ""; say "== link $n: not a vless:// Reality link, skipped"; failed="$failed; link $n (not a Reality link)"; continue; fi
+  if ! links_parse "$line" || ! links_supported; then say ""; say "== link $n: not a vless:// Reality or TLS link, skipped"; failed="$failed; link $n (not a Reality or TLS link)"; continue; fi
   say ""; say "== link $n: ${lname:-unnamed}"; say "   $(links_describe)"; say "   $(links_secrets)"
   if [ $(( deadline - $(date +%s) )) -lt 10 ]; then say "   not tested: the time limit is reached"; failed="$failed; link $n ${lname:-unnamed} (not tested: time limit)"; continue; fi
   if links_limited $((TCP_CAP + 1)) nc -z -G "$TCP_CAP" "$lhostaddr" "$lport" 2>/dev/null; then say "   TCP: connected"

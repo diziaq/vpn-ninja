@@ -36,6 +36,7 @@ links_parse() {   # LINE -> sets the link fields; returns 1 when the line is not
   IFS=$oldifs
   return 0
 }
+links_supported() { { [ "$lsec" = reality ] && [ -n "$lpbk" ]; } || [ "$lsec" = tls ]; }   # Reality, or plain TLS (v1.1)
 links_is_vision() { [ "$ltype" != xhttp ] && case "$lflow" in *vision*) true ;; *) false ;; esac; }
 links_describe() {   # one line about the parsed link, secrets masked
   echo "server $lhostaddr port $lport, type $ltype, security ${lsec:-none}, camouflage ${lsni:-?}, link fingerprint $lfp, flow ${lflow:-none}"

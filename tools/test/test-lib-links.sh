@@ -22,4 +22,8 @@ check reality "vless://$id@192.0.2.7:443?encryption=none&security=reality&sni=ww
 check tls "vless://$id@acc.example.net:443?encryption=none&security=tls&sni=acc.example.net&fp=chrome&alpn=h2%2Chttp%2F1.1&type=xhttp&host=acc.example.net&path=%2Fabc&mode=auto#t" tls
 grep -q '"serverName": "acc.example.net"' "$tmp/tls.json" && grep -q '"alpn": \["h2", "http/1.1"\]' "$tmp/tls.json" && ok "tls: server name and alpn" || bad "tls: $(grep -o '"tlsSettings[^}]*' "$tmp/tls.json")"
 grep -q '"host": "acc.example.net"' "$tmp/tls.json" && ok "tls: xhttp host" || bad "tls: host"
+links_parse "vless://$id@192.0.2.7:443?security=reality&sni=a&pbk=AAAA#r" && links_supported && ok "supported: Reality with a key" || bad "supported: reality"
+links_parse "vless://$id@acc.example.net:443?security=tls&sni=acc.example.net#t" && links_supported && ok "supported: plain TLS" || bad "supported: tls"
+links_parse "vless://$id@192.0.2.7:443?security=none#n" && ! links_supported && ok "not supported: no security" || bad "supported: none"
+links_parse "vless://$id@192.0.2.7:443?security=reality&sni=a#k" && ! links_supported && ok "not supported: Reality without a key" || bad "supported: reality no key"
 echo; [ "$fails" -eq 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

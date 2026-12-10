@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# path-compare.sh v1.0 - where does the path to a silent server die, compared with a neighbour that answers, and is the
+# path-compare.sh v1.1 - where does the path to a silent server die, compared with a neighbour that answers, and is the
 # server's address on Russia's published blocklist? Read-only.
 #
 # Server C's address went dark on several Russian providers at once on 2026-12-10, while its /24 neighbours answered
 # (mac/range-scan.sh). Two causes need different fixes: a filter inside Russia (a new address at the same hoster
 # helps) or one outside, at the hoster or a transit network (another hoster is needed). This script tells them apart:
-#   1. a TCP traceroute (SYN to --port, as the VPN connects) to the server and to --ref, a neighbour in the same range
+#   1. a traceroute (--proto: icmp by default; tcp to --port needs admin rights on macOS, run with sudo) to the server
+#      and to --ref, a neighbour in the same range
 #      that answers: both paths run together up to a point; the hop where the server's path stops while the
 #      neighbour's goes on is where its packets die; its name usually tells the network (a Russian operator or not);
 #   2. a few plain connection attempts to the server, so a capture on the server (server/syn-watch.sh) sees them;
@@ -20,6 +21,8 @@
 # Time: about 1 to 2 minutes.
 # Works with the bash macOS ships (3.2); built-in tools only (traceroute, nc, curl, awk).
 # Exit: 0 done, 1 refused (tunnel), 2 wrong usage.
+# v1.1: ICMP trace by default (2026-12-10: macOS's TCP traceroute printed nothing, "pcap_activate() failed" without
+#       admin rights, and v1.0 read the empty trace as NO COMPARISON); a failed trace tool is named (TRACE FAILED).
 set -u
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
@@ -28,7 +31,8 @@ root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 . "$root/mac/lib-field.sh"
 p_def ip       --ip       pos1 ip          -   "the silent server's address"
 p_def ref      --ref      req  ip          -   "a neighbour in the same range that answers (from mac/range-scan.sh)"
-p_def port     --port     opt  int:1-65535 443 "the port to trace (the VPN's)"
+p_def port     --port     opt  int:1-65535 443 "the port for the connection attempts (and a tcp trace)"
+p_def proto    --proto    opt  'enum:icmp|udp|tcp' icmp "trace protocol (tcp needs sudo on macOS)"
 p_def registry --registry bool -           -   "also search Russia's published blocklist (downloads about 1 MB)"
 p_def out_dir  --log-dir  req  logdir      -   "folder for the log"
 p_parse "$@"
@@ -36,7 +40,7 @@ p_complete
 REG_BASE="${VPN_REGISTRY_BASE:-https://antifilter.download/list}"   # tests point this at local files
 
 log="$out_dir/EVIDENCE-path-compare-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin path-compare.sh 1.0 "$log" "server: $ip, neighbour: $ref, port $port"
+f_begin path-compare.sh 1.1 "$log" "server: $ip, neighbour: $ref, port $port"
 echo "Expected time: about 1 to 2 minutes."
 sec() { printf '\n---- %s ----\n' "$1"; }
 work=$(mktemp -d) || exit 2
@@ -52,9 +56,9 @@ case "$via" in utun*)
   f_end "VIA A TUNNEL" 1 ;;
 esac
 
-sec "1. TCP traceroute to port $port (the server and the neighbour at once)"
-trace() { traceroute -P tcp -p "$port" -q 1 -w 2 -m 25 "$1" 2>/dev/null; }
-trace "$ip" > "$work/srv" & trace "$ref" > "$work/ref" & wait
+sec "1. Traceroute, $proto (the server and the neighbour at once)"
+trace() { if [ "$proto" = tcp ]; then traceroute -P tcp -p "$port" -q 1 -w 2 -m 25 "$1"; else traceroute -P "$proto" -q 1 -w 2 -m 25 "$1"; fi; }
+trace "$ip" > "$work/srv" 2> "$work/srv.err" & trace "$ref" > "$work/ref" 2> "$work/ref.err" & wait
 hops() { awk '$1 ~ /^[0-9]+$/ { if ($2 == "*") print $1, "*"; else print $1, $2, $3 }' "$1"; }
 hops "$work/srv" > "$work/srv.h"; hops "$work/ref" > "$work/ref.h"
 echo "  hop  the server ($ip)                              the neighbour ($ref)"
@@ -86,7 +90,12 @@ if [ "$registry" = 1 ]; then
 fi
 
 sec "Reading"
-if [ "$srv_done" = 1 ]; then
+if [ ! -s "$work/srv.h" ] && [ ! -s "$work/ref.h" ]; then
+  echo "  TRACE FAILED: traceroute printed no hops. Its message:"
+  grep -v "^traceroute to" "$work/srv.err" "$work/ref.err" 2>/dev/null | sed 's/^[^:]*:/    /' | sort -u | head -n 3
+  echo "  (--proto tcp needs admin rights: run it with sudo, or use --proto icmp)"
+  verdict="TRACE FAILED"
+elif [ "$srv_done" = 1 ]; then
   echo "  REACHED: the trace reached $ip on port $port: no block on this path now."
   verdict="REACHED"
 elif [ "$ref_done" = 1 ]; then

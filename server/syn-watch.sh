@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# syn-watch.sh v1.0 - do connection attempts from a given network reach this server, and does it answer them?
+# syn-watch.sh v1.1 - do connection attempts from a given network reach this server, and does it answer them?
 #
 # Server C's address went dark on Russian networks on 2026-12-10 while it served fine from abroad. A capture here,
 # while mac/path-compare.sh sends attempts from the Russian line, tells where they die:
@@ -18,6 +18,7 @@
 # Usage:  bash syn-watch.sh --start [--minutes 6] [--ports 22,443,8443] [--dir /root/syn-watch]
 #         bash syn-watch.sh --report [--src 198.51.100.7] [--dir /root/syn-watch]
 # Exit: 0 done, 1 failed, 2 wrong usage.
+# v1.1: the capture's end time read from its last complete line (2026-12-10: a line cut by the stop left it blank).
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 params="$here/params.sh"; [ -f "$params" ] || params="$here/../lib/params.sh"
@@ -39,7 +40,7 @@ mkdir -p -- "$dir" && chmod 700 "$dir" || { echo "cannot use --dir $dir" >&2; ex
 log="$dir/EVIDENCE-syn-watch-$(date -u +%Y%m%d-%H%M%S).txt"
 exec > >(tee "$log") 2>&1
 echo "==== EVIDENCE ===="
-echo "Script:     syn-watch.sh v1.0 ($([ "$start" = 1 ] && echo start || echo report))"
+echo "Script:     syn-watch.sh v1.1 ($([ "$start" = 1 ] && echo start || echo report))"
 echo "Run ID:     $(date -u +%Y%m%d-%H%M%S)"
 echo "Machine:    $(hostname | sha256sum | cut -c1-12)"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
@@ -70,7 +71,7 @@ fi
 if running; then kill "$(cat "$pidf")" 2>/dev/null; sleep 1; echo "  the capture was still running: stopped"; fi
 rm -f -- "$pidf"
 [ -f "$cap" ] || { echo "  no capture in $dir: run --start first"; finish "FAILED (no capture)" 1; }
-echo "  capture: $(wc -l < "$cap") packets, $(head -n 1 "$cap" | awk '{print $1, $2}') to $(tail -n 1 "$cap" | awk '{print $1, $2}')"
+echo "  capture: $(wc -l < "$cap") packets, $(awk 'NF >= 2 {print $1, $2; exit}' "$cap") to $(awk 'NF >= 2 {l = $1 " " $2} END {print l}' "$cap")"
 # Lines: "DATE TIME IFACE In|Out IP SRC.PORT > DST.PORT: Flags [S] ..." (any interface adds In/Out; plain lines lack it).
 awk '{ for (i = 1; i <= NF; i++) if ($i == ">") { s = $(i - 1); d = $(i + 1); sub(/:$/, "", d) }
        f = ($0 ~ /Flags \[S\.\]/) ? "answer" : (($0 ~ /Flags \[S\]/) ? "attempt" : "")

@@ -34,16 +34,19 @@ State on approval: the alwaysdata site is back to PHP and no Xray runs there (us
 ## Track S: more free fronts like alwaysdata, to prove the approach is robust
 
 Goal: the same entry (VLESS over XHTTP or WebSocket behind a host's shared HTTPS name) on more than one free host, so one
-host closing it or one front being blocked does not end the fallback. **Only hosts whose rules do not forbid a proxy**:
-the survey of 2026-12-10 (FACTS) found most forbid it in so many words (Render, Railway, Koyeb, Zeabur, Hugging Face,
-Deno, Vercel, Netlify, Cloudflare, Serv00, Leapcell); those are not tested.
+host closing it or one front being blocked does not end the fallback, and the engineering (transport, front behaviour,
+stability) is proven on several fronts. **Where to deploy is the user's decision** (user, 2026-12-11: engineering tests,
+the account risk is the user's). Most free hosts forbid running a proxy at all, not only permanent use (FACTS
+2026-12-10: Render, Railway, Koyeb, Zeabur, Hugging Face, Deno, Vercel, Netlify, Cloudflare, Serv00, Leapcell); each
+host's rule text is recorded once in FACTS. Engineering limit: a host that closes the account for a rule breach gives
+no measurement and can never be a lasting fallback, so the ranking puts hosts whose rules allow it or are silent first.
 
 | Step | Who | What | Changes | Check, expected | Waits for |
 |---|---|---|---|---|---|
-| S1 | agent | research: free hosts with a shared HTTPS front that run a binary or container, beyond the first survey; for each: free tier, card needed, technical fit (XHTTP `packet-up` or WebSocket), and **every place it states rules** (terms, acceptable use, the panel, the login message: L85), quoted with the address | a research note in FACTS | a ranked list of hosts whose rules do not forbid it (today: Fly.io, Back4App Containers, Northflank) | approval |
+| S1 | agent | research: free hosts with a shared HTTPS front that run a binary or container, beyond the first survey; for each: free tier, card needed, technical fit (XHTTP `packet-up` or WebSocket), and **every place it states rules** (terms, acceptable use, the panel, the login message: L85), quoted with the address | a research note in FACTS | a ranked list: rules allow or are silent first (today: Fly.io, Back4App Containers, Northflank), then the others, each with its rule text | approval |
 | S2 | user | reachability of each candidate's front from Russia, without deploying anything: `mac/routes.sh --check` of their own front domains (for example a public page under `*.fly.dev`), home line and mobile | nothing (state file) | which fronts answer from Russia, `ok` or `slow` | S1 |
 | S3 | agent | BUILD a portable entry: a small container (Xray, a launcher that writes the config from environment variables at start, as the spec of 2026-12-11 asks) for hosts that run containers; `user-xray.sh` stays for shell hosts like alwaysdata | a Dockerfile and launcher, tested locally (Docker) like `test-user-xray.sh` | traffic through it locally | S1 |
-| S4 | user | deploy on the first one or two ranked hosts that pass S2 (after the user has read their rules too); one smoke test each from Russia (a few MB) | an account and an app per host | smoke `GO` per host; the result per host into FACTS | S2, S3 |
+| S4 | user | deploy on the hosts the user picks from the ranked list that pass S2; one smoke test each from Russia (a few MB) | an account and an app per host | smoke `GO` per host; the result per host into FACTS | S2, S3 |
 | S5 | agent, user | stability within the user's limits: `mac/link-monitor.sh` on the passing entries for a few hours on one day (small requests every 2.5 minutes, not load) | nothing | the share of successful checks per host; the best becomes the clients' second-to-last entry | S4 |
 
 ## Way back for every change

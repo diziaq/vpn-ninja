@@ -64,6 +64,25 @@ Terms: [glossary](GLOSSARY.md).
   alwaysdata's front, from the home line in Russia with no other VPN: tunnel up, exit an alwaysdata address, 1 MB at
   8.1 Mbit/s (`mac/smoke-links.sh` v1.1, GO). Proves that a shared HTTPS front passes XHTTP from this line now; not
   load, not duration, not other networks; `mode=auto` untried with the program running.
+  alwaysdata publishes no traffic limit: the pricing page gives the free plan only disk, RAM and CPU; the limits page
+  lists no bandwidth or transfer limit (read 2026-12-10). Procedure and the exact rule texts: EMERGENCY-ALWAYSDATA.md.
+
+- Commercial VPNs in Russia are blocked too, in waves (sources read 2026-12-10, not verified by us): the regulator
+  reported access to 469 VPN services restricted by the end of February 2026 (https://habr.com/ru/news/1003760/);
+  whole hosting ranges of popular VPNs banned in August and September 2026; on 2026-11-29 3 of 911 keys of a public
+  VLESS key pool worked from Russia (https://te-st.org/2026/11/30/2602vpn/). They survive by many addresses and
+  automatic switching. Reported detection signals (not volume as such): active probing, bursts of parallel TLS
+  handshakes, a data budget of about 15-20 KB on suspect connections, the hosting range's reputation, the client's
+  TLS fingerprint (https://www.avsisp.com/blog/our-takes/three-ways-russia-breaks-xray/, a hoster's own write-up).
+
+- Russian services report VPN addresses (news report, not a published rule): "Dozhd" 2026-12-01, quoting Amnezia's
+  developers: under unpublished April requirements of the Ministry of Digital Development, Russian services incl. Ozon,
+  Wildberries and Avito "must detect VPN server IP addresses when users visit and pass the data on to restrict
+  access"; active since late September; advice: no Russian services with the VPN on, their browser versions or a
+  separate device (https://tvrain.tv/news/wildberries-ozon-i-avito-pomogajut-mintsifry-vyjavljat-i-blokirovat-vpn-amnezia-578968/).
+  Amnezia reports over 90% of its Russian servers blocked by address and range in June 2026; AmneziaWG had about 63%
+  successful attempts in Russia in late October (HopFox, via search summaries); a mechanism reported 2026-12-09 stops
+  data after a few tens of KB on VLESS+Reality and AmneziaWG alike (https://www.securitylab.ru/news/585319.php).
 
 ## Hardware
 

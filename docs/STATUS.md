@@ -82,6 +82,8 @@ pass the operator's hop 9 and die before its next router (hop 10, in the same ci
 pass on their way to Stockholm and Lithuania. **Proven:** on two unrelated Russian networks packets to C's address are
 dropped inside the Russian operator, not at the router, C or the hoster. HYPOTHESIS 95%: the state filtering
 equipment (TSPU), the one mechanism applied at every operator at once.
+**Likely trigger** (HYPOTHESIS 70%, FACTS 2026-12-01 report): Russian services are required to report the VPN addresses
+their users come from; the router and the phone sent everything through C, Russian apps and sites included.
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

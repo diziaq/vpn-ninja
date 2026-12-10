@@ -26,8 +26,10 @@ Nothing here prevents a block with certainty (what triggers one is unknown); the
    where a new address is cheap or a new server is billed by the hour.
 3. **Clients use a name, not an address.** Links point to a DNS name you control; a new address is then one DNS change,
    not new links on every device. (BUILD: `setup-server.sh` still writes the address into the links.)
-4. **Split routing on the routers ([D-30](DECISIONS.md)).** Only what needs the VPN goes through it: less volume and fewer
-   connections per address.
+4. **Split routing on the routers ([D-30](DECISIONS.md)); Russian services never through the VPN.** Only what needs the
+   VPN goes through it. Russian apps and sites (banks, marketplaces, government services) are reported to pass the VPN
+   addresses they see on for blocking (FACTS): on the phone and the computer, too, keep them off the VPN (the client's
+   split rules, the browser version, or a separate device).
 5. **Look like an ordinary site** (unproven; from public reports): a real web server behind the Reality fallback, a
    real certificate on your own domain, no borrowed Microsoft, Apple or Google names; SSH not open to everyone on 22.
 6. **Check reachability from Russia every day** (step 16), so a block is found in hours, not by a user who lost the

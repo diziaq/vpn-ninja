@@ -40,9 +40,10 @@ st() { grep -q "^Status:     $2\$" "$tmp/$1/out" && ok "$1: Status $2" || bad "$
 
 run dies 203.0.113.7 FAKE_X=1 -- --registry; st dies "DIES AT HOP 4"
 grep -q "last answer is hop 4: border.isp.example (192.0.2.4)" "$tmp/dies/out" && ok "dies: names the last hop" || bad "dies: hop name"
+grep -q "First hop that answers the neighbour but not the server: 5: transit.example.net (198.51.100.5)" "$tmp/dies/out" && ok "dies: names the first hop where they part" || bad "dies: split hop: $(grep First "$tmp/dies/out")"
 grep -q "203.0.113.7 IS in 203.0.113.0/28" "$tmp/dies/out" && ok "registry: address inside a listed range" || bad "registry range: $(grep subnet.lst "$tmp/dies/out")"
 grep -q "203.0.113.7 is not on it" "$tmp/dies/out" && ok "registry: address not in ip.lst" || bad "registry ip"
-grep -q "Script:     mac/path-compare.sh v1.1" "$tmp/dies/out" && ok "evidence header" || bad "header"
+grep -q "Script:     mac/path-compare.sh v1.2" "$tmp/dies/out" && ok "evidence header" || bad "header"
 run listed 203.0.113.9 FAKE_SRV=reaches -- --registry; st listed REACHED
 grep -q "203.0.113.9 IS on it" "$tmp/listed/out" && ok "registry: listed address found" || bad "registry listed"
 run outside 203.0.113.77 FAKE_SRV=reaches -- --registry

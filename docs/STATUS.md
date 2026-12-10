@@ -72,6 +72,12 @@ attempts to 443 from the home line at about 15:46:46 (`mac/path-compare.sh`) nev
 arrived in the window except the next SSH session from abroad, which the same capture recorded (so it was live). The
 packets die **on the way to C**, while the neighbours' packets take the same way and arrive. C's address is not on
 Russia's published blocklist (antifilter.download ip.lst and subnet.lst, read the same minute).
+**Trace, 15:52 UTC** (`mac/path-compare.sh` v1.1, ICMP, the router's VPN paused): the neighbour's path runs through
+the home provider (first answering router at hop 3), a Russian backbone, a Stockholm exchange and Lithuanian networks
+to the hoster (hop 18); C's path gets no answer after the router, **not even from the provider's own router at hop 3**.
+So packets to C are dropped between the router and the provider's first answering router: inside the home provider's
+network, where the filtering equipment sits. Not excluded by this run: the router itself (other networks losing C, per
+the user, speaks against it).
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

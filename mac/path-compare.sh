@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# path-compare.sh v1.1 - where does the path to a silent server die, compared with a neighbour that answers, and is the
+# path-compare.sh v1.2 - where does the path to a silent server die, compared with a neighbour that answers, and is the
 # server's address on Russia's published blocklist? Read-only.
 #
 # Server C's address went dark on several Russian providers at once on 2026-12-10, while its /24 neighbours answered
@@ -21,6 +21,8 @@
 # Time: about 1 to 2 minutes.
 # Works with the bash macOS ships (3.2); built-in tools only (traceroute, nc, curl, awk).
 # Exit: 0 done, 1 refused (tunnel), 2 wrong usage.
+# v1.2: names the first hop that answers the neighbour but not the server (2026-12-10: the reading said "hop 1",
+#       the router, while the useful fact was hop 3, the provider's router, silent only for the server).
 # v1.1: ICMP trace by default (2026-12-10: macOS's TCP traceroute printed nothing, "pcap_activate() failed" without
 #       admin rights, and v1.0 read the empty trace as NO COMPARISON); a failed trace tool is named (TRACE FAILED).
 set -u
@@ -40,7 +42,7 @@ p_complete
 REG_BASE="${VPN_REGISTRY_BASE:-https://antifilter.download/list}"   # tests point this at local files
 
 log="$out_dir/EVIDENCE-path-compare-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin path-compare.sh 1.1 "$log" "server: $ip, neighbour: $ref, port $port"
+f_begin path-compare.sh 1.2 "$log" "server: $ip, neighbour: $ref, port $port"
 echo "Expected time: about 1 to 2 minutes."
 sec() { printf '\n---- %s ----\n' "$1"; }
 work=$(mktemp -d) || exit 2
@@ -104,6 +106,8 @@ elif [ "$ref_done" = 1 ]; then
   echo "  DIES AT HOP ${1:-0}: the neighbour's trace reaches it; the server's last answer is hop ${1:-0}: ${2:-none} ${3:-}."
   echo "  Packets to $ip are dropped right after that hop. A Russian operator's name there (or the first hop with"
   echo "  no name after Russian ones) puts the drop inside Russia; a foreign transit or the hoster's name puts it outside."
+  split=$(join <(sort -k1,1 "$work/srv.h") <(sort -k1,1 "$work/ref.h") | sort -n | awk '$2 == "*" && $3 != "*" {print $1 ": " $3 " " $4; exit}')
+  [ -n "$split" ] && echo "  First hop that answers the neighbour but not the server: $split. The server's packets never get that far."
   verdict="DIES AT HOP ${1:-0}"
 else
   echo "  NO COMPARISON: the neighbour's trace did not reach it either (this network drops traceroute answers);"

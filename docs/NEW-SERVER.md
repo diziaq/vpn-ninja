@@ -13,6 +13,38 @@ copies, seal the raw logs: `bash tools/private-lock.sh seal work/logs/<folder>`.
 
 Terms in links are defined in the shared [glossary](GLOSSARY.md).
 
+## Before you order: rules from server C's block (2026-12-10)
+
+Server C worked for about five days of heavy use, then its address went dark on several Russian providers at once,
+while C itself and its neighbours at the same hoster stayed fine ([LESSONS](LESSONS.md) L80-L84, STATUS "Server C").
+Nothing here prevents a block with certainty (what triggers one is unknown); these rules make a block cheap.
+
+1. **Never one server.** At least two servers at different hosters (not a spare address in the same range), and the
+   routers switch between them by themselves (Podkop URLTest). Plus one entry that is hard to block by address (a web
+   host's or CDN's shared front, such as `server/user-xray.sh`).
+2. **Know what a new address costs before you buy.** At Time4VPS it is about half a month's price. Prefer a hoster
+   where a new address is cheap or a new server is billed by the hour.
+3. **Clients use a name, not an address.** Links point to a DNS name you control; a new address is then one DNS change,
+   not new links on every device. (BUILD: `setup-server.sh` still writes the address into the links.)
+4. **Split routing on the routers ([D-30](DECISIONS.md)).** Only what needs the VPN goes through it: less volume and fewer
+   connections per address.
+5. **Look like an ordinary site** (unproven; from public reports): a real web server behind the Reality fallback, a
+   real certificate on your own domain, no borrowed Microsoft, Apple or Google names; SSH not open to everyone on 22.
+6. **Check reachability from Russia every day** (step 16), so a block is found in hours, not by a user who lost the
+   connection.
+
+**Diagnosing a dark server: rules that cost hours on 2026-12-10.**
+- Never measure through a tunnel. A VPN app accepts every connection itself (everything looks "open"), and a router
+  with Podkop on sends the computer's traffic through its own tunnel. Quit every VPN app, pause the router's VPN (MODE
+  switch), and check that the log's "the address websites see" is the provider's. Only real data counts (an HTTP
+  status, a TLS handshake, an SSH greeting), never a bare connection.
+- Order: `mac/block-scope.sh` from the Russian line (address, range or network?), `mac/check-server.sh` from abroad
+  (is the server up?), `mac/range-scan.sh` from both sides with `--compare` (exactly which addresses are dark), then
+  `server/syn-watch.sh --start` (from abroad), `mac/path-compare.sh` (from the Russian line), `syn-watch.sh --report`
+  (where the packets die). Commands in step 16.
+- Say only what the logs prove: "unreachable from this line", not "the provider blocks it"; a statement from the user
+  is marked as such, not written down as measured.
+
 ## 0. Once per Terminal window
 
 ```
@@ -207,3 +239,21 @@ bash mac/check-server.sh
 
 - Success: `Last install run` shows a result from that morning, `Pending (full upgrade): 0 packages`, warnings 0.
   A warning `Xray ... installed, ... released` only means a newer Xray exists; the agent decides about updating.
+
+## 16. Every day, and when the server goes dark
+
+**Every day, from the Russian line** (every VPN app quit, the router's VPN paused), about 1 minute:
+```
+bash mac/block-scope.sh "$VPN_IP" --log-dir .private/work/logs/<name>
+```
+Expected `SERVER ANSWERS`. `ADDRESS ONLY` on a server that works from abroad means its address is blocked from Russia:
+switch the routers to the other server, then follow the diagnosis below and order a new address.
+
+**When it goes dark** (the order from "Before you order"; the Lithuanian or any foreign VPN on only where marked):
+1. VPN on: `bash mac/check-server.sh --name <name> --ip "$VPN_IP" --log-dir .private/work/logs/<name>`: is it up?
+2. VPN off, then on: `bash mac/range-scan.sh "$VPN_IP" --log-dir .private/work/logs/<name>` once each way; the second
+   run adds `--compare <the first log>`.
+3. VPN on: `bash mac/run-on-server.sh --name <name> --ip "$VPN_IP" --script server/syn-watch.sh --log-dir .private/work/logs/<name> -- --start --minutes 10`
+4. VPN off, within those 10 minutes: `bash mac/path-compare.sh "$VPN_IP" --ref <a neighbour that answers> --registry --log-dir .private/work/logs/<name>`
+5. VPN on: the command of 3 with `-- --report --src <the address step 4 says websites see>`.
+

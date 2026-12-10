@@ -108,6 +108,13 @@ Then reply with a 5-line summary of where things stand and the next step with ex
    `git merge --squash` and one commit, never a merge commit. **Commit as you go** (user, 2026-12-02): commit each finished, tested step
    at once without asking; never let a large uncommitted pile build up.
 
+9. **Network diagnosis** (L80-L84, 2026-12-10): never conclude through a tunnel (a VPN app on the computer, or a router
+   with Podkop on: the gateway is the router); count only real data (HTTP status, TLS handshake, SSH greeting); check a
+   tool runs as the user before reading its silence; write the weakest claim the log proves and mark the user's
+   statements as theirs. Routing, protocol or default changes on the routers are decisions: ask, then record a D-number.
+10. **Servers** (L82, NEW-SERVER "Before you order"): never one server or one address; links to a name; split routing
+   (D-30); a daily reachability check from Russia.
+
 ## Hard don'ts
 
 - Do not regenerate keys unless asked; do not change the SSH port or re-enable password login; no public admin panels.

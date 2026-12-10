@@ -67,6 +67,11 @@ answered again on 80 and 443 **except two: C and one other address**, both silen
 VPN servers from outside: 443 answers, no web site on 80. Three other addresses of that look still answer from Russia.
 So the block is per address, aimed at single servers, not at the range or the hoster. Port 22 through the Lithuanian
 VPN answered nowhere (0 of 254, while 73 answer from Russia): that VPN does not carry this scan's port 22; ignore it.
+**Capture on C, 2026-12-10 15:45:51-15:48:13 UTC** (`server/syn-watch.sh`; raw logs private): three connection
+attempts to 443 from the home line at about 15:46:46 (`mac/path-compare.sh`) never arrived; nothing from any source
+arrived in the window except the next SSH session from abroad, which the same capture recorded (so it was live). The
+packets die **on the way to C**, while the neighbours' packets take the same way and arrive. C's address is not on
+Russia's published blocklist (antifilter.download ip.lst and subnet.lst, read the same minute).
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

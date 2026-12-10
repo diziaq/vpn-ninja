@@ -84,6 +84,13 @@ Terms: [glossary](GLOSSARY.md).
   successful attempts in Russia in late October (HopFox, via search summaries); a mechanism reported 2026-12-09 stops
   data after a few tens of KB on VLESS+Reality and AmneziaWG alike (https://www.securitylab.ru/news/585319.php).
 
+- AmneziaCloud Hosting (https://amnezia.host/ru, read 2026-12-10): VPS for your own VPN, "you may install your own VPN
+  or panel if its use is lawful"; from $5.25/month (1 vCPU, 1 GB, 20 GB SSD), -15% yearly; data centre Amsterdam,
+  virtual locations (addresses of FI, US, CH, PL, EE on the same servers); foreign and Russian cards, SBP, crypto;
+  "IP change on request" (price not stated); a paid "Cascade" service; operator OOO "AIMor", Yerevan, Armenia.
+  Open before buying: the price of an IP change; how often its ranges are blocked from Russia (Amnezia reported over
+  90% of its Russian servers blocked in June 2026). Candidate for server B next to Webdock (D-21).
+
 ## Hardware
 
 - GL-MT3000 Beryl AX: MediaTek MT7981B dual-core, 512 MB RAM, Wi-Fi 6, 2.5G WAN + 1G LAN, USB 3.0,

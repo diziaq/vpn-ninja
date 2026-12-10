@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# lib-links.sh v1.0 - shared pieces for the scripts that test vless:// links through local clients (sourced, not run):
+# lib-links.sh v1.1 - shared pieces for the scripts that test vless:// links through local clients (sourced, not run):
 # diagnose-links.sh, smoke-links.sh, link-monitor.sh. Works with the bash macOS ships (3.2) and built-in tools.
-# Link fields after links_parse: lname luuid lhostaddr lport ltype lsec lsni lfp lpbk lsid lflow lpath lmode lhost.
+# Link fields after links_parse: lname luuid lhostaddr lport ltype lsec lsni lfp lpbk lsid lflow lpath lmode lhost lalpn.
+# v1.1: links with security=tls (no Reality, e.g. behind a web host's HTTPS) get a TLS client config (2026-12-10).
 # Client configs hold the link's secrets: write them with umask 077 into a private work folder.
 # no test of its own: covered by tools/test/test-diagnose-links.sh, test-smoke-links.sh and test-link-monitor.sh.
 # shellcheck disable=SC2034  # the link fields are read by the sourcing scripts
@@ -25,12 +26,12 @@ links_parse() {   # LINE -> sets the link fields; returns 1 when the line is not
   rest="${1#vless://}"; lname=""; case "$rest" in *'#'*) lname=$(links_urldecode "${rest#*#}"); rest="${rest%%#*}" ;; esac
   userhost="${rest%%\?*}"; query=""; case "$rest" in *'?'*) query="${rest#*\?}" ;; esac
   luuid="${userhost%%@*}"; hostport="${userhost#*@}"; lhostaddr="${hostport%:*}"; lport="${hostport##*:}"
-  ltype=tcp; lsec=""; lsni=""; lfp=chrome; lpbk=""; lsid=""; lflow=""; lpath="/"; lmode=""; lhost=""
+  ltype=tcp; lsec=""; lsni=""; lfp=chrome; lpbk=""; lsid=""; lflow=""; lpath="/"; lmode=""; lhost=""; lalpn=""
   oldifs=$IFS; IFS='&'
   for kv in $query; do
     k="${kv%%=*}"; v=$(links_urldecode "${kv#*=}")
     case "$k" in type) ltype="$v" ;; security) lsec="$v" ;; sni) lsni="$v" ;; fp) lfp="$v" ;; pbk) lpbk="$v" ;;
-      sid) lsid="$v" ;; flow) lflow="$v" ;; path) lpath="$v" ;; mode) lmode="$v" ;; host) lhost="$v" ;; esac
+      sid) lsid="$v" ;; flow) lflow="$v" ;; path) lpath="$v" ;; mode) lmode="$v" ;; host) lhost="$v" ;; alpn) lalpn="$v" ;; esac
   done
   IFS=$oldifs
   return 0
@@ -44,7 +45,12 @@ links_secrets() {   # the masked secrets of the parsed link
 }
 
 links_xray_config() {   # PORT FINGERPRINT -> Xray client JSON (socks on 127.0.0.1:PORT) for the parsed link
-  local stream
+  local stream sec
+  if [ "$lsec" = tls ]; then
+    sec="\"security\": \"tls\", \"tlsSettings\": {\"serverName\": \"${lsni:-$lhostaddr}\", \"fingerprint\": \"$2\"$( [ -n "$lalpn" ] && printf ', "alpn": ["%s"]' "$(echo "$lalpn" | sed 's/,/", "/g')" )}"
+  else
+    sec="\"security\": \"reality\", \"realitySettings\": {\"serverName\": \"$lsni\", \"fingerprint\": \"$2\", \"publicKey\": \"$lpbk\", \"shortId\": \"$lsid\"}"
+  fi
   if [ "$ltype" = xhttp ]; then
     stream="\"network\": \"xhttp\", \"xhttpSettings\": {\"path\": \"$lpath\", \"mode\": \"${lmode:-auto}\"${lhost:+, \"host\": \"$lhost\"}},"
   else stream="\"network\": \"tcp\","; fi
@@ -53,8 +59,7 @@ links_xray_config() {   # PORT FINGERPRINT -> Xray client JSON (socks on 127.0.0
  "inbounds": [{"listen": "127.0.0.1", "port": $1, "protocol": "socks", "settings": {"udp": false}}],
  "outbounds": [{"protocol": "vless",
    "settings": {"vnext": [{"address": "$lhostaddr", "port": $lport, "users": [{"id": "$luuid", "encryption": "none", "flow": "$lflow"}]}]},
-   "streamSettings": {$stream "security": "reality",
-     "realitySettings": {"serverName": "$lsni", "fingerprint": "$2", "publicKey": "$lpbk", "shortId": "$lsid"}}}]}
+   "streamSettings": {$stream $sec}}]}
 EOF
 }
 links_singbox_config() {   # PORT FINGERPRINT -> sing-box client JSON (mixed on 127.0.0.1:PORT) for the parsed Vision link

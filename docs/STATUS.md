@@ -60,6 +60,13 @@ since 2026-12-08 22:19 EET with no restart and no error lines; traffic 56 GiB on
 The user (2026-12-10): other Russian providers that reached C 24 hours earlier no longer do. Ping and SSH are silent
 too, so the block is on the address, not on the VPN protocol. HYPOTHESIS 80%: the national filtering (TSPU), not one
 provider. What drew it is unknown. Options: a new address for C, server B, alwaysdata stand-by.
+**Range scan, 2026-12-10 15:17/15:19 UTC** (`mac/range-scan.sh`, real answers only; raw logs private: they name
+neighbouring addresses): through a Lithuanian VPN 71 of 254 addresses in C's /24 answered on 80 or 443, C included (443:
+the camouflage site, passed on by Reality); from the home line (websites saw the provider's address) every one of them
+answered again on 80 and 443 **except two: C and one other address**, both silent at TCP from Russia. Both look like
+VPN servers from outside: 443 answers, no web site on 80. Three other addresses of that look still answer from Russia.
+So the block is per address, aimed at single servers, not at the range or the hoster. Port 22 through the Lithuanian
+VPN answered nowhere (0 of 254, while 73 answer from Russia): that VPN does not carry this scan's port 22; ignore it.
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

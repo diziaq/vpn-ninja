@@ -51,6 +51,8 @@ Terms: [glossary](GLOSSARY.md).
   line in Russia, while other addresses in its /24 and /16 answered and C was up (checked from abroad); other Russian
   providers lost it too (user). Address-level, not protocol-level: port 22 and ping silent as well. The day before,
   C carried 56 GiB. HYPOTHESIS 80%: a national block (TSPU); its trigger is unknown (volume, pattern or reports).
+  Range scan the same day: of 71 addresses in C's /24 that answer from abroad, only C and one other address (also
+  443 only, no site on 80) are dark from Russia: blocks are per address, the range and the hoster stay reachable.
 
 ## Hardware
 

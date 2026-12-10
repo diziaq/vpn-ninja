@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Test for mac/block-scope.sh, run by the bash macOS ships. nc, ping, curl, traceroute, route and ps are stubs first on
 # PATH, driven by FAKE_* variables, so each verdict is reached on purpose: NO INTERNET HERE, SERVER ANSWERS,
-# ADDRESS ONLY (also with refused ports), RANGE /24, WIDER NETWORK, the tunnel warning, and wrong usage.
+# ADDRESS ONLY (also with refused ports), RANGE /24, WIDER NETWORK, VIA A TUNNEL (no verdict even when all is
+# "open", as through v2rayN's Tun on 2026-12-10), and wrong usage.
 # No network; writes only under a temporary folder.
 set -euo pipefail
 
@@ -38,7 +39,7 @@ run() {   # name expected-exit expected-verdict [env...]
   local log; log=$(ls "$d"/EVIDENCE-block-scope-*.txt 2>/dev/null | head -n 1)
   [ "$rc" = "$want" ] && ok "$name: exit $rc" || bad "$name: exit $rc, want $want ($(tail -n 3 "$d/out"))"
   [ -n "$log" ] && grep -q "^Status:     $verdict\$" "$log" && ok "$name: Status $verdict" || bad "$name: no Status $verdict"
-  [ -n "$log" ] && grep -q '^Script:     mac/block-scope.sh v1.0' "$log" && ok "$name: evidence header" || bad "$name: header"
+  [ -n "$log" ] && grep -q '^Script:     mac/block-scope.sh v1.1' "$log" && ok "$name: evidence header" || bad "$name: header"
 }
 
 run no-internet   1 "NO INTERNET HERE" FAKE_CTL=fail
@@ -50,7 +51,7 @@ run range24       1 "RANGE /24"        FAKE_N16=up
 grep -q "answered: 0 of 16 addresses" "$tmp/range24/out" && ok "range24: 16 neighbours tried" || bad "range24: neighbour count"
 grep -q "answered: 8 of 24 addresses" "$tmp/range24/out" && ok "range24: refusals count as answers (8 of 24)" || bad "range24: /16 count"
 run wider         1 "WIDER NETWORK"
-run tunnel        1 "WIDER NETWORK"    FAKE_IF=utun4
+run tunnel        1 "VIA A TUNNEL"     FAKE_IF=utun4 FAKE_SERVER=open FAKE_N24=up FAKE_N16=up
 grep -q "WARNING: through a tunnel (utun4)" "$tmp/tunnel/out" && ok "tunnel: warned" || bad "tunnel: no warning"
 
 # The server's own address is never counted as a neighbour.

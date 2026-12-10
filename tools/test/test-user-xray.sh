@@ -3,7 +3,9 @@
 # install from --zip (checksum checked), a wrong zip refused, config valid, the link file (mode 600, nothing secret in
 # the log), a request through the server (seen arriving at its direct-out) with a client over plain HTTP (the host's proxy does TLS, so the hop to the
 # program is plain) for xhttp and ws, a second run keeps the ID, --new changes it, a bad port is refused.
-# Needs Docker and the Xray-linux zip (Xray-linux-64.zip of the pinned version), passed as $1 or VPN_XRAY_ZIP.
+# Needs Docker, the image vpn-ninja-test/python-probe:24.04 (tools/test/docker/python-probe.Dockerfile; no unzip in it, so
+# the script's Python fallback is tested) and the pinned Xray-linux zip for the Docker machine's CPU (on an ARM Mac
+# Xray-linux-arm64-v8a.zip), passed as $1 or VPN_XRAY_ZIP.
 # Not tested here: the host's own reverse proxy (only the real host proves it passes XHTTP or WebSocket).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -12,9 +14,9 @@ zip="${1:-${VPN_XRAY_ZIP:-}}"
 zipdir=$(cd "$(dirname "$zip")" && pwd); zipname=$(basename "$zip")
 command -v docker > /dev/null || { echo "Docker is needed" >&2; exit 2; }
 
-docker run --rm -i --platform linux/amd64 -v "$root:/repo:ro" -v "$zipdir:/zips:ro" -e ZIP="/zips/$zipname" ubuntu:24.04 bash -s <<'IN'
+img="${VPN_TEST_IMAGE:-vpn-ninja-test/python-probe:24.04}"   # built from tools/test/docker/python-probe.Dockerfile: no download in the test
+docker run --rm -i -v "$root:/repo:ro" -v "$zipdir:/zips:ro" -e ZIP="/zips/$zipname" "$img" bash -s <<'IN'
 set -u
-apt-get -qq update < /dev/null > /dev/null && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y curl unzip python3 < /dev/null > /dev/null 2>&1 || { echo "FAIL apt"; exit 1; }
 useradd -m u
 su u -s /bin/bash <<'USER' || exit 1
 set -u
@@ -30,7 +32,7 @@ run > out1 2>&1 && grep -q "^Status:     DONE" out1 && ok "first run DONE" || ba
 [ "$(stat -c %a ~/vpn-links.txt)" = 600 ] && ok "link file mode 600" || bad "link file mode"
 id1=$(sed -n 's/^ID=//p' ~/xray/client.env); path=$(sed -n 's/^WPATH=//p' ~/xray/client.env)
 grep -q "$id1" ~/logs/EVIDENCE-user-xray-* && bad "client ID in the log" || ok "no client ID in the log"
-grep -q "type=xhttp" ~/vpn-links.txt && grep -q "security=tls" ~/vpn-links.txt && ok "xhttp link with TLS" || bad "link: $(cut -c1-40 ~/vpn-links.txt)"
+grep -q "type=xhttp" ~/vpn-links.txt && grep -q "mode=packet-up" ~/vpn-links.txt && grep -q "security=tls" ~/vpn-links.txt && ok "xhttp link with TLS" || bad "link: $(cut -c1-40 ~/vpn-links.txt)"
 
 through() {   # network -> traffic through the server works
   ~/xray/xray run -c ~/xray/config.json > srv.log 2>&1 & s=$!

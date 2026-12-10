@@ -91,6 +91,16 @@ Terms: [glossary](GLOSSARY.md).
   Open before buying: the price of an IP change; how often its ranges are blocked from Russia (Amnezia reported over
   90% of its Russian servers blocked in June 2026). Candidate for server B next to Webdock (D-21).
 
+- Free hosts with a shared HTTPS front, terms read 2026-12-10 (a sub-agent's survey; quotes from the pages):
+  **forbid proxies or VPNs** in so many words: Render (acceptable-use "bypass network restrictions"), Railway ("operating
+  proxies or anonymization services"), Koyeb ("proxy anonymization services"), Zeabur ("VPN and Proxy services"),
+  Hugging Face ("proxies ... to bypass restrictions"; Docker Spaces now paid), Deno Deploy ("Forward proxy - VPN"), Vercel
+  ("act as a VPN"), Netlify ("open proxies or VPNs"), Cloudflare ("virtual private network or other similar proxy
+  services"; also throttled in Russia since 2025-06-09), Serv00 ("Proxy software VPN Tunneling software"), Leapcell.
+  **No such clause found:** Fly.io (any Docker image behind *.fly.dev; card needed for the monthly allowance),
+  Back4App Containers (Docker, 256 MB, 100 GB/month, no card), Northflank (card), Google Cloud Run (big cloud; 1 GiB
+  free egress). Each has general wording that could be read against it; none tested from Russia. Glitch closed 2025-07.
+
 ## Hardware
 
 - GL-MT3000 Beryl AX: MediaTek MT7981B dual-core, 512 MB RAM, Wi-Fi 6, 2.5G WAN + 1G LAN, USB 3.0,

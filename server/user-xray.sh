@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# user-xray.sh v1.0 - Xray as an ordinary user on a managed web host (no root), behind the host's own HTTPS front.
+# user-xray.sh v1.1 - Xray as an ordinary user on a managed web host (no root), behind the host's own HTTPS front.
 #
 # Only on a host whose rules allow a proxy (alwaysdata does NOT: its login message forbids proxies, L85).
 # Written for hosts like alwaysdata's free plan (2026-12-10): no root, no raw public port, only websites; a website of type
@@ -20,6 +20,8 @@
 # Usage:  bash user-xray.sh --host ACCOUNT.alwaysdata.net --listen-ip :: --listen-port 8100 [--transport xhttp|ws]
 #                           [--dir ~/xray] [--zip FILE] [--new] [--log-dir ~]
 # Exit: 0 done, 1 failed (old config kept), 2 wrong usage.
+# v1.1: the XHTTP link uses mode=packet-up (plain short requests): the mode that passed alwaysdata's front from Russia
+#       on 2026-12-10 (docs/EMERGENCY-ALWAYSDATA.md); the server accepts every mode.
 set -u
 XRAY_VERSION="26.11.9"   # the same release as probe/probe_lib/bins.json; change both together
 SHA_AMD64="b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82"   # Xray-linux-64.zip
@@ -45,7 +47,7 @@ case "$host" in *.*) ;; *) echo "--host: a full name such as ACCOUNT.alwaysdata.
 log="$out_dir/EVIDENCE-user-xray-$(date -u +%Y%m%d-%H%M%S).txt"
 exec > >(tee "$log") 2>&1
 echo "==== EVIDENCE ===="
-echo "Script:     server/user-xray.sh v1.0"
+echo "Script:     server/user-xray.sh v1.1"
 echo "Run ID:     $(date -u +%Y%m%d-%H%M%S)"
 echo "Machine:    $(hostname | sha256sum | cut -c1-12)"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  ($(uname -sm), user $(id -un))"
@@ -116,7 +118,7 @@ fi
 
 echo; echo "---- 3. Link ----"
 enc_path=$(printf %s "$path" | sed 's#/#%2F#g')
-if [ "$transport" = ws ]; then q="type=ws&host=$host&path=$enc_path"; else q="type=xhttp&host=$host&path=$enc_path&mode=auto"; fi
+if [ "$transport" = ws ]; then q="type=ws&host=$host&path=$enc_path"; else q="type=xhttp&host=$host&path=$enc_path&mode=packet-up"; fi
 link="vless://$id@$host:443?encryption=none&security=tls&sni=$host&fp=chrome&alpn=h2%2Chttp%2F1.1&$q#ALW-$transport"
 links="$HOME/vpn-links.txt"
 ( umask 077; touch "$links"; grep -v "#ALW-$transport\$" "$links" > "$links.new"; echo "$link" >> "$links.new" ) && mv -f "$links.new" "$links"

@@ -1,6 +1,6 @@
-# Plan: split routing on the router, and the alwaysdata fallback with an on/off switch (2026-12-11)
+# Plan: split routing on the router, the alwaysdata fallback with an on/off switch, and more free fronts (2026-12-11)
 
-For the user, to approve before anything starts. Two tracks run in parallel; each step names who acts, what it
+For the user, to approve before anything starts. Three tracks run in parallel; each step names who acts, what it
 changes, how it is checked, and what it waits for. Nothing in this plan starts without the user's explicit approval.
 Background: server C's address is blocked from Russia (STATUS); split routing is D-30; the fallback is
 [EMERGENCY-ALWAYSDATA.md](EMERGENCY-ALWAYSDATA.md) (breaks alwaysdata's rules: the user accepts that risk, 2026-12-10/11);
@@ -31,6 +31,21 @@ State on approval: the alwaysdata site is back to PHP and no Xray runs there (us
 | F5 | user | the XHTTP link as the **last** entry in v2rayN and v2rayNG; the WS link for BERYL if F3 passed (R7) | clients | in an emergency: `alw-switch.sh on`, pick the entry; afterwards `off` | F4 |
 | F6 | agent | EMERGENCY-ALWAYSDATA.md: the dormant mode, the switch, when to use it; FACTS and STATUS with every result | docs | handbook rebuilt | F5 |
 
+## Track S: more free fronts like alwaysdata, to prove the approach is robust
+
+Goal: the same entry (VLESS over XHTTP or WebSocket behind a host's shared HTTPS name) on more than one free host, so one
+host closing it or one front being blocked does not end the fallback. **Only hosts whose rules do not forbid a proxy**:
+the survey of 2026-12-10 (FACTS) found most forbid it in so many words (Render, Railway, Koyeb, Zeabur, Hugging Face,
+Deno, Vercel, Netlify, Cloudflare, Serv00, Leapcell); those are not tested.
+
+| Step | Who | What | Changes | Check, expected | Waits for |
+|---|---|---|---|---|---|
+| S1 | agent | research: free hosts with a shared HTTPS front that run a binary or container, beyond the first survey; for each: free tier, card needed, technical fit (XHTTP `packet-up` or WebSocket), and **every place it states rules** (terms, acceptable use, the panel, the login message: L85), quoted with the address | a research note in FACTS | a ranked list of hosts whose rules do not forbid it (today: Fly.io, Back4App Containers, Northflank) | approval |
+| S2 | user | reachability of each candidate's front from Russia, without deploying anything: `mac/routes.sh --check` of their own front domains (for example a public page under `*.fly.dev`), home line and mobile | nothing (state file) | which fronts answer from Russia, `ok` or `slow` | S1 |
+| S3 | agent | BUILD a portable entry: a small container (Xray, a launcher that writes the config from environment variables at start, as the spec of 2026-12-11 asks) for hosts that run containers; `user-xray.sh` stays for shell hosts like alwaysdata | a Dockerfile and launcher, tested locally (Docker) like `test-user-xray.sh` | traffic through it locally | S1 |
+| S4 | user | deploy on the first one or two ranked hosts that pass S2 (after the user has read their rules too); one smoke test each from Russia (a few MB) | an account and an app per host | smoke `GO` per host; the result per host into FACTS | S2, S3 |
+| S5 | agent, user | stability within the user's limits: `mac/link-monitor.sh` on the passing entries for a few hours on one day (small requests every 2.5 minutes, not load) | nothing | the share of successful checks per host; the best becomes the clients' second-to-last entry | S4 |
+
 ## Way back for every change
 
 | Change | Way back |
@@ -39,6 +54,7 @@ State on approval: the alwaysdata site is back to PHP and no Xray runs there (us
 | R5: the laptop's exclusion | remove the address from `routing_excluded_ips` (the same script with `--remove`) |
 | R6: podkop-set.sh v1.1 | the Vision link path is unchanged; v1.0 stays in git |
 | F: anything on alwaysdata | the site to Type PHP (stops everything at once, as on 2026-12-11), then `alw-guide.sh --off` removes the files |
+| S4: an app on another host | delete the app (each host's panel); delete the account if no longer wanted |
 
 ## Rules for both tracks
 
@@ -64,4 +80,4 @@ State on approval: the alwaysdata site is back to PHP and no Xray runs there (us
 ## Approval
 
 Approve as a whole, or name steps to change or drop. After approval the first actions are R1 (one read-only command
-for the user) and, in parallel, F1, F1b and R6 (agent builds, each tested before anything is deployed).
+for the user) and, in parallel, F1, F1b, R6 and S1 (agent builds and researches, each tested before anything is deployed).

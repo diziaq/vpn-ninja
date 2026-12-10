@@ -47,6 +47,10 @@ Terms: [glossary](GLOSSARY.md).
 - macOS (measured 2026-12-05, v2rayN 7.25.6 Tun): lookups to a resolver on the local subnet go straight over Wi-Fi,
   around the TUN; lookups to public resolvers enter it. Wi-Fi DNS 1.1.1.1 moved all lookups into the tunnel.
 
+- 2026-12-10: server C's address (Time4VPS) stopped answering on every TCP port and to ping from the user's home
+  line in Russia, while other addresses in its /24 and /16 answered and C was up (checked from abroad). The day
+  before, C carried 56 GiB. HYPOTHESIS 50%: the volume to one foreign address drew the block.
+
 ## Hardware
 
 - GL-MT3000 Beryl AX: MediaTek MT7981B dual-core, 512 MB RAM, Wi-Fi 6, 2.5G WAN + 1G LAN, USB 3.0,

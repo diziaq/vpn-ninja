@@ -1,0 +1,250 @@
+==== EVIDENCE ====
+Script:     mac/check-server.sh v1.4
+Run ID:     20261210-142040
+Machine:    dd2e53042ae6
+Time:       2026-12-10T14:20:47Z UTC
+Status:     OK: ports open 3/3, route via tunnel utun4, health snapshot taken, server warnings: 1
+Parameters: --name=C --ip=<SERVER_C_IP> --key=.private/sealed/secrets/vpn_servers --known-hosts=.private/work/known_hosts --log-dir=.private/work/logs/c-block
+
+---- 1. Route ----
+Interface to <SERVER_C_IP>: utun4
+WARNING: the route goes through a tunnel (utun4); the server sees that tunnel's address, not this network's.
+
+---- 2. TCP reachability (5 s timeout, 3 tries per port) ----
+Port 22: 3/3 connected
+Port 443: 3/3 connected
+Port 8443: 3/3 connected
+
+---- 3. Server health (over SSH) ----
+==== EVIDENCE ====
+Script:     health-check.sh v1.4
+Run ID:     20261210-142044
+Machine:    5019071148ac
+Host:       srvC  (Ubuntu 24.04.5 LTS)
+Time:       2026-12-10T14:20:48Z UTC (server zone: EET)
+Status:     OK (read-only report; 1 warning(s))
+Parameters: expect-ports="22 443 8443" network=1
+
+---- Summary ----
+WARNING: reboot required by: dbus libc6 linux-base linux-image-6.8.0-155-generic 
+
+---- Uptime and boots ----
+ 16:20:44 up 1 day, 18:01,  3 users,  load average: 0.00, 0.00, 0.00
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -3 <id> Wed 2026-12-02 16:51:50 EET Wed 2026-12-02 16:54:12 EET
+ -2 <id> Wed 2026-12-02 16:54:35 EET Wed 2026-12-02 17:17:59 EET
+ -1 <id> Wed 2026-12-02 17:18:25 EET Tue 2026-12-08 22:11:00 EET
+  0 <id> Tue 2026-12-08 22:18:49 EET Thu 2026-12-10 16:20:43 EET
+6.8.0-151-generic
+WARNING: reboot required by: dbus libc6 linux-base linux-image-6.8.0-155-generic 
+Baseline: harden-server.sh v1.2;last run: 20261202-150556 UTC;
+
+---- Memory (MB) ----
+               total        used        free      shared  buff/cache   available
+Mem:            1967         400         434           0        1326        1567
+Swap:           1023           0        1023
+MemTotal:        2015184 kB
+MemAvailable:    1604868 kB
+Cached:          1166424 kB
+SwapTotal:       1048572 kB
+SwapFree:        1048572 kB
+Shmem:              1000 kB
+Slab:             190064 kB
+SReclaimable:     134240 kB
+SUnreclaim:        55824 kB
+
+---- Top processes by memory (RSS in KB, elapsed seconds) ----
+    PID ELAPSED   RSS COMMAND
+    737  151303 44868 xray
+  17602   36655 36748 fail2ban-server
+  17500   36656 27196 multipathd
+    793  151302 23404 unattended-upgr
+      1  151318 13688 systemd
+  17556   36656 13676 udisksd
+  17552   36656 13172 systemd-resolve
+  17572   36655 12100 systemd-journal
+  19134   18749 11368 systemd
+  20088       1 11052 sshd
+Kernel out-of-memory lines, current boot: 0
+
+---- Xray ----
+Service: active, enabled at boot: enabled
+MainPID=737
+NRestarts=0
+ActiveEnterTimestamp=Tue 2026-12-08 22:19:00 EET
+VmHWM:	   69332 kB
+VmRSS:	   44868 kB
+Threads:	7
+Open files: 38
+Running for: 1-18:01:43
+Error-like log lines, last 7 days: 0
+Installed version: 26.11.9
+Latest release: 26.11.9
+Established connections now: 443=24, 8443=3
+
+---- Storage ----
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        25G  4.3G   19G  19% /
+Filesystem      Inodes  IUsed   IFree IUse% Mounted on
+/dev/sda2      1638400 138648 1499752    9% /
+33M	/var/log
+114M	/var/cache/apt
+213M	/var/lib/apt
+4.0K	/var/crash
+88K	/tmp
+416K	/root
+Archived and active journals take up 26.2M in the file system.
+journald limits: SystemMaxUse=200M SystemMaxFileSize=50M MaxRetentionSec=90day 
+Largest files in /var/log:
+     8.0 MB  /var/log/journal/<id>/system.journal
+     8.0 MB  /var/log/journal/<id>/system@<id>-0000000000000261-000661a7c875d4d4.journal
+     8.0 MB  /var/log/journal/<id>/system@<id>-0000000000000709-000661a7d24b3e25.journal
+     8.0 MB  /var/log/journal/<id>/system@<id>-0000000000001345-000661a827b72fd7.journal
+     8.0 MB  /var/log/journal/<id>/system@<id>-0000000000001099-000661a82786e702.journal
+
+---- Traffic since boot (interface counters; a reboot resets them) ----
+ens3       received    29182.7 MB   sent    28932.6 MB
+
+---- Traffic per day and month (vnstat) ----
+
+ ens3  /  daily
+
+          day        rx      |     tx      |    total    |   avg. rate
+     ------------------------+-------------+-------------+---------------
+     2026-12-02     1.23 MiB |   23.84 MiB |   25.07 MiB |    2.43 kbit/s
+     2026-12-03    46.32 MiB |   23.47 MiB |   69.80 MiB |    6.78 kbit/s
+     2026-12-04   291.56 MiB |  277.20 MiB |  568.76 MiB |   55.22 kbit/s
+     2026-12-05    13.35 GiB |   13.29 GiB |   26.64 GiB |    2.65 Mbit/s
+     2026-12-06    11.18 GiB |   11.28 GiB |   22.46 GiB |    2.23 Mbit/s
+     2026-12-07    17.48 GiB |   17.62 GiB |   35.10 GiB |    3.49 Mbit/s
+     2026-12-08     9.17 GiB |    9.31 GiB |   18.47 GiB |    1.84 Mbit/s
+     2026-12-09    28.24 GiB |   27.99 GiB |   56.23 GiB |    5.59 Mbit/s
+     2026-12-10    11.08 MiB |    1.99 MiB |   13.07 MiB |    1.86 kbit/s
+     ------------------------+-------------+-------------+---------------
+      estimated    16.23 MiB |    2.88 MiB |   19.12 MiB |
+
+ ens3  /  monthly
+
+        month        rx      |     tx      |    total    |   avg. rate
+     ------------------------+-------------+-------------+---------------
+       2026-12     79.75 GiB |   79.81 GiB |  159.56 GiB |    1.99 Mbit/s
+     ------------------------+-------------+-------------+---------------
+     estimated    293.31 GiB |  293.53 GiB |  586.84 GiB |
+
+---- Logins ----
+Interactive sessions (wtmp, newest first, max 30):
+root     pts/0        <ip>    Thu Dec 10 15:32:00 2026 - Thu Dec 10 15:33:26 2026  (00:01)
+root     pts/0        <ip>    Thu Dec 10 15:31:16 2026 - Thu Dec 10 15:31:30 2026  (00:00)
+reboot   system boot  0.0.0.0          Tue Dec  8 22:18:46 2026   still running
+root     pts/0        <ip>  Sun Dec  6 11:33:39 2026 - Sun Dec  6 11:34:42 2026  (00:01)
+root     pts/0        <ip>  Sat Dec  5 22:02:39 2026 - Sat Dec  5 22:02:39 2026  (00:00)
+root     pts/0        <SERVER_C_IP>   Sat Dec  5 21:24:52 2026 - Sat Dec  5 21:24:56 2026  (00:00)
+root     pts/0        <SERVER_C_IP>   Sat Dec  5 20:56:44 2026 - Sat Dec  5 20:58:12 2026  (00:01)
+root     pts/0        <SERVER_A_IP>   Sat Dec  5 18:30:19 2026 - Sat Dec  5 18:32:18 2026  (00:01)
+root     pts/0        <SERVER_A_IP>   Sat Dec  5 18:24:03 2026 - Sat Dec  5 18:25:29 2026  (00:01)
+root     pts/0        <ip>  Sat Dec  5 18:13:55 2026 - Sat Dec  5 18:14:31 2026  (00:00)
+root     pts/0        <ip>   Fri Dec  4 19:45:53 2026 - Fri Dec  4 19:46:02 2026  (00:00)
+root     pts/0        <ip>   Thu Dec  3 09:25:14 2026 - Thu Dec  3 09:25:14 2026  (00:00)
+root     pts/0        <ip>   Thu Dec  3 08:53:52 2026 - Thu Dec  3 08:53:52 2026  (00:00)
+root     pts/0        <ip>   Thu Dec  3 08:41:52 2026 - Thu Dec  3 08:43:39 2026  (00:01)
+root     pts/0        <ip>   Thu Dec  3 08:40:15 2026 - Thu Dec  3 08:40:16 2026  (00:00)
+root     pts/0        <ip>   Wed Dec  2 17:33:39 2026 - Wed Dec  2 17:33:42 2026  (00:00)
+reboot   system boot  0.0.0.0          Wed Dec  2 17:18:23 2026 - Tue Dec  8 22:10:59 2026 (6+04:52)
+root     pts/0        <ip>   Wed Dec  2 17:05:56 2026 - Wed Dec  2 17:16:56 2026  (00:11)
+root     pts/0        <ip>   Wed Dec  2 17:04:27 2026 - Wed Dec  2 17:04:52 2026  (00:00)
+reboot   system boot  0.0.0.0          Wed Dec  2 16:54:33 2026 - Wed Dec  2 17:17:58 2026  (00:23)
+reboot   system boot  0.0.0.0          Wed Dec  2 16:51:48 2026 - Wed Dec  2 16:54:11 2026  (00:02)
+
+wtmp begins Wed Dec  2 16:51:48 2026
+Accepted SSH logins per day:
+     11 2026-12-02
+      8 2026-12-03
+      6 2026-12-04
+     20 2026-12-05
+      1 2026-12-06
+      3 2026-12-10
+Accepted SSH logins (time, method, user, source; last 20):
+2026-12-05T18:13 publickey root <ip>
+2026-12-05T18:24 publickey root <SERVER_A_IP>
+2026-12-05T18:24 publickey root <SERVER_A_IP>
+2026-12-05T18:24 publickey root <SERVER_A_IP>
+2026-12-05T18:30 publickey root <SERVER_A_IP>
+2026-12-05T18:30 publickey root <SERVER_A_IP>
+2026-12-05T18:30 publickey root <SERVER_A_IP>
+2026-12-05T20:56 publickey root <SERVER_C_IP>
+2026-12-05T20:56 publickey root <SERVER_C_IP>
+2026-12-05T20:56 publickey root <SERVER_C_IP>
+2026-12-05T21:24 publickey root <SERVER_C_IP>
+2026-12-05T21:24 publickey root <SERVER_C_IP>
+2026-12-05T21:24 publickey root <SERVER_C_IP>
+2026-12-05T22:02 publickey root <ip>
+2026-12-05T22:02 publickey root <ip>
+2026-12-05T22:02 publickey root <ip>
+2026-12-06T11:33 publickey root <ip>
+2026-12-10T15:31 publickey root <ip>
+2026-12-10T15:32 publickey root <ip>
+2026-12-10T16:20 publickey root <ip>
+Failed or invalid SSH attempts per day:
+      2 2026-12-03
+      2 2026-12-04
+      4 2026-12-05
+      2 2026-12-07
+      1 2026-12-08
+     32 2026-12-09
+      2 2026-12-10
+Log history starts: 2026-12-02T16:51:50+02:00
+
+---- Security: SSH ----
+Effective: kbdinteractiveauthentication no maxauthtries 3 passwordauthentication no permitrootlogin without-password port 22 x11forwarding no 
+Root authorized keys: 1 (ssh-ed25519:vpn-servers )
+Accounts with UID 0: root 
+
+---- Security: firewall and open ports ----
+Status: active
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW       Anywhere                  
+443/tcp                    ALLOW       Anywhere                  
+8443/tcp                   ALLOW       Anywhere                  
+22/tcp (v6)                ALLOW       Anywhere (v6)             
+443/tcp (v6)               ALLOW       Anywhere (v6)             
+8443/tcp (v6)              ALLOW       Anywhere (v6)             
+
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                  
+udp   UNCONN 0      0         <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=17552,fd=16))             
+udp   UNCONN 0      0      <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=17552,fd=14))             
+tcp   LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=17545,fd=3),("systemd",pid=1,fd=185))
+tcp   LISTEN 0      4096      <ip>:53        0.0.0.0:*    users:(("systemd-resolve",pid=17552,fd=17))             
+tcp   LISTEN 0      4096   <ip>%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=17552,fd=15))             
+tcp   LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=17545,fd=4),("systemd",pid=1,fd=186))
+tcp   LISTEN 0      4096               *:8443            *:*    users:(("xray",pid=737,fd=6))                           
+tcp   LISTEN 0      4096               *:443             *:*    users:(("xray",pid=737,fd=3))                           
+
+---- Security: fail2ban ----
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	2
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+
+---- Security: automatic updates ----
+Config: APT::Periodic::Unattended-Upgrade "1"; Unattended-Upgrade::Automatic-Reboot "true"; Unattended-Upgrade::Automatic-Reboot-Time "04:00"; 
+apt timers: daily=active upgrade=active
+Last install run: 2026-12-10 06:09:59 All upgrades installed
+Next install run: Fri 2026-12-11 06:42:43 EET
+Package lists: newest repository index from 2026-12-10 00:04 (0 days old)
+Pending (full upgrade): 2 packages, 0 from security
+
+---- Time ----
+NTP: yes, synchronised: yes
+
+---- Failed services ----
+==== END ====
+
+EVIDENCE FILE: /root/EVIDENCE-health-20261210-142044.txt
+==== END ====

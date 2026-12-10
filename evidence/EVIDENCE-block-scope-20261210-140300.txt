@@ -1,0 +1,75 @@
+==== EVIDENCE ====
+Script:     mac/block-scope.sh v1.1  (server: <SERVER_C_IP>)
+Run ID:     20261210-140300
+Machine:    dd2e53042ae6
+Time:       2026-12-10T14:03:00Z UTC  (macOS 26.7.1 arm64)
+Parameters: --ip=<SERVER_C_IP> --ports=443,8443,22(default) --sample=16(default) --log-dir=.private/work/logs/c-block
+Expected time: about 30 to 60 seconds.
+
+---- VPN clients ----
+  71553 ~/Library/Application Support/v2rayN/bin/xray/xray
+  traffic to <SERVER_C_IP> goes through: en0
+
+---- 1. Control: this network ----
+  https://1.1.1.1/: HTTP 301
+  https://8.8.8.8/: HTTP 302
+
+---- 2. The server <SERVER_C_IP> ----
+  ping: 3 packets transmitted, 0 packets received, 100.0% packet loss
+  port 22: silent
+  port 443: silent
+  port 8443: silent
+
+---- 3. Its /24: <SERVER_C_NET>.0/24, 16 neighbours, ports 443 and 80 ----
+  <SERVER_C_NET>.91 port 443: open
+  <SERVER_C_NET>.91 port 80: open
+  <SERVER_C_NET>.106 port 80: open
+  <SERVER_C_NET>.136 port 443: open
+  <SERVER_C_NET>.136 port 80: open
+  <SERVER_C_NET>.166 port 443: open
+  <SERVER_C_NET>.166 port 80: open
+  answered: 4 of 16 addresses
+
+---- 4. Its /16: 8 nearby /24 ranges, ports 443 and 80 ----
+  <ip> port 443: open
+  <ip> port 80: open
+  <ip> port 443: open
+  <ip> port 80: open
+  <ip> port 443: open
+  <ip> port 80: open
+  <ip> port 443: open
+  <ip> port 80: open
+  <ip> port 80: open
+  answered: 5 of 24 addresses
+
+---- 5. The path (traceroute, 20 hops at most) ----
+  traceroute to <SERVER_C_IP> (<SERVER_C_IP>), 20 hops max, 40 byte packets
+   1  10.77.0.1  2.591 ms
+   2  *
+   3  *
+   4  *
+   5  *
+   6  *
+   7  *
+   8  *
+   9  *
+  10  *
+  11  *
+  12  *
+  13  *
+  14  *
+  15  *
+  16  *
+  17  *
+  18  *
+  19  *
+  20  *
+
+---- Verdict ----
+  ADDRESS ONLY: <SERVER_C_IP> does not accept connections, 4 of its /24 neighbours answer. Either this one address is
+  blocked from here, or the server is down. Tell them apart from another network (the hoster's console, a phone on
+  mobile data, a computer abroad).
+
+Status:     ADDRESS ONLY
+==== END ====
+LOG: .private/work/logs/c-block/EVIDENCE-block-scope-20261210-140300.txt

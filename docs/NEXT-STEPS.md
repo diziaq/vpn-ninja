@@ -8,6 +8,8 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## Now (recommended order, 2026-12-09)
 
+**Plan awaiting approval (2026-12-11): [PLAN-FALLBACK-ROUTES.md](PLAN-FALLBACK-ROUTES.md)**: track R (split routing on BERYL-150F, a simple list first) and track F (the alwaysdata fallback, dormant, with an on/off switch). Nothing starts before the user approves.
+
 0. **Split routing on the routers (D-30)**: built 2026-12-10 (`mac/routes.sh`, `router/podkop-lists.sh`, docs/ROUTES.md; tested in stubs and the OpenWrt container). Next: check the seed list from the home line, push to BERYL-150F, prove a listed site goes through and a Russian one direct. Not built: excluding the work laptop as a device (`routing_excluded_ips`). Server C's address is blocked from Russia since 2026-12-10 (STATUS); its links need a new address or another server first.
 0a. **Clients without Russian services in the VPN (D-30, L83)**: change V2RAYN-MACOS (no V4-Global) and PHONE to routing
    that keeps Russian services direct (or their browser versions without the VPN); needs a tested rule set.

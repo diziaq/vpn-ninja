@@ -9,7 +9,7 @@ redo finished work or rewrite tested scripts** without a reason, a version bump 
 
 1. This file.
 2. `docs/STATUS.md`: gates and server state. `docs/NEXT-STEPS.md`: the ordered queue (item 1 is next).
-3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-29; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
+3. `docs/GLOSSARY.md` (all project terms), `docs/DECISIONS.md` (D-01..D-30; do not reopen without new evidence), `docs/LESSONS.md` (every problem met,
    its fix, the rule it left; read before building anything), `docs/FACTS.md` (dated facts; re-check what matters).
 4. `git log --oneline`: one commit per finished phase, newest last.
 5. Optional for the human view: `docs/index.html`, the handbook: every HTML document as a tab (Plan, VPN explained,

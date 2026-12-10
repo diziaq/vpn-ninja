@@ -8,7 +8,9 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 
 ## Now (recommended order, 2026-12-09)
 
-0. **Split routing on the routers (D-30)**, BUILD: `router/podkop-set.sh` gains a split mode (Podkop's list of blocked services plus our own list, the rest direct), tested in the OpenWrt container, then on BERYL-150F. Server C's address is blocked from Russia since 2026-12-10 (STATUS); its links need a new address or another server first.
+0. **Split routing on the routers (D-30)**: built 2026-12-10 (`mac/routes.sh`, `router/podkop-lists.sh`, docs/ROUTES.md; tested in stubs and the OpenWrt container). Next: check the seed list from the home line, push to BERYL-150F, prove a listed site goes through and a Russian one direct. Not built: excluding the work laptop as a device (`routing_excluded_ips`). Server C's address is blocked from Russia since 2026-12-10 (STATUS); its links need a new address or another server first.
+0a. **Clients without Russian services in the VPN (D-30, L83)**: change V2RAYN-MACOS (no V4-Global) and PHONE to routing
+   that keeps Russian services direct (or their browser versions without the VPN); needs a tested rule set.
 0b. **Fix `tools/test/test-smoke-links.sh`** (found 2026-12-10): its "pass" case fails: the tunnels come up, but the
    throwaway Xray server refuses the test download from `host.docker.internal` (a private address; newer Xray blocks private
    targets by default, as seen in `test-user-xray.sh`). Give the test server a routing rule that allows it, or serve the file

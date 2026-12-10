@@ -1,0 +1,15 @@
+# Sites to check first with mac/routes.sh --check --file mac/routes-seed.txt (one per line; # comments).
+# Domains go into Podkop's VPN list only when a check finds them slow or blocked (or you set want vpn in the state).
+# YouTube also comes as Podkop's maintained list "youtube" (--community), which covers its video servers.
+youtube.com
+www.youtube.com
+# AWS web console and command line (personal accounts only: see docs/ROUTES.md, work traffic never via the VPN)
+console.aws.amazon.com
+signin.aws.amazon.com
+aws.amazon.com
+sts.amazonaws.com
+s3.amazonaws.com
+awsstatic.com
+# controls: these should stay direct
+ya.ru
+gosuslugi.ru

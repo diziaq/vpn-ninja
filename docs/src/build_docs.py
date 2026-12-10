@@ -47,6 +47,8 @@ TABS = [
     ("macsettings", "macOS VPN settings", "MACOS-VPN-SETTINGS.md", "DNS and client settings on a macOS computer, alone and behind the router."),
     ("v2rayn", "v2rayN", "V2RAYN-MACOS.md", "The VPN client on a personal computer: install, connect, troubleshoot."),
     ("beryl2", "BERYL-150F run", "BERYL-150F-RUN.md", "The second router: every procedure in order, with what each must say."),
+    ("routes", "Split routing", "ROUTES.md", "Which sites go through the VPN: check, compare, push (D-30)."),
+    ("emergency", "Emergency: alwaysdata", "EMERGENCY-ALWAYSDATA.md", "VLESS behind alwaysdata's HTTPS when every server is dark; breaks their rules, read the warning."),
     ("dlink", "DLINK-TW11", "DLINK-TW11-RUN.md", "D-Link DIR-825 rev. I1: VLANs yes, VLESS no; inspection, backup and update plan."),
     ("phone", "Phone", "PHONE.md", "VPN on an Android phone: v2rayNG with server C's links, and the check on the phone."),
     ("rupc", "Russian PC run", "RU-PC-RUN.md", "Server C from the Russian PC: smoke test, tunnel test, monitor; Windows or Mac."),

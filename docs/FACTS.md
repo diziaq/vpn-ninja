@@ -48,8 +48,9 @@ Terms: [glossary](GLOSSARY.md).
   around the TUN; lookups to public resolvers enter it. Wi-Fi DNS 1.1.1.1 moved all lookups into the tunnel.
 
 - 2026-12-10: server C's address (Time4VPS) stopped answering on every TCP port and to ping from the user's home
-  line in Russia, while other addresses in its /24 and /16 answered and C was up (checked from abroad). The day
-  before, C carried 56 GiB. HYPOTHESIS 50%: the volume to one foreign address drew the block.
+  line in Russia, while other addresses in its /24 and /16 answered and C was up (checked from abroad); other Russian
+  providers lost it too (user). Address-level, not protocol-level: port 22 and ping silent as well. The day before,
+  C carried 56 GiB. HYPOTHESIS 80%: a national block (TSPU); its trigger is unknown (volume, pattern or reports).
 
 ## Hardware
 

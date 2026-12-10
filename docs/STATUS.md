@@ -52,12 +52,14 @@ Its redaction rules stay in `.private/sealed/redact-map.tsv` so old evidence sta
 
 ## Server C
 
-**2026-12-10: C's address is blocked from the user's home line; C itself is up.** From the home line with the router's
-VPN paused (`mac/block-scope.sh` v1.1, `evidence/EVIDENCE-block-scope-20261210-140300.txt`): C silent on 22, 443 and
+**2026-12-10: C's address is unreachable from Russian networks; C itself is up.** From the home line (router VPN paused:
+the user's statement, not in the log; `mac/block-scope.sh` v1.1, `evidence/EVIDENCE-block-scope-20261210-140300.txt`): C silent on 22, 443 and
 8443 and to ping, 4 of 16 /24 neighbours and 5 of 24 nearby /16 addresses answer (ADDRESS ONLY). From abroad through
 another VPN (`mac/check-server.sh`, `evidence/EVIDENCE-check-C-20261210-142040.txt`): ports 3/3, key login, Xray active
-since 2026-12-08 22:19 EET with no restart and no error lines; traffic 56 GiB on 12-09, 13 MiB on 12-10. Not yet known:
-whether other Russian networks (mobile) still reach C. Options: a new address for C, server B, alwaysdata stand-by.
+since 2026-12-08 22:19 EET with no restart and no error lines; traffic 56 GiB on 12-09, 13 MiB on 12-10 (to 16:20 EET).
+The user (2026-12-10): other Russian providers that reached C 24 hours earlier no longer do. Ping and SSH are silent
+too, so the block is on the address, not on the VPN protocol. HYPOTHESIS 80%: the national filtering (TSPU), not one
+provider. What drew it is unknown. Options: a new address for C, server B, alwaysdata stand-by.
 
 Bought 2026-12-02 at Time4VPS (same hoster as A, so no hoster diversity: B stays the second hoster). Purpose: run
 the whole kit on a pristine machine and find its weak points. Ubuntu 24.04 installed, our SSH key added, pristine

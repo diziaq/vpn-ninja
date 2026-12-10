@@ -60,6 +60,10 @@ Terms: [glossary](GLOSSARY.md).
   program behind their HTTPS proxy (listen on :: and the port in $PORT, 8100 here). **Proxies are forbidden:** the SSH
   login message says "You must not ... run applications in the background (e.g. AI agents, bots, proxies) ... may
   result in your account being suspended". Their terms PDF and help pages do not say it. Not usable for a VPN entry.
+  Test against those rules at the user's own risk, 2026-12-10 21:26 +05: VLESS over XHTTP (`mode=packet-up`) with TLS by
+  alwaysdata's front, from the home line in Russia with no other VPN: tunnel up, exit an alwaysdata address, 1 MB at
+  8.1 Mbit/s (`mac/smoke-links.sh` v1.1, GO). Proves that a shared HTTPS front passes XHTTP from this line now; not
+  load, not duration, not other networks; `mode=auto` untried with the program running.
 
 ## Hardware
 

@@ -125,6 +125,13 @@ Every passing variant: exit address C's, instagram 6/6, 20 MB complete (37-49 Mb
 web.whatsapp answer HTTP 400 through the tunnel). Three Vision variants (xray safari, sing-box chrome, sing-box safari)
 brought the tunnel up, showed C as exit and completed 20 MB, then every site timed out (L72). Monitor (test 3) not run.
 
+## Shared HTTPS front (test, 2026-12-10)
+
+A one-off test on alwaysdata (whose rules forbid proxies; the user's own risk, not for use): VLESS + XHTTP
+(`packet-up`) behind the host's HTTPS passed from the home line in Russia, 1 MB at 8.1 Mbit/s. Meaning for the plan:
+an entry behind a shared front (a CDN or a host that allows proxies) is a working way past address blocks such as
+C's. The alwaysdata site is to be switched off after the test.
+
 ## Server B
 
 Not purchased yet (2026-11-24); to be bought before departure, from Georgia (D-14). Choice (D-21): Webdock VPS Essential, Denmark, monthly, clean Ubuntu 24.04.

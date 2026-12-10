@@ -56,6 +56,11 @@ Terms: [glossary](GLOSSARY.md).
   Traces from a home provider and from a mobile operator (2026-12-10): packets to C die inside each Russian operator's
   network, where its neighbours' packets pass; a capture on C saw none arrive.
 
+- alwaysdata (checked 2026-12-10): free plan 1 GB disk, 256 MB RAM, SSH as an ordinary user, websites of type User
+  program behind their HTTPS proxy (listen on :: and the port in $PORT, 8100 here). **Proxies are forbidden:** the SSH
+  login message says "You must not ... run applications in the background (e.g. AI agents, bots, proxies) ... may
+  result in your account being suspended". Their terms PDF and help pages do not say it. Not usable for a VPN entry.
+
 ## Hardware
 
 - GL-MT3000 Beryl AX: MediaTek MT7981B dual-core, 512 MB RAM, Wi-Fi 6, 2.5G WAN + 1G LAN, USB 3.0,

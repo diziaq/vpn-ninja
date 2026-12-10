@@ -2,7 +2,8 @@
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
 # user-xray.sh v1.0 - Xray as an ordinary user on a managed web host (no root), behind the host's own HTTPS front.
 #
-# For hosts such as alwaysdata's free plan (2026-12-10): no root, no raw public port, only websites; a website of type
+# Only on a host whose rules allow a proxy (alwaysdata does NOT: its login message forbids proxies, L85).
+# Written for hosts like alwaysdata's free plan (2026-12-10): no root, no raw public port, only websites; a website of type
 # "User program" runs a command that must listen on the address and port the host names, and the host's reverse proxy
 # terminates HTTPS for <account>.alwaysdata.net and passes plain HTTP to it. So no Reality here: VLESS over XHTTP
 # (default; plain HTTP requests, which any reverse proxy passes) or WebSocket (--transport ws), TLS by the host.

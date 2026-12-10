@@ -57,4 +57,6 @@ for sh in /bin/bash "$(command -v bash)"; do
   rc=0; run C 192.0.2.10 --key "$tmp/k" || rc=$?
   [ "$rc" -eq 0 ] && ok "bash $v: ... and stays optional otherwise" || bad "bash $v: p_kind optional"
 done
+rc=0; bash -c '. "$1/lib/params.sh"; p_def src --src opt ip - "x"; p_parse --src 192.0.2.1; p_complete; echo "src=$src"' _ "$root" > "$tmp/res" 2>&1 < /dev/null || rc=$?
+{ [ "$rc" -eq 2 ] && grep -q "used inside params.sh" "$tmp/res"; } && ok "a variable name used inside params.sh is refused" || { bad "reserved name (rc $rc)"; cat "$tmp/res"; }
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; else echo "$fails FAILED"; exit 1; fi

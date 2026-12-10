@@ -1,4 +1,4 @@
-# lib/params.sh v1.0 - one way for every script to take its parameters (sourced, not run). Works with bash 3.2.
+# lib/params.sh v1.1 - one way for every script to take its parameters (sourced, not run). Works with bash 3.2.
 #
 # A script declares each parameter once, then calls p_parse "$@" and p_complete:
 #   p_def VAR --flag KIND CHECK DEFAULT "description" [secret]
@@ -19,6 +19,10 @@ P_VARS=(); P_FLAGS=(); P_KINDS=(); P_CHECKS=(); P_DEFS=(); P_DESCS=(); P_SECRETS
 P_SUMMARY=""; P_USAGE_EXTRA="${P_USAGE_EXTRA:-}"
 
 p_def() {   # VAR FLAG KIND CHECK DEFAULT DESCRIPTION [secret]
+  # v1.1: names the functions below use as locals are refused: a parameter stored in one of them is set inside the
+  # function and lost (2026-12-10: syn-watch.sh --src went into p_set's local "src" and was never seen).
+  case " a i pos val f v src var env missing asked lo hi c line " in *" $1 "*)
+    echo "error: p_def: the variable name '$1' is used inside params.sh; choose another name for $2" >&2; exit 2 ;; esac
   P_VARS+=("$1"); P_FLAGS+=("$2"); P_KINDS+=("$3"); P_CHECKS+=("$4"); P_DEFS+=("$5"); P_DESCS+=("$6"); P_SECRETS+=("${7:-}"); P_SRC+=("")
   case "$3" in bool) printf -v "$1" '%s' 0 ;; *) printf -v "$1" '%s' "" ;; esac
 }

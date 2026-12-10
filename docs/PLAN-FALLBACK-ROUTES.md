@@ -22,9 +22,10 @@ the tools are in [ROUTES.md](ROUTES.md). Terms: [glossary](GLOSSARY.md).
 | Step | Who | What | Changes | Check, expected | Waits for |
 |---|---|---|---|---|---|
 | F1 | agent | BUILD `user-xray.sh` v1.2: the site's command becomes `~/xray/run.sh`. **On** (no flag file): it starts Xray. **Off** (`~/xray/OFF` exists): it starts a tiny responder that answers every request with 404, so alwaysdata still sees a working site and nothing proxies | the script, tested in Docker | on: traffic through it; off: 404 to everything, no Xray process | approval |
+| F1b | agent builds, user deploys | A front page that is an ordinary site: a small Snake game (one HTML file, no outside resources) as a "Static files" site at `<ACCOUNT>.alwaysdata.net/`; Xray's site moves to the address `<ACCOUNT>.alwaysdata.net/<secret path>` ("Exclude the path" unticked, so Xray sees its path). `user-xray.sh` prints the path-bound address to enter | the game file (tested in a browser locally); two sites on the account instead of one | the front page shows the game, on or off; the link still works (smoke `GO`) | F1 |
 | F2 | agent | BUILD `mac/alw-switch.sh on / off / status` (one command, like the MODE switch): over SSH it creates or removes the flag and stops a running Xray or responder, so the next request starts the right one; `status` reads the flag, the running process and the front page | a new script, tested with stubs | `off` then a client: no tunnel; `on` then a client: tunnel | F1 |
 | F3 | agent, user | a WebSocket link next to the XHTTP one (`user-xray.sh --transport ws`, same path pattern), one smoke test from Russia (a few MB): does alwaysdata's front pass WebSocket? Podkop's engine has no XHTTP, so only a WebSocket link can serve the routers | on alwaysdata: a second config and link | smoke `GO` for the WS link, or not | F4 |
-| F4 | user | deploy dormant: re-run the setup if it was cleaned (`alw-guide.sh`), the site's command = `run.sh`, idle time 1800 (never 0); then `alw-switch.sh off` | the alwaysdata site | `status`: off, front page 404; `on`, then smoke `GO`; `off` again | F1, F2 |
+| F4 | user | deploy dormant: re-run the setup if it was cleaned (`alw-guide.sh`), the game site at the front, Xray's site at the secret path with command `run.sh`, idle time 1800 (never 0); then `alw-switch.sh off` | the alwaysdata sites | `status`: off, the front page shows the game, the secret path 404; `on`, then smoke `GO`; `off` again | F1, F1b, F2 |
 | F5 | user | the XHTTP link as the **last** entry in v2rayN and v2rayNG (and the WS link on BERYL-150F if F3 passed: R6) | clients | in an emergency: `alw-switch.sh on`, pick the entry; afterwards `off` | F4 |
 | F6 | agent | EMERGENCY-ALWAYSDATA.md: the dormant mode, the switch, when to use it; FACTS and STATUS with the results | docs | handbook rebuilt | F5 |
 
@@ -42,3 +43,6 @@ the tools are in [ROUTES.md](ROUTES.md). Terms: [glossary](GLOSSARY.md).
   one SSH command. The cost: the off state is our responder, not alwaysdata's default page.
 - The switch asks the alwaysdata password at each use (no key stored); a key can be added later.
 - R4 uses two IP-echo sites as markers because only they show which way a request went.
+- The game page is an ordinary site in front, for whoever probes the address (public reports name this as useful
+  against Russian probing). It does not make running a proxy allowed under alwaysdata's rules; it is not meant to
+  hide the proxy from alwaysdata.

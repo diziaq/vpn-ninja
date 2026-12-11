@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2029  # parameters are set by p_def/p_complete (lib/params.sh); the remote command expands here on purpose
-# run-on-router.sh v1.3 - run one of the repository's router scripts (router/*.sh) on an OpenWrt router over the
+# run-on-router.sh v1.5 - run one of the repository's router scripts (router/*.sh) on an OpenWrt router over the
 # cable, with the whole session saved to one log on the computer. Like run-on-server.sh, for the router.
 #
 # Copies the script to /tmp on the router (memory: gone at reboot) and runs it in an interactive session, so its
@@ -12,6 +12,10 @@
 # Usage:  bash mac/run-on-router.sh [--router 192.168.1.1] --script router/state.sh [--log-dir DIR] [--secret PROMPT] [-- options]
 #   --secret PROMPT  for scripts that need a password or key (router/wifi.sh --apply, router/join-wifi.sh --join): asked
 #                    hidden here, given to the script on its input, masked in the log if it ever appears there.
+# v1.5: without VPN_SSH_CONTROL_DIR the terminal session's connection (lib-router-ssh.sh v1.1): the root password once
+#       per session, not once per call; the connection stays open after the script (30 minutes idle).
+# v1.4: a forced terminal (ssh -tt) only when this side has one: a caller feeding no terminal (mac/routes.sh, input
+#       from /dev/null) made ssh end the session at once ("Shared connection ... closed", exit 255, 2026-12-11).
 # v1.3: VPN_SSH_CONTROL_DIR (set by router-guide.sh): the SSH connection is shared through <dir>/<address> and left open
 #       for the caller, so the root password is asked once per guide run, not once per script (L77); without it, as
 #       before (an own connection, closed at the end). A "# Needs: router/x.sh" line in a router script copies x.sh
@@ -55,8 +59,8 @@ else
 fi
 args=""; for a in "$@"; do args+=" $(printf '%q' "$a")"; done
 { echo "==== EVIDENCE ===="
-  echo "Script:     mac/run-on-router.sh v1.3 -> $script${needs:+ (with $needs)}"
-  echo "SSH:        $( [ -n "${VPN_SSH_CONTROL_DIR:-}" ] && echo "shared connection of the caller" || echo "own connection")"
+  echo "Script:     mac/run-on-router.sh v1.5 -> $script${needs:+ (with $needs)}"
+  echo "SSH:        $( [ -n "${VPN_SSH_CONTROL_DIR:-}" ] && echo "shared connection of the caller" || echo "the session's connection (lib-ssh-session.sh)")"
   echo "Machine:    $(hostname -s | shasum -a 256 | cut -c1-12)"
   echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC"
   echo "$P_SUMMARY"; echo; } > "$log"
@@ -98,7 +102,8 @@ if [ -n "$secret_q" ]; then
   printf '%s\n' "$sec" | ssh "${opts[@]}" "root@$router" "sh /tmp/$base.sh$args" 2>&1 | tee -a "$log"
   rc=${PIPESTATUS[1]}
 else
-  ssh "${opts[@]}" -tt "root@$router" "sh /tmp/$base.sh$args" 2>&1 | tee -a "$log"
+  tt=-T; [ -t 0 ] && tt=-tt   # a terminal for the script's questions only when there is one to give
+  ssh "${opts[@]}" "$tt" "root@$router" "sh /tmp/$base.sh$args" 2>&1 | tee -a "$log"
   rc=${PIPESTATUS[0]}
 fi
 tmp=$(mktemp) && tr -d '\r' < "$log" > "$tmp" && mv -f "$tmp" "$log"

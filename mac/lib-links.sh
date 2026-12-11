@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# lib-links.sh v1.1 - shared pieces for the scripts that test vless:// links through local clients (sourced, not run):
+# lib-links.sh v1.2 - shared pieces for the scripts that test vless:// links through local clients (sourced, not run):
 # diagnose-links.sh, smoke-links.sh, link-monitor.sh. Works with the bash macOS ships (3.2) and built-in tools.
 # Link fields after links_parse: lname luuid lhostaddr lport ltype lsec lsni lfp lpbk lsid lflow lpath lmode lhost lalpn.
+# v1.2: WebSocket links (type=ws: path and Host header) get a WebSocket client config; before, they were tested as
+#       plain TCP and failed as if the server were down (2026-12-11 review).
 # v1.1: links with security=tls (no Reality, e.g. behind a web host's HTTPS) get a TLS client config (2026-12-10).
 # Client configs hold the link's secrets: write them with umask 077 into a private work folder.
 # no test of its own: covered by tools/test/test-diagnose-links.sh, test-smoke-links.sh and test-link-monitor.sh.
@@ -48,11 +50,14 @@ links_secrets() {   # the masked secrets of the parsed link
 links_xray_config() {   # PORT FINGERPRINT -> Xray client JSON (socks on 127.0.0.1:PORT) for the parsed link
   local stream sec
   if [ "$lsec" = tls ]; then
-    sec="\"security\": \"tls\", \"tlsSettings\": {\"serverName\": \"${lsni:-$lhostaddr}\", \"fingerprint\": \"$2\"$( [ -n "$lalpn" ] && printf ', "alpn": ["%s"]' "$(echo "$lalpn" | sed 's/,/", "/g')" )}"
+    sec="\"security\": \"tls\", \"tlsSettings\": {\"serverName\": \"${lsni:-$lhostaddr}\", \"fingerprint\": \"$2\"$( if [ -n "$lalpn" ]; then printf ', "alpn": ["%s"]' "$(echo "$lalpn" | sed 's/,/", "/g')"; fi )}"
   else
     sec="\"security\": \"reality\", \"realitySettings\": {\"serverName\": \"$lsni\", \"fingerprint\": \"$2\", \"publicKey\": \"$lpbk\", \"shortId\": \"$lsid\"}"
   fi
-  if [ "$ltype" = xhttp ]; then
+  if [ "$ltype" = ws ]; then
+    local hdr=""; if [ -n "$lhost" ]; then hdr=", \"headers\": {\"Host\": \"$lhost\"}"; fi   # no \} inside ${..:+..}: bash 3.2 keeps the backslash
+    stream="\"network\": \"ws\", \"wsSettings\": {\"path\": \"$lpath\"$hdr},"
+  elif [ "$ltype" = xhttp ]; then
     stream="\"network\": \"xhttp\", \"xhttpSettings\": {\"path\": \"$lpath\", \"mode\": \"${lmode:-auto}\"${lhost:+, \"host\": \"$lhost\"}},"
   else stream="\"network\": \"tcp\","; fi
   cat <<EOF

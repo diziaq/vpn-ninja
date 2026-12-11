@@ -1,0 +1,18 @@
+# Russian services on domains outside the Russian zones, for mac/routes.sh: like .ru sites they go through the VPN
+# only deliberately (want vpn-ru) and --compare audits them. One domain per line; it covers its sub-names. Add
+# any Russian service you use whose domain is not .ru/.su/.рф (Russian services are reported to pass VPN addresses
+# on, FACTS 2026-12-01).
+# (.ru, .su, .рф and the other Russian zones are recognised anyway; only other domains here)
+vk.com
+vkuser.net
+userapi.com
+vk-portal.net
+mycdn.me
+yandex.com
+yandex.net
+yastatic.net
+yandexcloud.net
+imgswbstatic.net
+tbank.ru
+sberbank.com
+kaspersky.com

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # parameters are set by p_def/p_complete (lib/params.sh)
-# user-xray.sh v1.1 - Xray as an ordinary user on a managed web host (no root), behind the host's own HTTPS front.
+# user-xray.sh v1.3 - Xray as an ordinary user on a managed web host (no root), behind the host's own HTTPS front.
 #
 # Only on a host whose rules allow a proxy (alwaysdata does NOT: its login message forbids proxies, L85).
 # Written for hosts like alwaysdata's free plan (2026-12-10): no root, no raw public port, only websites; a website of type
@@ -20,6 +20,12 @@
 # Usage:  bash user-xray.sh --host ACCOUNT.alwaysdata.net --listen-ip :: --listen-port 8100 [--transport xhttp|ws]
 #                           [--dir ~/xray] [--zip FILE] [--new] [--log-dir ~]
 # Exit: 0 done, 1 failed (old config kept), 2 wrong usage.
+# v1.3: run.sh starts Xray on the host's IP and PORT (written into a runtime copy of the config), as the responder;
+#       the end of the output is waited for (2026-12-11 review).
+# v1.2: the site's command is ~/xray/run.sh TRANSPORT (plan F1): Xray when on; when ~/xray/OFF exists a tiny Python
+#       responder answering 404 to everything (no Python: it exits, the site answers 502); one config per transport
+#       (config-xhttp.json, config-ws.json) and the WebSocket path is the XHTTP path plus "w", so both can run as two
+#       path-bound sites; the path-bound address to enter is printed (plan F1b). Switch: mac/alw-switch.sh.
 # v1.1: the XHTTP link uses mode=packet-up (plain short requests): the mode that passed alwaysdata's front from Russia
 #       on 2026-12-10 (docs/EMERGENCY-ALWAYSDATA.md); the server accepts every mode.
 set -u
@@ -46,13 +52,14 @@ case "$host" in *.*) ;; *) echo "--host: a full name such as ACCOUNT.alwaysdata.
 
 log="$out_dir/EVIDENCE-user-xray-$(date -u +%Y%m%d-%H%M%S).txt"
 exec > >(tee "$log") 2>&1
+tee_pid=$!   # waited for at the end, so the last line reaches the screen and the log (review 9)
 echo "==== EVIDENCE ===="
-echo "Script:     server/user-xray.sh v1.1"
+echo "Script:     server/user-xray.sh v1.3"
 echo "Run ID:     $(date -u +%Y%m%d-%H%M%S)"
 echo "Machine:    $(hostname | sha256sum | cut -c1-12)"
 echo "Time:       $(date -u +%Y-%m-%dT%H:%M:%SZ) UTC  ($(uname -sm), user $(id -un))"
 echo "$P_SUMMARY"
-finish() { echo; echo "Status:     $1"; echo "==== END ===="; echo "LOG: $log"; exit "$2"; }
+finish() { echo; echo "Status:     $1"; echo "==== END ===="; echo "LOG: $log"; exec 1>&- 2>&-; wait "$tee_pid" 2>/dev/null; exit "$2"; }
 
 echo; echo "---- 1. Xray v$XRAY_VERSION ----"
 case "$(uname -m)" in
@@ -93,6 +100,7 @@ else
   echo "  client ID and path kept from the last run"
 fi
 id=$(sed -n 's/^ID=//p' "$state"); path=$(sed -n 's/^WPATH=//p' "$state")
+[ "$transport" = ws ] && path="${path}w"   # its own path, so the two transports can be two path-bound sites
 if [ "$transport" = ws ]; then
   stream='{"network": "ws", "wsSettings": {"path": "'"$path"'"}}'
 else
@@ -110,8 +118,9 @@ cat > "$dir/config.new.json" <<EOF
   "outbounds": [{"protocol": "freedom"}]
 }
 EOF
+cfg="$dir/config-$transport.json"
 if "$dir/xray" run -test -c "$dir/config.new.json" > "$dir/test.out" 2>&1; then
-  mv -f "$dir/config.new.json" "$dir/config.json"; echo "  config.json: valid (xray run -test), $transport on [$lip]:$lport"
+  mv -f "$dir/config.new.json" "$cfg"; echo "  $(basename "$cfg"): valid (xray run -test), $transport on [$lip]:$lport"
 else
   sed 's/^/  /' "$dir/test.out"; rm -f "$dir/config.new.json"; finish "FAILED (config test; old config kept)" 1
 fi
@@ -124,6 +133,35 @@ links="$HOME/vpn-links.txt"
 ( umask 077; touch "$links"; grep -v "#ALW-$transport\$" "$links" > "$links.new"; echo "$link" >> "$links.new" ) && mv -f "$links.new" "$links"
 echo "  written to $links (mode 600): vless://${id:0:4}...@$host:443 ... $transport  (copy it into the password manager)"
 
-echo; echo "---- 4. Website command (paste into the host's site settings, type User program) ----"
-echo "  $dir/xray run -c $dir/config.json"
+echo; echo "---- 4. The site's command (run.sh) ----"
+cat > "$dir/run.sh.new" <<'RUN'
+#!/bin/sh
+# run.sh - the web host's command for this entry (written by server/user-xray.sh v1.2): Xray when on; when the flag
+# file OFF exists next to it, a tiny responder answering 404 to every request (nothing is proxied); without Python
+# it exits, and the host answers 502. Address and port (both cases): the host's IP and PORT variables, else the values set up.
+d=$(cd "$(dirname "$0")" && pwd); t="${1:-xhttp}"
+ip="${IP:-@LIP@}"; port="${PORT:-@LPORT@}"
+if [ -f "$d/OFF" ]; then
+  py="${RUNSH_PYTHON:-python3}"
+  command -v "$py" > /dev/null 2>&1 || exit 1
+  exec "$py" -c '
+import http.server, socket, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def nf(self):
+        self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers()
+    do_GET = do_POST = do_HEAD = do_PUT = do_DELETE = do_OPTIONS = nf
+    def log_message(self, *a): pass
+class S(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_INET6 if ":" in sys.argv[1] else socket.AF_INET
+S((sys.argv[1], int(sys.argv[2])), H).serve_forever()
+' "$ip" "$port"
+fi
+# Xray listens where the host says too (IP, PORT), not only where it listened at setup (review 5)
+sed -e "s|\"listen\": \"@LIP@\", \"port\": @LPORT@,|\"listen\": \"$ip\", \"port\": $port,|" "$d/config-$t.json" > "$d/.run-$t.json" || exit 1
+exec "$d/xray" run -c "$d/.run-$t.json"
+RUN
+sed -e "s|@LIP@|$lip|" -e "s|@LPORT@|$lport|" "$dir/run.sh.new" > "$dir/run.sh" && chmod 700 "$dir/run.sh" && rm -f "$dir/run.sh.new"
+echo "  site command:  $dir/run.sh $transport"
+echo "  site address:  $host$path   (a site bound to this path; \"Exclude the path\" unticked)"
+echo "  on/off:        mac/alw-switch.sh on|off|status (flag file $dir/OFF)"
 finish DONE 0

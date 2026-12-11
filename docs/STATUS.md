@@ -127,6 +127,27 @@ Every passing variant: exit address C's, instagram 6/6, 20 MB complete (37-49 Mb
 web.whatsapp answer HTTP 400 through the tunnel). Three Vision variants (xray safari, sing-box chrome, sing-box safari)
 brought the tunnel up, showed C as exit and completed 20 MB, then every site timed out (L72). Monitor (test 3) not run.
 
+## Split routing: first check (2026-12-11)
+
+`mac/routes.sh` from the home line, router VPN paused (confirmed by the router's own mark): **YouTube unreachable**
+(youtube.com and www: no connection); **AWS**: aws.amazon.com no connection; signin, STS and S3 open TLS, then no data
+(the throttling pattern); the console's front page answers (a short redirect only). Russian controls reachable (ya.ru;
+gosuslugi.ru answers with Russia's own certificate: reachable, misjudged by v1.1, L86). The state file stays private.
+
+## Split routing on BERYL-150F (2026-12-11, plan R4)
+
+Pushed: split routing with one listed domain (the marker ifconfig.me), no Podkop list (`routes.sh` v1.5). Route check
+with the router's VPN on: **proven** that the router answers the Mac's lookups (its only resolver) and gives the listed
+name an address in Podkop's fake range (198.18.0.3); the listed marker failed its TLS handshake (into the VPN, server
+C dead: consistent). **R4 passed** (route-check v1.1, 09:57 UTC): the direct marker (checkip.amazonaws.com, not listed)
+showed the provider's address, so everything not listed goes direct; the listed marker was sent to a fake address that
+only Podkop's engine takes, so it went into the VPN path and failed at the dead server. api.ipify.org timed out from the
+home line (Cloudflare); route-check v1.2 tries several echoes and skips listed ones.
+**Through a server, 10:24 UTC:** BERYL-150F got the alwaysdata XHTTP link (`podkop-set.sh` v1.1, split routing kept);
+route-check v1.3: **ROUTED**: the listed marker came out at an alwaysdata IPv6 address (2a00:b6e0::/32, alwaysdata's
+published range), the direct marker at the provider's address. The routers' engine works through a web host's front
+from Russia, as proven locally (test-engine-front.sh). The fallback is for emergencies only (EMERGENCY-ALWAYSDATA.md).
+
 ## Shared HTTPS front (test, 2026-12-10)
 
 A one-off test on alwaysdata (whose rules forbid proxies; the user's own risk, not for use): VLESS + XHTTP

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Snake</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         font: 16px/1.4 system-ui, sans-serif; background: #f4f2ec; color: #1b1b1a; }
+  @media (prefers-color-scheme: dark) { body { background: #1b1b1a; color: #ecebe6; } }
+  h1 { font-size: 1.6rem; margin: .4rem 0; letter-spacing: .05em; }
+  #bar { display: flex; gap: 1.5rem; margin: .3rem 0 .6rem; font-variant-numeric: tabular-nums; }
+  canvas { border-radius: 6px; background: #2b3a2f; touch-action: none; max-width: 92vw; height: auto; }
+  #msg { margin: .6rem 0; min-height: 1.4em; text-align: center; }
+  #pad { display: grid; grid-template-columns: repeat(3, 3.4rem); gap: .4rem; margin-top: .4rem; }
+  #pad button { font-size: 1.3rem; padding: .5rem 0; border-radius: 8px; border: 1px solid #8884; background: #fff2; color: inherit; }
+  #pad .sp { visibility: hidden; }
+  small { opacity: .65; margin-top: .8rem; }
+</style>
+</head>
+<body>
+<h1>SNAKE</h1>
+<div id="bar"><span>Score <b id="score">0</b></span><span>Best <b id="best">0</b></span></div>
+<canvas id="c" width="400" height="400" aria-label="game field"></canvas>
+<div id="msg">Press an arrow key or Space to start</div>
+<div id="pad">
+  <button class="sp" tabindex="-1"></button><button data-d="up" aria-label="up">&#9650;</button><button class="sp" tabindex="-1"></button>
+  <button data-d="left" aria-label="left">&#9664;</button><button data-d="pause" aria-label="pause">&#10073;&#10073;</button><button data-d="right" aria-label="right">&#9654;</button>
+  <button class="sp" tabindex="-1"></button><button data-d="down" aria-label="down">&#9660;</button><button class="sp" tabindex="-1"></button>
+</div>
+<small>Arrows or WASD to steer, Space to pause. Everything runs in your browser.</small>
+<script>
+"use strict";
+// Snake: the whole game runs in this page. No request of any kind after loading; the best score stays in this browser.
+const N = 20, CELL = 20, DIRS = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]};
+const OPP = {up: "down", down: "up", left: "right", right: "left"};
+
+function newGame(rand) {
+  const s = {snake: [[10, 10], [9, 10], [8, 10]], dir: "right", next: "right", food: null, score: 0, over: false, rand: rand};
+  s.food = placeFood(s);
+  return s;
+}
+function placeFood(s) {
+  const free = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (!s.snake.some(p => p[0] === x && p[1] === y)) free.push([x, y]);
+  return free.length ? free[Math.floor(s.rand() * free.length)] : null;
+}
+function turn(s, d) { if (DIRS[d] && d !== OPP[s.dir]) s.next = d; }
+function step(s) {   // one tick; returns the state
+  if (s.over) return s;
+  s.dir = s.next;
+  const h = s.snake[0], v = DIRS[s.dir], nh = [h[0] + v[0], h[1] + v[1]];
+  const eats = s.food && nh[0] === s.food[0] && nh[1] === s.food[1];
+  const body = eats ? s.snake : s.snake.slice(0, -1);
+  if (nh[0] < 0 || nh[1] < 0 || nh[0] >= N || nh[1] >= N || body.some(p => p[0] === nh[0] && p[1] === nh[1])) {
+    s.over = true; return s;
+  }
+  s.snake = [nh].concat(body);
+  if (eats) { s.score += 1; s.food = placeFood(s); }
+  return s;
+}
+
+// self-test (?selftest): scripted moves, result in the page and the title
+function selftest() {
+  const r = [];
+  let s = newGame(() => 0); s.food = [12, 10];
+  step(s); step(s); r.push(["eats and grows", s.score === 1 && s.snake.length === 4]);
+  turn(s, "left"); r.push(["no reverse turn", s.next === "right"]);
+  turn(s, "up"); step(s); r.push(["turns", s.snake[0][0] === 12 && s.snake[0][1] === 9]);
+  s = newGame(() => 0); s.food = null; for (let i = 0; i < 12; i++) step(s);
+  r.push(["wall ends the game", s.over === true]);
+  s = newGame(() => 0); s.snake = [[5, 5], [5, 6], [6, 6], [6, 5], [6, 4]]; s.dir = s.next = "up"; s.food = null;
+  turn(s, "right"); step(s); r.push(["own body ends the game", s.over === true]);
+  const ok = r.every(x => x[1]);
+  const out = (ok ? "SELFTEST PASS" : "SELFTEST FAIL") + ": " + r.map(x => x[0] + (x[1] ? " ok" : " FAIL")).join(", ");
+  document.title = ok ? "SELFTEST PASS" : "SELFTEST FAIL";
+  document.getElementById("msg").textContent = out;
+  return ok;
+}
+
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best"), msg = document.getElementById("msg");
+let best = 0;
+try { best = parseInt(localStorage.getItem("snake.best") || "0", 10) || 0; } catch (e) { best = 0; }
+bestEl.textContent = best;
+let g = newGame(Math.random), running = false, timer = null;
+
+function draw() {
+  cx.fillStyle = "#2b3a2f"; cx.fillRect(0, 0, cv.width, cv.height);
+  if (g.food) { cx.fillStyle = "#e4572e"; cx.beginPath();
+    cx.arc(g.food[0] * CELL + CELL / 2, g.food[1] * CELL + CELL / 2, CELL / 2 - 2, 0, 2 * Math.PI); cx.fill(); }
+  g.snake.forEach((p, i) => { cx.fillStyle = i ? "#9bc53d" : "#c3e88d"; cx.fillRect(p[0] * CELL + 1, p[1] * CELL + 1, CELL - 2, CELL - 2); });
+  scoreEl.textContent = g.score;
+}
+function speed() { return Math.max(60, 140 - g.score * 4); }
+function tick() {
+  step(g); draw();
+  if (g.over) {
+    running = false; clearTimeout(timer);
+    if (g.score > best) { best = g.score; bestEl.textContent = best; try { localStorage.setItem("snake.best", String(best)); } catch (e) {} }
+    msg.textContent = "Game over: " + g.score + ". Space or a direction to play again";
+    return;
+  }
+  timer = setTimeout(tick, speed());
+}
+function start() { if (g.over) g = newGame(Math.random); if (!running) { running = true; msg.textContent = ""; timer = setTimeout(tick, speed()); } }
+function pause() { if (running) { running = false; clearTimeout(timer); msg.textContent = "Paused: Space to go on"; } else start(); }
+function input(d) { if (d === "pause") { pause(); return; } if (g.over) { g = newGame(Math.random); } turn(g, d); start(); }
+
+const KEYS = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right", " ": "pause"};
+document.addEventListener("keydown", e => { const d = KEYS[e.key]; if (d) { e.preventDefault(); input(d); } });
+document.querySelectorAll("#pad button[data-d]").forEach(b => b.addEventListener("click", () => input(b.dataset.d)));
+let t0 = null;
+cv.addEventListener("touchstart", e => { t0 = e.touches[0]; }, {passive: true});
+cv.addEventListener("touchend", e => {
+  if (!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY; t0 = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) { pause(); return; }
+  input(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+});
+draw();
+if (location.search.indexOf("selftest") >= 0) selftest();
+</script>
+</body>
+</html>

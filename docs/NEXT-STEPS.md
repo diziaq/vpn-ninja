@@ -13,10 +13,11 @@ Items marked **BUILD** need new code; follow `CLAUDE.md` (conventions, privacy, 
 0. **Split routing on the routers (D-30)**: built 2026-12-10 (`mac/routes.sh`, `router/podkop-lists.sh`, docs/ROUTES.md; tested in stubs and the OpenWrt container). Next: check the seed list from the home line, push to BERYL-150F, prove a listed site goes through and a Russian one direct. Not built: excluding the work laptop as a device (`routing_excluded_ips`). Server C's address is blocked from Russia since 2026-12-10 (STATUS); its links need a new address or another server first.
 0a. **Clients without Russian services in the VPN (D-30, L83)**: change V2RAYN-MACOS (no V4-Global) and PHONE to routing
    that keeps Russian services direct (or their browser versions without the VPN); needs a tested rule set.
-0b. **Fix `tools/test/test-smoke-links.sh`** (found 2026-12-10): its "pass" case fails: the tunnels come up, but the
-   throwaway Xray server refuses the test download from `host.docker.internal` (a private address; newer Xray blocks private
-   targets by default, as seen in `test-user-xray.sh`). Give the test server a routing rule that allows it, or serve the file
-   from a public test address. Not caused by `lib-links.sh` v1.1.
+0b. **Make `tools/test/test-smoke-links.sh` self-contained** (found 2026-12-10, corrected 2026-12-11): its "pass" cases
+   fail, differently on different networks (tunnel up but no download; no tunnel), because its throwaway Reality server
+   needs a real camouflage site on the internet (www.microsoft.com). The earlier note blamed Xray refusing private targets:
+   wrong, the test server already allows Docker's host range (finalRules). Fix: a local TLS server (nginx in Docker, as in
+   `test-engine-front.sh`) as the camouflage target. The other cases and the link library's own tests pass.
 1. **Server B** (Webdock, D-21; runbook [NEW-SERVER.md](NEW-SERVER.md)): the top priority. C is the only server; one
    blocked address or a camouflage failure (C, 2026-12-05) cuts everything. Then: B from Russia with the Python probe
    (`probe/`, D-26; on Windows its first run is also the Windows test), then B's Vision link next to C's in Podkop on

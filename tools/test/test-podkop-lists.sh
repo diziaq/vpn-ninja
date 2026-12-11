@@ -54,12 +54,16 @@ run '--apply --domains "d.example"'; st "APPLIED" "paused: APPLIED"
 [ "$(restarts)" = 2 ] && grep -q "paused by the MODE switch" "$out" && ok "paused: written, not restarted" || bad "paused: restarts $(restarts)"
 run --show; grep -q '^PAUSED yes' "$out" && ok "show: paused" || bad "show paused"
 ict 'rm -f /etc/mode-switch.paused'
+run '--apply --domains ""'; st "APPLIED (0 domains" "an empty list: APPLIED with 0 domains (review 3)"
+[ ! -s "$(ict 'cat /etc/podkop/vpn-domains.lst' > /dev/null; echo)" ] && [ -z "$(ict 'cat /etc/podkop/vpn-domains.lst')" ] && ok "an empty list: the file is empty" || bad "empty list file: $(ict 'cat /etc/podkop/vpn-domains.lst')"
 
 ict 'ln -sf 1 /overlay/.fs_state'
 run '--apply --domains "e.example"'; st "REFUSED (storage not ready)" "storage not ready: refused"
 ict 'ln -sf 2 /overlay/.fs_state; uci set podkop.main.proxy_string=x'
 run '--apply --domains "e.example"'; st "REFUSED (unsaved changes)" "unsaved changes: refused"
 ict 'uci revert podkop'
+run '--apply --domains "aws a2z.com"'; st "APPLIED (2 domains" "a one-label suffix (aws) accepted"
+run '--apply --domains "a..b"'; [ "$(cat "$rcf")" = 2 ] && ok "a malformed domain (a..b): exit 2" || bad "a..b: rc $(cat "$rcf")"
 run '--apply --domains "Bad_Domain"'; [ "$(cat "$rcf")" = 2 ] && ok "bad domain: exit 2" || bad "bad domain: rc $(cat "$rcf")"
 run '--frobnicate'; [ "$(cat "$rcf")" = 2 ] && ok "unknown option: exit 2" || bad "unknown option"
 echo; [ "$fails" -eq 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

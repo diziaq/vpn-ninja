@@ -32,3 +32,5 @@
 2606:4700:4700::1001 # Cloudflare public DNS (IPv6, second)
 ::1           # IPv6 loopback
 fdfe:dcba:9876::/48 # the TUN address sing-box documents and mac/vless-to-singbox.sh uses (a private range, not ours)
+198.18.       # Podkop's fake address range 198.18.0.0/15 (benchmarking range, RFC 2544; mac/route-check.sh)
+10.77.0.     # the router's own LAN range 10.77.0.0/24 (documented throughout; device examples in router/exclude-device.sh)

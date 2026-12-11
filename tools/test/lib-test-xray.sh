@@ -12,7 +12,7 @@ xs_cid=""; xs_uuid=""; xs_pub=""
 xs_start() {   # VISION_PORT XHTTP_PORT -> container running, $tmp/links.txt with a Vision and an XHTTP link
   local zip keys priv
   docker info >/dev/null 2>&1 || { echo "error: Docker is not running" >&2; exit 3; }
-  zip=$(find "$root/.private/work/downloads" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
+  zip=$(find "${VPN_DOWNLOADS:-$root/.private/work/downloads}" -maxdepth 2 -name 'Xray-linux-arm64-v8a.zip' | sort | tail -n 1)
   [[ -n "$zip" ]] || { echo "error: no Xray-linux-arm64-v8a.zip under .private/work/downloads" >&2; exit 3; }
   unzip -q -o "$zip" xray -d "$tmp/srv"
   xs_cid=$(docker run -d --label vpn-ninja-test=1 -p "127.0.0.1:$1:443" -p "127.0.0.1:$2:8443" openwrt/rootfs:aarch64_generic-25.12.6 sleep 3600)

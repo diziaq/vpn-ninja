@@ -6,6 +6,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 script="$root/mac/check-server.sh"
 tmp=$(mktemp -d) || { echo "error: mktemp failed" >&2; exit 2; }
+export VPN_SSH_SESSION_DIR="$tmp/sess"   # the session connection folder (lib-ssh-session.sh), not the real /tmp
 touch "$tmp/key"   # a stand-in key file: --key must name an existing file
 trap 'rm -rf -- "$tmp"' EXIT
 fails=0

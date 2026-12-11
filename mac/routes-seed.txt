@@ -3,7 +3,8 @@
 # YouTube also comes as Podkop's maintained list "youtube" (--community), which covers its video servers.
 youtube.com
 www.youtube.com
-# AWS web console and command line (personal accounts only: see docs/ROUTES.md, work traffic never via the VPN)
+# AWS web console and command line (personal accounts only: see docs/ROUTES.md, work traffic never via the VPN).
+# All of AWS goes through the VPN even where reachable (user, 2026-12-11): bash mac/routes.sh --set vpn --file mac/routes-aws.txt ...
 console.aws.amazon.com
 signin.aws.amazon.com
 aws.amazon.com

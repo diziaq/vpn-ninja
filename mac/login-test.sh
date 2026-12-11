@@ -20,6 +20,7 @@ vpn_ssh_params
 p_def want --password req enum:on\|off - "expected password login over SSH: on (you type it once) or off (nothing to type)"
 p_parse "$@"
 p_complete
+VPN_SSH_NO_REUSE=1   # a login test: every login fresh, never a reused connection (lib-ssh.sh v2.1)
 vpn_ssh_setup
 stamp=$(date -u +%Y%m%d-%H%M%S)
 mkdir -p -- "$VPN_LOG_DIR"

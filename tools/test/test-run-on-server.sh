@@ -7,6 +7,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 runner="$root/mac/run-on-server.sh"
 tmp=$(mktemp -d) || { echo "error: mktemp failed" >&2; exit 2; }
+export VPN_SSH_SESSION_DIR="$tmp/sess"   # the session connection folder (lib-ssh-session.sh), not the real /tmp
 trap 'rm -rf -- "$tmp"' EXIT
 touch "$tmp/key"   # stand-in key file
 fails=0

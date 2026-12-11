@@ -1,0 +1,23 @@
+# All of AWS through the VPN (user, 2026-12-11), for mac/routes.sh --set vpn --file mac/routes-aws.txt.
+# Podkop matches these as domain suffixes: each covers every name ending in it. Source: AWS's own list of console
+# domain suffixes (docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/troubleshooting.html, read 2026-12-11; "not
+# exhaustive and can change") and the sign-in allow list (docs.aws.amazon.com/signin/latest/userguide/allowlist-domains.html).
+amazonaws.com
+# every AWS API endpoint in every region, the command line's tokens (sts, sso, oidc) included
+aws.amazon.com
+# the web console and sign-in
+awsstatic.com
+# the console's files
+awsapps.com
+# single sign-on portals (IAM Identity Center)
+a2z.com
+# console parts (*.console.aws.a2z.com)
+aws
+# AWS's own top-level domain: <region>.signin.aws, api.aws
+aws.com
+aws.dev
+awscloud.com
+awsplayer.com
+# Left out on purpose (shared with unrelated sites, would add volume): amazon.com (Amazon's shop too), cloudfront.net
+# (a CDN for many sites), live-video.net (video streams). Add one only if the console breaks without it:
+#   bash mac/routes.sh --set vpn --site cloudfront.net ...

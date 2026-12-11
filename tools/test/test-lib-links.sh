@@ -26,4 +26,6 @@ links_parse "vless://$id@192.0.2.7:443?security=reality&sni=a&pbk=AAAA#r" && lin
 links_parse "vless://$id@acc.example.net:443?security=tls&sni=acc.example.net#t" && links_supported && ok "supported: plain TLS" || bad "supported: tls"
 links_parse "vless://$id@192.0.2.7:443?security=none#n" && ! links_supported && ok "not supported: no security" || bad "supported: none"
 links_parse "vless://$id@192.0.2.7:443?security=reality&sni=a#k" && ! links_supported && ok "not supported: Reality without a key" || bad "supported: reality no key"
+check ws "vless://$id@acc.example.net:443?encryption=none&security=tls&sni=acc.example.net&fp=chrome&type=ws&host=acc.example.net&path=%2Fabcw#w" tls
+grep -q '"network": "ws", "wsSettings": {"path": "/abcw", "headers": {"Host": "acc.example.net"}}' "$tmp/ws.json" && ok "ws: WebSocket path and Host header" || bad "ws: $(grep -o '"network[^}]*}' "$tmp/ws.json")"
 echo; [ "$fails" -eq 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

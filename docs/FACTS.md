@@ -101,6 +101,30 @@ Terms: [glossary](GLOSSARY.md).
   Back4App Containers (Docker, 256 MB, 100 GB/month, no card), Northflank (card), Google Cloud Run (big cloud; 1 GiB
   free egress). Each has general wording that could be read against it; none tested from Russia. Glitch closed 2025-07.
 
+- Free fronts, second survey (plan S1, 2026-12-11; a sub-agent's reading of official pages, quotes there, UNVERIFIED
+  where marked). Ranked by technical fit, then rules: 1. **Back4App Containers** (no card, 0.25 CPU, 256 MB, 100 GB;
+  "now fully supports WebSockets"; sleep and timeout not stated; no proxy clause, only "circumvent any technological
+  measure ... of Back4app or any other third party"); 2. **Fly.io** (*.fly.dev; "No proxy idle timeout", autostop can
+  be off; card for the $5 monthly allowance; rules only "proxying spam"); 3. **Uberspace** (DE; shell, any binary,
+  WebSockets, idle HTTP closed after 3 min; first month free, then pay what you choose); 4. Northflank (card; *.code.run
+  once flagged by Safe Browsing); 5. Scalingo (30-day trial); 6. Sliplane (48-h demo); 7. Red Hat Developer Sandbox (30
+  days, pods deleted every 12 h). Forbid VPN/proxy in so many words: Clever Cloud, Zerops, Upsun, SnapDeploy (no
+  WebSockets on free either). Dropped (no fit): DomCloud, Choreo, Okteto, Wasmer Edge, Sevalla, Adaptable, Cyclic,
+  InfinityFree, x10hosting, HelioHost, CT8.pl (registration full). No source found that any of them is blocked in Russia.
+
+- Routers and web-host fronts (2026-12-11, `tools/test/test-engine-front.sh`, local imitation: nginx with TLS forwarding
+  plain HTTP to Xray): Podkop 0.7.24 hands XHTTP links to podkop-engine's own `tools decode-link` (r11+; ours
+  1.14.6-pdk-r30) and builds WebSocket itself; the engine reached Xray through the TLS front with XHTTP packet-up,
+  XHTTP auto and WebSocket. So the alwaysdata XHTTP link (proven from Russia with Xray, 2026-12-10) can serve the
+  routers as one link (`router/podkop-set.sh` v1.1); Podkop's automatic switch-over (URLTest) still does not take XHTTP.
+  Not proven: alwaysdata's own front passing WebSocket.
+
+- Podkop 0.7.24 (its source at tag 0.7.24, commit da8bd40, read 2026-12-11): `main.local_domain_lists` names plain files,
+  one domain per line (`podkop/files/usr/bin/podkop` configure_local_domain_lists), imported as sing-box `domain_suffix`
+  rules (`usr/lib/rulesets.sh`), each line checked by `is_domain` (one label allowed, so `aws` is valid); maintained lists
+  in `COMMUNITY_SERVICES` include youtube, russia_inside, cloudfront, discord, meta, telegram; `settings.routing_excluded_ips`
+  excludes devices by their LAN address (commented in the shipped config). What router/podkop-lists.sh relies on.
+
 ## Hardware
 
 - GL-MT3000 Beryl AX: MediaTek MT7981B dual-core, 512 MB RAM, Wi-Fi 6, 2.5G WAN + 1G LAN, USB 3.0,

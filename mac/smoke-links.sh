@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2329  # parameters are set by p_def/p_complete (lib/params.sh), link fields by links_parse; trap handlers
-# smoke-links.sh v1.1 - a quick check (under 2 minutes in every case) of every vless:// link of a file: is the full
+# smoke-links.sh v1.2 - a quick check (under 2 minutes in every case) of every vless:// link of a file: is the full
 # test (diagnose-links.sh) worth running from this network?
 #
 # Per link: TCP connect to the port (1 try, 5 s); one tunnel with Xray, fingerprint firefox (the one the router uses),
@@ -15,11 +15,12 @@
 # Client programs: as diagnose-links.sh (--bin-dir with release archives and SHA256SUMS, or v2rayN's bin folder).
 # Works with the bash macOS ships (3.2) and built-in tools (curl, nc, unzip, tar, perl).
 # Usage:  bash mac/smoke-links.sh [--links] links.txt --bin-dir DIR --log-dir DIR [--probe-url URL] [--budget 110]
+# v1.2: a TLS link is tested with its own fingerprint (what the router uses), a Reality link with firefox as before.
 # v1.1: also links with plain TLS (security=tls, e.g. behind a web host's HTTPS), 2026-12-10.
 # Exit: 0 GO, 1 PARTIAL, 4 STOP, 2 wrong usage, 3 programs missing, 143 stopped by the watchdog or a signal.
 set -u
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 # shellcheck source=lib/params.sh
 . "$root/lib/params.sh"
@@ -76,7 +77,8 @@ smoke_tunnel() {   # $1 client -> one result line; returns 0 when the tunnel car
   local port cfg end up=0 ip r note
   end=$(( $(date +%s) + TUNNEL_CAP )); [ "$end" -gt "$deadline" ] && end=$deadline
   port=$(links_free_port 21200); cfg="$work/c.json"
-  ( umask 077; if [ "$1" = xray ]; then links_xray_config "$port" "$FP"; else links_singbox_config "$port" "$FP"; fi > "$cfg" )
+  fp="$FP"; [ "$lsec" = tls ] && fp="${lfp:-chrome}"   # a TLS front: the link's own fingerprint, as the router keeps it (podkop-set.sh v1.1)
+  ( umask 077; if [ "$1" = xray ]; then links_xray_config "$port" "$fp"; else links_singbox_config "$port" "$fp"; fi > "$cfg" )
   if [ "$1" = xray ]; then "$xray" run -c "$cfg" > "$work/client.log" 2>&1 & else "$singbox" run -c "$cfg" > "$work/client.log" 2>&1 & fi
   pid=$!
   while [ "$(date +%s)" -lt "$end" ]; do
@@ -86,7 +88,7 @@ smoke_tunnel() {   # $1 client -> one result line; returns 0 when the tunnel car
   rm -f "$cfg"
   if [ "$up" -ne 1 ]; then
     r=$(links_client_reason "$work/client.log"); kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; pid=""
-    say "     FAIL  $1 fp=$FP: no tunnel within ${TUNNEL_CAP} s${r:+ ($r)}"; return 1
+    say "     FAIL  $1 fp=${fp:-$FP}: no tunnel within ${TUNNEL_CAP} s${r:+ ($r)}"; return 1
   fi
   ip=$(curl -s --max-time "$(left "$end")" -x "socks5h://127.0.0.1:$port" https://api.ipify.org 2>/dev/null) || ip=""
   note=""; [ -n "$ip" ] && [ "$ip" = "$lhostaddr" ] && note=" (= server)"
@@ -97,10 +99,10 @@ smoke_tunnel() {   # $1 client -> one result line; returns 0 when the tunnel car
   # shellcheck disable=SC2086  # split curl's three fields on purpose
   set -- "$1" ${r:-000 0 0}
   if { [ "$2" = 200 ] || [ "$2" = 206 ]; } && [ "${3%.*}" -eq "$BYTES" ]; then
-    say "$(printf '     OK    %s fp=%s: exit %s%s, 1 MB at %.1f Mbit/s' "$1" "$FP" "${ip:-?}" "$note" "$(echo "${4%.*} * 8 / 1000000" | bc -l)")"
+    say "$(printf '     OK    %s fp=%s: exit %s%s, 1 MB at %.1f Mbit/s' "$1" "${fp:-$FP}" "${ip:-?}" "$note" "$(echo "${4%.*} * 8 / 1000000" | bc -l)")"
     return 0
   fi
-  say "     FAIL  $1 fp=$FP: tunnel up (exit ${ip:-?}$note) but the 1 MB download stopped at ${3%.*} bytes (HTTP $2) within ${TUNNEL_CAP} s"
+  say "     FAIL  $1 fp=${fp:-$FP}: tunnel up (exit ${ip:-?}$note) but the 1 MB download stopped at ${3%.*} bytes (HTTP $2) within ${TUNNEL_CAP} s"
   return 1
 }
 

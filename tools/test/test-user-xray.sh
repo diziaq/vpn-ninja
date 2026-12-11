@@ -35,8 +35,8 @@ grep -q "$id1" ~/logs/EVIDENCE-user-xray-* && bad "client ID in the log" || ok "
 grep -q "type=xhttp" ~/vpn-links.txt && grep -q "mode=packet-up" ~/vpn-links.txt && grep -q "security=tls" ~/vpn-links.txt && ok "xhttp link with TLS" || bad "link: $(cut -c1-40 ~/vpn-links.txt)"
 
 through() {   # network -> traffic through the server works
-  ~/xray/xray run -c ~/xray/config.json > srv.log 2>&1 & s=$!
-  if [ "$1" = ws ]; then st='{"network":"ws","wsSettings":{"path":"'"$path"'"}}'; else st='{"network":"xhttp","xhttpSettings":{"path":"'"$path"'","mode":"packet-up"}}'; fi
+  ~/xray/run.sh "$1" > srv.log 2>&1 & s=$!   # the site's command, as the web host runs it
+  if [ "$1" = ws ]; then st='{"network":"ws","wsSettings":{"path":"'"${path}w"'"}}'; else st='{"network":"xhttp","xhttpSettings":{"path":"'"$path"'","mode":"packet-up"}}'; fi
   cat > cli.json <<EOF
 {"inbounds":[{"listen":"127.0.0.1","port":10808,"protocol":"socks"}],
  "outbounds":[{"protocol":"vless","settings":{"vnext":[{"address":"127.0.0.1","port":8100,"users":[{"id":"$(sed -n 's/^ID=//p' ~/xray/client.env)","encryption":"none"}]}]},"streamSettings":$st}]}
@@ -53,7 +53,23 @@ through xhttp && ok "traffic through the server (xhttp, packet-up)" || bad "xhtt
 run > out2 2>&1; [ "$(sed -n 's/^ID=//p' ~/xray/client.env)" = "$id1" ] && grep -q "already there" out2 && ok "second run keeps the ID and Xray" || bad "second run"
 run --transport ws > out3 2>&1 && grep -q "type=ws" ~/vpn-links.txt && ok "ws run DONE, ws link added" || bad "ws run: $(tail -n 3 out3)"
 [ "$(grep -c '^vless://' ~/vpn-links.txt)" = 2 ] && ok "one link per transport" || bad "links: $(grep -c vless ~/vpn-links.txt)"
-through ws && ok "traffic through the server (ws)" || bad "ws traffic: $(tail -n 3 srv.log cli.log)"
+through ws && ok "traffic through the server (ws, its own path)" || bad "ws traffic: $(tail -n 3 srv.log cli.log)"
+grep -q "site command:  $HOME/xray/run.sh ws" out3 && grep -q "site address:  acc.example.net${path}w" out3 && ok "run.sh command and path-bound address printed" || bad "printed: $(grep site out3)"
+# off: the flag file makes run.sh answer 404 to everything, and no Xray runs
+touch ~/xray/OFF; ~/xray/run.sh xhttp > off.log 2>&1 & o=$!; sleep 2
+code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 -X POST "http://127.0.0.1:8100$path/abc" || true)
+[ "$code" = 404 ] && ok "off: 404 to a request on the secret path" || bad "off: HTTP $code ($(cat off.log))"
+pgrep -x xray > /dev/null && bad "off: an Xray process runs" || ok "off: no Xray process"
+kill "$o" 2>/dev/null; wait "$o" 2>/dev/null
+RUNSH_PYTHON=no-such-python ~/xray/run.sh xhttp > /dev/null 2>&1; [ $? -eq 1 ] && ok "off without Python: run.sh exits (the host then answers 502)" || bad "off without Python"
+rm -f ~/xray/OFF
+# the host's PORT wins over the port given at setup, for Xray too (review 5)
+PORT=8199 ~/xray/run.sh xhttp > port.log 2>&1 & q=$!; sleep 2
+c2=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "http://127.0.0.1:8199$path" || true)
+kill "$q" 2>/dev/null; wait "$q" 2>/dev/null
+[ "$c2" != 000 ] && grep -q '"port": 8199,' ~/xray/.run-xhttp.json && ok "run.sh: Xray listens on the host's PORT (8199, HTTP $c2)" || bad "PORT: HTTP $c2 ($(tail -n 2 port.log))"
+grep -q "^Status:     DONE" out1 && grep -q "^==== END ====" out1 && ok "the last lines arrive (tee waited for)" || bad "last lines missing"
+through xhttp && ok "on again: traffic through the server" || bad "on again: $(tail -n 3 srv.log cli.log)"
 run --new > out4 2>&1; [ "$(sed -n 's/^ID=//p' ~/xray/client.env)" != "$id1" ] && ok "--new makes a new ID" || bad "--new"
 bash bin/user-xray.sh --host acc.example.net --listen-ip 127.0.0.1 --listen-port 99999 --log-dir ~/logs < /dev/null > out5 2>&1
 [ $? -eq 2 ] && ok "bad port: exit 2" || bad "bad port: $(tail -n 2 out5)"

@@ -6,7 +6,8 @@
 # wan-mac.sh v2.0: show, set in any form, factory, restore (newest or line N), a history of 10, refusals, install.
 # mode-switch.sh: learn, pause and resume once each, install and remove idempotent, a foreign handler refused.
 # perf.sh: processor, radio, channel load, a device; snapshot.sh: read-only, anomaly; cleanup.sh: list, apply, settings untouched.
-# podkop-set.sh: apply (link hidden, fp=firefox), second run unchanged, bad links refused, DNS fallback, paused.
+# podkop-set.sh: apply (link hidden, fp=firefox), second run unchanged, bad links refused, DNS fallback, paused; v1.1:
+# a TLS link (XHTTP/WS) accepted, split routing kept, --routing everything.
 # wifi.sh: check of a fresh config, apply (key hidden, never in the output), short key, storage not ready, CN, --ssid, --width.
 # uplink.sh: ONLINE, NO WAN ADDRESS, NO INTERNET, a WAN/LAN range clash (ifstatus, ping, nslookup stubbed).
 # Cases: state READY / NOT READY with an unclean last start, root password not set; set-lan refuses while the storage
@@ -17,6 +18,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 img=openwrt/rootfs:aarch64_generic-25.12.6
 tmp=$(mktemp -d) || exit 2
+export VPN_SSH_SESSION_DIR="$tmp/sess"   # the session connection folder (lib-ssh-session.sh), not the real /tmp
 cid=""
 cleanup() { [[ -n "$cid" ]] && docker rm -f "$cid" >/dev/null 2>&1; rm -rf -- "$tmp"; true; }
 trap cleanup EXIT
@@ -609,9 +611,9 @@ plink 8443 | pset pb2
 plink 443 tls | pset pb3
 plink 443 reality '&fp=chrome' | sed 's/pbk=PBKtest_-x&//' | pset pb4
 [[ "$(cat "$tmp/pb1.rc")" -eq 1 ]] && has pb1 'REFUSED: link \(not a vless:// link\)' && [[ "$(cat "$tmp/pb2.rc")" -eq 1 ]] && has pb2 'REFUSED: link \(port 8443, not 443' \
-  && [[ "$(cat "$tmp/pb3.rc")" -eq 1 ]] && has pb3 'no security=reality' && [[ "$(cat "$tmp/pb4.rc")" -eq 1 ]] && has pb4 'no pbk=' \
+  && [[ "$(cat "$tmp/pb3.rc")" -eq 1 ]] && has pb3 'a TLS link must be type=xhttp or type=ws' && [[ "$(cat "$tmp/pb4.rc")" -eq 1 ]] && has pb4 'no pbk=' \
   && inct 'cmp -s /etc/config/podkop /tmp/podkop.keep' && [[ -z "$(pcalls)" ]] && ! grep -qE "$pu|PBKtest" "$tmp"/pb[1-4].out \
-  && ok "podkop-set: not vless, port 8443, no reality, no pbk: refused, nothing changed, no restart, link not shown" || { bad "podkop-set refusals"; cat "$tmp"/pb[1-4].out; }
+  && ok "podkop-set: not vless, port 8443, TLS without xhttp/ws, no pbk: refused, nothing changed, no restart, link not shown" || { bad "podkop-set refusals"; cat "$tmp"/pb[1-4].out; }
 inct 'rm -f /tmp/podkop.calls'
 plink | pset ps3 --dns-type udp --dns-server 77.88.8.8
 [[ "$(cat "$tmp/ps3.rc")" -eq 0 ]] && has ps3 'Status: +APPLIED' && [[ "$(pcfg settings.dns_type)" == udp ]] && [[ "$(pcfg settings.dns_server)" == 77.88.8.8 ]] && [[ "$(pcalls)" == "restart " ]] \
@@ -632,6 +634,21 @@ plink | pset ps7
 [[ "$(cat "$tmp/ps7.rc")" -eq 0 ]] && has ps7 'APPLIED, Podkop paused by the MODE switch' && [[ -z "$(pcalls)" ]] && [[ "$(pcfg main.fully_routed_ips)" == 10.77.0.0/24 ]] \
   && ok "podkop-set while paused by the MODE switch: saved, Podkop not started" || { bad "podkop-set paused (calls $(pcalls))"; cat "$tmp/ps7.out"; }
 inct 'rm -f /etc/mode-switch.paused'
+# v1.1: a link behind a web host's HTTPS front (TLS, XHTTP or WebSocket) is accepted with its fingerprint kept; split
+# routing set by podkop-lists.sh is kept; --routing everything goes back to everything through the link.
+tlink() { printf 'vl%s://%s@acc.example.net:443?encryption=none&security=tls&sni=acc.example.net&fp=chrome&type=%s&host=acc.example.net%s#ALW\n' ess "$pu" "${1:-xhttp}" "${2-&path=%2Fabc&mode=packet-up}"; }
+tlink | pset ps8
+[[ "$(pcfg main.proxy_string)" == "$(tlink)" ]] && has ps8 'fingerprint \(chrome\) is kept' && ! grep -qE "$pu|vless://" "$tmp/ps8.out" \
+  && ok "podkop-set v1.1: a TLS+XHTTP link (web host front) accepted, fingerprint kept, link not shown" || { bad "podkop-set tls link"; cat "$tmp/ps8.out"; }
+tlink ws '' | pset ps9
+[[ "$(cat "$tmp/ps9.rc")" -eq 1 ]] && has ps9 'no path=' && ok "podkop-set v1.1: a TLS link without path= refused" || { bad "podkop-set tls no path"; cat "$tmp/ps9.out"; }
+inct 'uci -q delete podkop.main.fully_routed_ips; uci -q delete podkop.main.community_lists; uci add_list podkop.main.community_lists=youtube; uci -q delete podkop.main.local_domain_lists; uci add_list podkop.main.local_domain_lists=/etc/podkop/vpn-domains.lst; uci commit podkop'
+plink | pset ps10
+[[ -z "$(pcfg main.fully_routed_ips)" ]] && [[ "$(pcfg main.community_lists)" == youtube ]] && has ps10 'split routing kept' \
+  && ok "podkop-set v1.1: split routing (podkop-lists.sh) kept when the link changes" || { bad "podkop-set split kept ($(pcfg main.fully_routed_ips))"; cat "$tmp/ps10.out"; }
+plink | pset ps11 --routing everything
+[[ "$(pcfg main.fully_routed_ips)" == 10.77.0.0/24 ]] && [[ -z "$(pcfg main.community_lists)" ]] \
+  && ok "podkop-set v1.1: --routing everything goes back to everything through the link" || { bad "podkop-set routing everything"; cat "$tmp/ps11.out"; }
 inct 'rm -f /etc/init.d/podkop /usr/bin/podkop /tmp/podkop.calls /tmp/podkop.enabled /tmp/podkop.keep'
 
 # run-on-router.sh with a stub ssh: the copy reads stdin into a file, the run executes it locally with sh
@@ -641,6 +658,7 @@ cat > "$tmp/bin/ssh" <<EOF
 echo "ssh \$*" >> "$tmp/ssh.calls"
 for a in "\$@"; do last="\$a"; done
 case "\$*" in *" -O exit "*) exit 0 ;; esac
+case "\$*" in *" -tt "*) [ -t 0 ] || { echo "Shared connection to 192.168.1.1 closed." >&2; exit 255; } ;; esac   # as real ssh did (2026-12-11): a forced terminal without one ends the session
 case "\${FAKE_COPY_FAIL:-}" in
   hostkey) case "\$last" in cat*) printf '@@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @@@\nHost key verification failed.\n' >&2; exit 255 ;; esac ;;
   denied) case "\$last" in cat*) echo "root@192.168.1.1: Permission denied (publickey,password)." >&2; exit 255 ;; esac ;;
@@ -688,9 +706,9 @@ rc=0; VPN_SSH_CONTROL_DIR="$tmp/ctl" PATH="$tmp/bin:$PATH" bash "$root/mac/run-o
   && grep -q 'ControlPersist=1h' "$tmp/ssh.calls" && grep -q 'shared connection of the caller' "$(find "$tmp/logs5" -name 'EVIDENCE-*' | head -n 1)" \
   && ok "run-on-router with VPN_SSH_CONTROL_DIR: every call through <dir>/%h, the connection left open; the needed helper copied and run" || { bad "run-on-router shared (exit $rc)"; cat "$tmp/r5.out" "$tmp/ssh.calls"; }
 : > "$tmp/ssh.calls"
-rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs6" < /dev/null > /dev/null 2>&1 || rc=$?
-[[ "$rc" -eq 3 ]] && ! grep -q '%h' "$tmp/ssh.calls" && grep -q 'ControlPersist=120' "$tmp/ssh.calls" && grep -q -- '-O exit' "$tmp/ssh.calls" \
-  && ok "run-on-router without the variable: its own connection, closed at the end (as before)" || { bad "run-on-router own connection"; cat "$tmp/ssh.calls"; }
+rc=0; VPN_SSH_SESSION_DIR="$tmp/sess" PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs6" < /dev/null > /dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 3 ]] && [[ "$(grep -c "ControlPath=$tmp/sess/%C" "$tmp/ssh.calls")" -eq 2 ]] && grep -q 'ControlPersist=30m' "$tmp/ssh.calls" && ! grep -q -- '-O exit' "$tmp/ssh.calls" \
+  && ok "run-on-router v1.5 without the variable: the session's connection, left open for the next script (one password per session)" || { bad "run-on-router session connection"; cat "$tmp/ssh.calls"; }
 rc=0; VPN_SSH_CONTROL_DIR="$tmp/nope" PATH="$tmp/bin:$PATH" bash "$root/mac/run-on-router.sh" --router 10.77.0.1 --script "router/.test-$$/hello.sh" --log-dir "$tmp/logs7" < /dev/null > /dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] && ok "run-on-router: VPN_SSH_CONTROL_DIR naming no folder is refused (exit 2)" || bad "run-on-router bad control dir (exit $rc)"
 
@@ -707,8 +725,8 @@ rc=0; VPN_SSH_CONTROL_DIR="$tmp/ctl" PATH="$tmp/bin:$PATH" bash "$root/mac/route
   && ok "router-kit-install with VPN_SSH_CONTROL_DIR: ssh, scp and the install share the caller's connection" || { bad "router-kit-install shared (exit $rc)"; cat "$tmp/ki3.out" "$tmp/ssh.calls"; }
 : > "$tmp/ssh.calls"
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/router-kit-install.sh" --kit "$tmp/kit" --log-dir "$tmp/klogs" < /dev/null > "$tmp/ki4.out" 2>&1 || rc=$?
-grep -q '^scp -O -r -o ConnectTimeout=8 ' "$tmp/ssh.calls" && ! grep -q 'ControlPath' <(grep '^scp\|rm -rf /tmp/kit' "$tmp/ssh.calls") \
-  && ok "router-kit-install without the variable: plain ssh and scp (as before)" || { bad "router-kit-install plain"; cat "$tmp/ssh.calls"; }
+grep -q "^scp -O -r -o ConnectTimeout=8 .*ControlPath=$tmp/sess/%C" "$tmp/ssh.calls" && grep -q "ControlPath=$tmp/sess/%C.*rm -rf /tmp/kit" "$tmp/ssh.calls" \
+  && ok "router-kit-install without the variable: ssh and scp through the session's connection (one password)" || { bad "router-kit-install session"; cat "$tmp/ssh.calls"; }
 
 # cleanup.sh does not count its own copy: on a router with nothing left it lists none
 docker cp "$root/router/cleanup.sh" "$cid:/tmp/cleanup.sh" >/dev/null

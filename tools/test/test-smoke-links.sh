@@ -16,7 +16,7 @@ trap cleanup EXIT
 fails=0
 ok() { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
-bin="$root/.private/work/downloads/macos"
+bin="${VPN_DOWNLOADS:-$root/.private/work/downloads}/macos"   # VPN_DOWNLOADS: another checkout's folder (a worktree has none)
 smoke() {   # NAME LINKS [more options] -> runs the script; sets rc, el (seconds), out, slog
   local name="$1" links="$2" t0; shift 2
   t0=$(date +%s); rc=0
@@ -35,7 +35,7 @@ smoke pass "$tmp/links.txt"
   && ok "two links: GO in ${el} s" || { bad "pass run (exit $rc, ${el} s)"; tail -n 20 "$out"; }
 [[ "$(grep -c 'OK    xray fp=firefox' "$out")" -eq 2 && "$(grep -c 'OK    sing-box fp=firefox' "$out")" -eq 1 ]] \
   && ok "Xray firefox for both links, sing-box only for Vision" || bad "client lines"
-[[ -n "$slog" ]] && grep -q '^Status:     PASS' "$slog" && grep -q '^Script:     mac/smoke-links.sh v1.0' "$slog" && grep -q '^Machine:    [0-9a-f]\{12\}' "$slog" \
+[[ -n "$slog" ]] && grep -q '^Status:     PASS' "$slog" && grep -q '^Script:     mac/smoke-links.sh v1.2' "$slog" && grep -q '^Machine:    [0-9a-f]\{12\}' "$slog" \
   && grep -q '^Parameters:' "$slog" && nosecret && ok "evidence EVIDENCE-smoke-*: header, PASS, no secrets" || bad "pass evidence"
 
 { cat "$tmp/links.txt"; xs_link vision 127.0.0.1 20599 closed-port; } > "$tmp/mixed.txt"

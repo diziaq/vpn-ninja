@@ -63,6 +63,14 @@ ict 'ln -sf 2 /overlay/.fs_state; uci set podkop.main.proxy_string=x'
 run '--apply --domains "e.example"'; st "REFUSED (unsaved changes)" "unsaved changes: refused"
 ict 'uci revert podkop'
 run '--apply --domains "aws a2z.com"'; st "APPLIED (2 domains" "a one-label suffix (aws) accepted"
+# v1.2: a black list: vk.com direct although com is on the VPN list (Podkop's exclusion section)
+run '--apply --domains "com ai" --direct-domains "vk.com"'; st "APPLIED (2 domains, 1 direct" "black list: applied"
+[ "$(ict 'uci -q get podkop.vpnn_direct.connection_type')" = exclusion ] && [ "$(ict 'uci -q get podkop.vpnn_direct.local_domain_lists')" = /etc/podkop/direct-domains.lst ] \
+  && [ "$(ict 'cat /etc/podkop/direct-domains.lst')" = vk.com ] && ok "black list: an exclusion section with its file" || bad "black list: $(ict 'uci show podkop.vpnn_direct')"
+grep -q '^DIRECT vk.com' "$out" && grep -q '^LIST com' "$out" && ok "black list: shown as DIRECT, white as LIST" || bad "black list: show"
+run '--apply --domains "com ai" --direct-domains "vk.com"'; st "UNCHANGED" "black list: the same again is UNCHANGED"
+run '--apply --domains "com ai"'; st "APPLIED (2 domains, 0 direct" "black list emptied: applied"
+[ -z "$(ict 'uci -q get podkop.vpnn_direct || true')" ] && ! ict 'test -e /etc/podkop/direct-domains.lst' && ok "black list emptied: section and file removed" || bad "black list not removed"
 run '--apply --domains "a..b"'; [ "$(cat "$rcf")" = 2 ] && ok "a malformed domain (a..b): exit 2" || bad "a..b: rc $(cat "$rcf")"
 run '--apply --domains "Bad_Domain"'; [ "$(cat "$rcf")" = 2 ] && ok "bad domain: exit 2" || bad "bad domain: rc $(cat "$rcf")"
 run '--frobnicate'; [ "$(cat "$rcf")" = 2 ] && ok "unknown option: exit 2" || bad "unknown option"

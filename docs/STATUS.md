@@ -147,6 +147,11 @@ home line (Cloudflare); route-check v1.2 tries several echoes and skips listed o
 route-check v1.3: **ROUTED**: the listed marker came out at an alwaysdata IPv6 address (2a00:b6e0::/32, alwaysdata's
 published range), the direct marker at the provider's address. The routers' engine works through a web host's front
 from Russia, as proven locally (test-engine-front.sh). The fallback is for emergencies only (EMERGENCY-ALWAYSDATA.md).
+**All of .com through the VPN (D-31), 10:34 UTC:** BERYL-150F got 21 white entries (com, the AWS suffixes, the marker,
+YouTube's names, the Russian .com services set vpn-ru by the user) plus Podkop's youtube list, and a black list of 2
+(gosuslugi.ru; userapi.com, VK's image domain, added by itself). route-check v1.3: ROUTED (listed through alwaysdata's
+IPv6 address, direct at the provider's; the .com echoes skipped, ident.me used). Server: alwaysdata, against its rules
+and the 1 GB a day limit at this volume: server B is meant to take over.
 
 ## Shared HTTPS front (test, 2026-12-10)
 

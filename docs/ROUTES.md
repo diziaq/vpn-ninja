@@ -33,6 +33,16 @@ record in the repository, copy it now and then (the commit check blocks anything
    ```
 Each asks the router's root password once per call. A new site later: check it, then push.
 
+## White list and black list (D-31)
+
+- **White list** (through the VPN): `--set vpn --site com` routes every `.com` name; `--site ai` every `.ai` name; a
+  single site (`example.org`) only that site and its sub-names.
+- **Black list** (always direct, even under a white entry): `--set direct --site vk.com`. Pushed as Podkop's exclusion
+  section, which Podkop applies before the VPN lists.
+- **Automatic:** a known Russian service under a white entry (from `mac/routes-russian.txt`: vk.com, yandex.com,
+  sberbank.com, kaspersky.com, ...) goes on the black list by itself, unless you set it `vpn-ru`.
+- `--compare` shows both lists; `--push` sends both (Podkop restarts once if anything changed).
+
 ## Russian sites: only deliberately
 
 Russian services must normally never see a VPN address (D-30; FACTS 2026-12-01), but a Russian site may go through

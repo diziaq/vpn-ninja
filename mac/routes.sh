@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154,SC2086,SC2034  # parameters are set by p_def/p_complete (lib/params.sh); curl's numbers split on purpose
-# routes.sh v1.5 - split routing (D-30) kept up to date: which sites need the VPN from this network, and Podkop's list.
+# routes.sh v1.6 - split routing (D-30) kept up to date: which sites need the VPN from this network, and Podkop's list.
 #
 # One state file (--state, a TSV kept in .private/work/; copy it into the repository when you want it recorded) holds
 # one line per site: site, want, verdict, detail, checked. Three actions:
@@ -29,6 +29,10 @@
 # Time: --check about --timeout seconds per --parallel sites; --compare and --push a few seconds.
 # Works with the bash macOS ships (3.2).
 # Exit: 0 done, 1 refused or failed, 2 wrong usage.
+# v1.6: white and black list (D-31): want vpn entries are the white list (a suffix such as com covers every .com
+#       name), want direct entries the black list, pushed as Podkop's exclusion list, which wins over a broader white
+#       entry (vk.com direct under com). Russian services named in routes-russian.txt that a white entry covers go on the
+#       black list by themselves, unless set vpn-ru. --compare shows both lists.
 # v1.5: --push --site NAME... pushes only those (each must be in the VPN set), for a first push of test markers
 #       (plan R4); --community none leaves Podkop's own lists out.
 # v1.4: Russian sites only deliberately (want vpn-ru), audited by --compare (user, 2026-12-11).
@@ -68,7 +72,7 @@ n_act=$((do_check + do_compare + do_push)); [ -n "$setw" ] && n_act=$((n_act + 1
 if { [ "$do_compare" -eq 1 ] || [ "$do_push" -eq 1 ]; } && [ -z "$router" ]; then echo "error: --compare and --push need --router" >&2; exit 2; fi
 act=check; [ "$do_compare" -eq 1 ] && act=compare; [ "$do_push" -eq 1 ] && act=push; [ -n "$setw" ] && act="set"
 log="$out_dir/EVIDENCE-routes-$act-$(date -u +%Y%m%d-%H%M%S).txt"
-f_begin routes.sh 1.5 "$log" "$act"
+f_begin routes.sh 1.6 "$log" "$act"
 sec() { printf '\n---- %s ----\n' "$1"; }
 work=$(mktemp -d) || exit 2
 trap 'rm -rf -- "$work"' EXIT
@@ -107,6 +111,19 @@ vpn_set() {   # the domains that belong in Podkop's list, from the state
     | while IFS="$TAB" read -r w s; do d=$(domain_of "$s")
         if [ "$w" != vpn-ru ] && is_russian "$d"; then continue; fi   # a Russian site only deliberately
         echo "$d"; done | grep -v '^$' | sort -u
+}
+direct_set() {   # the black list: want direct, plus named Russian services a white entry covers (unless vpn-ru)
+  local w n
+  {
+    awk -F "$TAB" '$2 == "direct" {print $1}' "$work/state" | while read -r s; do domain_of "$s"; echo; done
+    if [ -f "$RU_NAMED" ]; then
+      vpn_set > "$work/white.tmp"
+      for n in $(grep -v -E '^[[:space:]]*(#|$)' "$RU_NAMED" | awk '{print $1}'); do
+        awk -F "$TAB" -v s="$n" '$1 == s && $2 == "vpn-ru" {f = 1} END {exit !f}' "$work/state" && continue
+        while read -r w; do case "$n" in "$w"|*".$w") echo "$n"; break ;; esac; done < "$work/white.tmp"
+      done
+    fi
+  } | grep -v '^$' | sort -u
 }
 ru_waiting() {   # Russian sites a check found blocked or slow, not set: a decision for the user
   awk -F "$TAB" '$2 == "auto" && ($3 == "slow" || $3 == "blocked") {print $1}' "$work/state" \
@@ -221,13 +238,19 @@ fi
 # ---- compare and push need the router's view
 router_show || { sed 's/^/    /' "$work/router.out" | tail -n 12; f_end "FAILED (router not readable: its log is named above)" 1; }
 sed -n 's/^LIST //p' "$work/router.out" | sort -u > "$work/have"
+sed -n 's/^DIRECT //p' "$work/router.out" | sort -u > "$work/dhave"
 vpn_set > "$work/want"
+direct_set > "$work/dwant"
 sec "The router ($router)"
 echo "  $(grep '^MODE' "$work/router.out"), $(grep '^PAUSED' "$work/router.out"), community lists: $(sed -n 's/^COMMUNITY //p' "$work/router.out" | tr '\n' ' ')"
 echo "  its list: $(wc -l < "$work/have" | tr -d ' ') domains; the state wants: $(wc -l < "$work/want" | tr -d ' ')"
 add=$(comm -13 "$work/have" "$work/want"); del=$(comm -23 "$work/have" "$work/want")
 echo "  to add (needed, not on the router): ${add:-none}" | tr '\n' ' '; echo
 echo "  to remove (on the router, not needed): ${del:-none}" | tr '\n' ' '; echo
+dadd=$(comm -13 "$work/dhave" "$work/dwant"); ddel=$(comm -23 "$work/dhave" "$work/dwant")
+echo "  black list (always direct): the state wants $(wc -l < "$work/dwant" | tr -d ' '), the router has $(wc -l < "$work/dhave" | tr -d ' ')"
+echo "  black list to add: ${dadd:-none}" | tr '\n' ' '; echo
+echo "  black list to remove: ${ddel:-none}" | tr '\n' ' '; echo
 sec "Russian sites (audit)"
 deliberate=$(awk -F "$TAB" '$2 == "vpn-ru" {print $1}' "$work/state" | while read -r s; do domain_of "$s"; echo; done | grep -v '^$' | sort -u)
 notdel=""
@@ -241,7 +264,7 @@ for d in $deliberate; do grep -qx -- "$d" "$work/have" || echo "  $d: deliberate
 w=$(ru_waiting | tr '\n' ' '); [ -z "$w" ] || echo "  waiting for your decision (found blocked or slow, not routed): $w"
 if [ "$act" = compare ]; then
   [ -z "$notdel" ] || f_end "FAILED: Russian sites on the router not set deliberately:$notdel (--set vpn-ru, or --push to remove them)" 1
-  if [ -z "$add$del" ] && grep -q '^MODE split' "$work/router.out"; then f_end "IN STEP" 0; fi
+  if [ -z "$add$del$dadd$ddel" ] && grep -q '^MODE split' "$work/router.out"; then f_end "IN STEP" 0; fi
   f_end "DIFFERS: run --push to set the router's list" 0
 fi
 
@@ -254,7 +277,7 @@ if [ -n "$sites" ]; then   # only the named sites (plan R4: the markers first)
 fi
 doms=$(tr '\n' ' ' < "$work/want")
 [ "$community" = none ] && community=""   # none: no Podkop list (a push of test markers only)
-bash "$sroot/mac/run-on-router.sh" --router "$router" --script router/podkop-lists.sh --log-dir "$out_dir" -- --apply --domains "$doms" --community "$community" < /dev/null > "$work/apply.raw" 2>&1
+bash "$sroot/mac/run-on-router.sh" --router "$router" --script router/podkop-lists.sh --log-dir "$out_dir" -- --apply --domains "$doms" --direct-domains "$(tr '\n' ' ' < "$work/dwant")" --community "$community" < /dev/null > "$work/apply.raw" 2>&1
 tr -d '\r' < "$work/apply.raw" | sed 's/^/    /'
 res=$(tr -d '\r' < "$work/apply.raw" | sed -n 's/^Status: *//p' | head -n 1)
 case "$res" in APPLIED*|UNCHANGED*) f_end "PUSHED: $res" 0 ;; *) f_end "FAILED (router: ${res:-no answer})" 1 ;; esac

@@ -36,9 +36,10 @@ rt="$tmp/rt"; args="\$*"
 echo "\$args" >> "\$rt/calls"
 case "\$args" in
   *--show*) echo "MODE \$(cat "\$rt/mode")"; echo "PAUSED \$(cat "\$rt/paused")"; echo "COMMUNITY youtube"
-            echo "FILE /etc/podkop/vpn-domains.lst"; sed 's/^/LIST /' "\$rt/list"; echo "Status:     SHOWN" ;;
-  *--apply*) d=\$(printf '%s' "\$args" | sed -n 's/.*--domains \(.*\) --community.*/\1/p'); printf '%s\n' \$d > "\$rt/list"
-             echo split > "\$rt/mode"; echo "Status:     APPLIED (\$(grep -c . "\$rt/list") domains; community: youtube)" ;;
+            echo "FILE /etc/podkop/vpn-domains.lst"; sed 's/^/LIST /' "\$rt/list"; [ -f "\$rt/direct" ] && sed 's/^/DIRECT /' "\$rt/direct"; echo "Status:     SHOWN" ;;
+  *--apply*) d=\$(printf '%s' "\$args" | sed -n 's/.*--domains \(.*\) --direct-domains.*/\1/p'); printf '%s\n' \$d > "\$rt/list"
+             x=\$(printf '%s' "\$args" | sed -n 's/.*--direct-domains \(.*\) --community.*/\1/p'); printf '%s\n' \$x | grep -v '^\$' > "\$rt/direct" || true
+             echo split > "\$rt/mode"; echo "Status:     APPLIED (\$(grep -c . "\$rt/list") domains, \$(grep -c . "\$rt/direct") direct; community: youtube)" ;;
 esac
 EOF
 chmod +x "$tmp/root/mac/run-on-router.sh"
@@ -112,6 +113,13 @@ r only1 X=1 -- --push --router 192.0.2.1 --site notls.example --community none
 grep -q -- "--community  \|--community ''\|--community $" "$tmp/rt/calls" && ok "--community none: no Podkop list sent" || bad "community none: $(tail -n 1 "$tmp/rt/calls")"
 [ "$(tr '\n' ' ' < "$tmp/rt/list")" = "notls.example " ] && ok "--push --site: only the named site pushed" || bad "only: $(tr '\n' ' ' < "$tmp/rt/list")"
 r only2 X=1 -- --push --router 192.0.2.1 --site nothere.example; has only2 "REFUSED (nothere.example is not in the VPN set" "--push --site refuses a site not in the VPN set"
+# v1.6: white and black list
+r bw1 X=1 -- --set vpn --site com
+r bw2 X=1 -- --push --router 192.0.2.1
+grep -qx com "$tmp/rt/list" && grep -qx vk.com "$tmp/rt/direct" && ok "com on the white list: vk.com (a Russian service) on the black list by itself" || bad "bw: list $(tr '\n' ' ' < "$tmp/rt/list") direct $(tr '\n' ' ' < "$tmp/rt/direct" 2>/dev/null)"
+r bw3 X=1 -- --set vpn-ru --site vk.com; r bw4 X=1 -- --push --router 192.0.2.1
+grep -qx vk.com "$tmp/rt/direct" && bad "vpn-ru vk.com still on the black list" || ok "--set vpn-ru vk.com: off the black list (deliberately through the VPN)"
+r bw5 X=1 -- --compare --router 192.0.2.1; has bw5 "black list (always direct)" "compare shows the black list"
 printf '# h\nbad.example\tmaybe\tok\tx\tt\n' > "$st"
 r badw X=1 -- --check --site ok.example; has badw "want 'maybe' is not auto, vpn, direct or vpn-ru" "a bad want is named"
 rc=0; PATH="$tmp/bin:$PATH" bash "$root/mac/routes.sh" --check --push --state "$st" --log-dir "$tmp/u" > /dev/null 2>&1 < /dev/null || rc=$?
